@@ -2905,8 +2905,8 @@ async function navigateFromLoginLackingReminder(destination = 'home') {
   }
 }
 
-// v651: Expand the full-width color legend BELOW both overview cards.
-// The cards remain side-by-side even on narrow phones.
+// Expand the full-width legend at the top of the scroll region, immediately
+// below the overview cards and before any missing requirements.
 loginLackingReminderStanding?.addEventListener('toggle', () => {
   const expandedLegend = document.getElementById('loginReminderExpandedLegend');
   if (!expandedLegend) return;
@@ -2919,9 +2919,15 @@ loginLackingReminderStanding?.addEventListener('toggle', () => {
   expandedLegend.hidden = !loginLackingReminderStanding.open;
   if (loginLackingReminderStanding.open) {
     const middle = document.getElementById('loginReminderScrollRegion');
-    if (middle) requestAnimationFrame(() => {
-      middle.scrollTo({ top: Math.max(0, expandedLegend.offsetTop - middle.offsetTop - 12), behavior: 'smooth' });
-    });
+    if (middle) {
+      // Reset the inner scroll region even if the student was reading a long list.
+      middle.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        if (loginLackingReminderStanding.open && !expandedLegend.hidden) {
+          middle.scrollTo({ top: 0, behavior: 'instant' });
+        }
+      });
+    }
   }
 });
 // <summary> normally toggles <details> even without our own click handler.
@@ -10944,6 +10950,7 @@ function getAcademicTermSettingsFromControls() {
 function syncAcademicTermSettingsControls() {
   const safe = normalizeAcademicTermSettings(academicTermSettings);
   const info = resolveAcademicTermInfo(safe);
+  syncAcademicStandingTermCopy(info.label);
   if (academicTermModeSelect) academicTermModeSelect.value = safe.mode;
   if (academicTermManualSelect) {
     academicTermManualSelect.value = safe.manualTerm;
@@ -11119,7 +11126,23 @@ function studentGradeDisplayText(color, record, options = {}) {
   }
   return band.toUpperCase();
 }
+// Keep the standing copy in sync with the active term, not the midterm exam.
+function syncAcademicStandingTermCopy(termLabel = complianceTermFriendlyLabel(currentAcademicTerm())) {
+  const label = termLabel || 'Current Term';
+  const subtitle = `Running Grade · ${label}`;
+  const copy = {
+    subtitle,
+    'login-subtitle': gradeDisplaySettings.displayMode === 'number' ? `${subtitle} · Not final` : subtitle,
+    running: `running grade for the ${label}`,
+    final: `It is NOT your final ${label} Grade.`
+  };
+  document.querySelectorAll('[data-standing-term-copy]').forEach(element => {
+    const text = copy[element.dataset.standingTermCopy];
+    if (typeof text === 'string' && element.textContent !== text) element.textContent = text;
+  });
+}
 function renderStudentGradeDisplayParts(record = null) {
+  syncAcademicStandingTermCopy();
   // A color legend is relevant only if the teacher selected color-coded standing.
   // Hide it (also from assistive technology) in the numeric-grade mode.
   const colorOnly = gradeDisplaySettings.displayMode === 'color';
@@ -11147,14 +11170,11 @@ function renderLoginGradeDisplayParts(record = null, options = {}) {
   loginLackingReminderStanding.setAttribute('aria-label', colorOnly
     ? 'Current academic standing and color legend'
     : 'Current numeric running grade');
+  syncAcademicStandingTermCopy();
   const summary = loginLackingReminderStanding.querySelector('summary');
   if (summary) {
     // Numeric mode is not an accordion; the color-legend toggle is removed.
     summary.tabIndex = colorOnly ? 0 : -1;
-    const gradeDescription = summary.querySelector('.login-reminder-standing-copy > small');
-    if (gradeDescription) gradeDescription.textContent = colorOnly
-      ? 'Running grade after Midterm'
-      : 'Midterm running grade · Not final';
   }
   const legendHint = loginLackingReminderStanding.querySelector('.login-reminder-standing-hint');
   if (legendHint) legendHint.hidden = !colorOnly;
@@ -12142,7 +12162,7 @@ function buildAdminComplianceStudentDetailMarkup(record = null, options = {}) {
         <div><small>RUNNING STANDING</small><strong class="compliance-admin-band ${escapeAttribute(standing)}">${escapeHTML(standing === 'unavailable' ? 'NOT YET AVAILABLE' : standing.toUpperCase())}</strong></div>
         <div><small>TERM GRADE · TEACHER ONLY</small><strong class="compliance-admin-grade-value">${escapeHTML(gradeText)}</strong></div>
       </div>
-      <small class="compliance-admin-grade-note">Running grade after Midterm; not the final term grade. Students see the number only when the global teacher-controlled setting allows it.</small>
+      <small class="compliance-admin-grade-note">Running grade for the ${escapeHTML(complianceTermFriendlyLabel(sanitized.term) || 'current term')}; not the final term grade. Students see the number only when the global teacher-controlled setting allows it.</small>
       <div class="compliance-detail-summary">
         <span><strong>${Number(summary.complete || 0)}</strong><small>Complete</small></span>
         <span><strong>${Number(summary.missing || 0)}</strong><small>Missing</small></span>
