@@ -10164,7 +10164,7 @@ function renderStudentHome() {
   const hasReleasedNumber = gradeDisplaySettings.displayMode === 'number' && studentReleasedGradeKey === `${normalizeStudentId(student.studentId || student.studentIdNormalized || student.id)}:${currentAcademicTerm()}` && studentReleasedGrade !== null;
   put('studentHomeGrade', !statusEnabled ? 'Hidden by teacher' : (gradeDisplaySettings.displayMode === 'number' && !hasReleasedNumber ? 'Not available yet' : (gradeLabel === 'NOT YET AVAILABLE' ? 'Not available yet' : gradeLabel)));
   put('studentHomeGradeInfo', !statusEnabled ? 'Subject Status is currently unavailable' : gradeDisplaySettings.displayMode === 'number'
-    ? (studentReleasedGradeKey === `${normalizeStudentId(student.studentId || student.studentIdNormalized || student.id)}:${currentAcademicTerm()}` && studentReleasedGrade !== null ? 'Current running grade · Not final' : 'Waiting for published grade')
+    ? (studentReleasedGradeKey === `${normalizeStudentId(student.studentId || student.studentIdNormalized || student.id)}:${currentAcademicTerm()}` && studentReleasedGrade !== null ? 'Currently recorded term grade' : 'Waiting for published grade')
     : (standing === 'unavailable' ? 'Waiting for teacher update' : 'Color-coded academic standing'));
   const trendEl = document.getElementById('studentHomeGradeTrend');
   if (trendEl) {
@@ -11097,7 +11097,7 @@ function gradeTrendIconMarkup(rawTrend) {
     }
   };
   const meta = variants[trend];
-  return `<span class="grade-trend grade-trend-icon-only ${meta.className}" role="img" aria-label="${meta.description}. The current running grade is not final." title="${meta.description}. Current running grade is not final."><span class="grade-trend-arrow" aria-hidden="true"><svg class="grade-trend-symbol" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><path d="${meta.path}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>`;
+  return `<span class="grade-trend grade-trend-icon-only ${meta.className}" role="img" aria-label="${meta.description}." title="${meta.description}."><span class="grade-trend-arrow" aria-hidden="true"><svg class="grade-trend-symbol" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><path d="${meta.path}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>`;
 }
 function buildGradeTrendMarkup(rawTrend, term) {
   if (!gradeDisplaySettings.showTrend || !previousTermForGradeTrend(term)) return '';
@@ -11132,9 +11132,9 @@ function syncAcademicStandingTermCopy(termLabel = complianceTermFriendlyLabel(cu
   const subtitle = `Running Grade · ${label}`;
   const copy = {
     subtitle,
-    'login-subtitle': gradeDisplaySettings.displayMode === 'number' ? `${subtitle} · Not final` : subtitle,
-    running: `running grade for the ${label}`,
-    final: `It is NOT your final ${label} Grade.`
+    'login-subtitle': subtitle,
+    running: `currently recorded grade for the ${label}`,
+    final: `It may already be your final term grade if all required scores have been recorded and finalized by your teacher.`
   };
   document.querySelectorAll('[data-standing-term-copy]').forEach(element => {
     const text = copy[element.dataset.standingTermCopy];
@@ -11160,8 +11160,8 @@ function renderStudentGradeDisplayParts(record = null) {
   if (studentGradeTrend) studentGradeTrend.innerHTML = active && color !== 'unavailable'
     ? buildGradeTrendMarkup(sanitized.gradeTrend, sanitized.term) : '';
   if (studentStandingPrivacyNote) studentStandingPrivacyNote.textContent = gradeDisplaySettings.displayMode === 'number'
-    ? 'Your current running grade is shown numerically when a grade has been published. It is not your final term grade.'
-    : 'Your exact numerical running grade is not displayed here.';
+    ? 'Your currently recorded grade is shown numerically when a grade has been published.'
+    : 'Your exact numerical grade is not displayed here.';
 }
 function renderLoginGradeDisplayParts(record = null, options = {}) {
   if (!loginLackingReminderStanding || !loginLackingReminderStandingBadge) return;
@@ -11169,7 +11169,7 @@ function renderLoginGradeDisplayParts(record = null, options = {}) {
   loginLackingReminderStanding.dataset.gradeDisplayMode = gradeDisplaySettings.displayMode;
   loginLackingReminderStanding.setAttribute('aria-label', colorOnly
     ? 'Current academic standing and color legend'
-    : 'Current numeric running grade');
+    : 'Currently recorded numeric grade');
   syncAcademicStandingTermCopy();
   const summary = loginLackingReminderStanding.querySelector('summary');
   if (summary) {
@@ -11196,8 +11196,8 @@ function renderLoginGradeDisplayParts(record = null, options = {}) {
   if (loginGradeTrend) loginGradeTrend.innerHTML = matched && standing !== 'unavailable'
     ? buildGradeTrendMarkup(sanitized.gradeTrend, sanitized.term) : '';
   if (loginGradePrivacyNote) loginGradePrivacyNote.textContent = gradeDisplaySettings.displayMode === 'number'
-    ? 'Your numeric grade is your current running grade, not your final term grade.'
-    : 'Your exact numerical running grade is not shown here.';
+    ? 'Your numeric grade reflects the grade currently recorded for this term.'
+    : 'Your exact numerical grade is not shown here.';
 }
 function refreshVisibleGradeDisplays() {
   renderStudentGradeDisplayParts(gradeDisplayCurrentRecord());
@@ -12162,7 +12162,7 @@ function buildAdminComplianceStudentDetailMarkup(record = null, options = {}) {
         <div><small>RUNNING STANDING</small><strong class="compliance-admin-band ${escapeAttribute(standing)}">${escapeHTML(standing === 'unavailable' ? 'NOT YET AVAILABLE' : standing.toUpperCase())}</strong></div>
         <div><small>TERM GRADE · TEACHER ONLY</small><strong class="compliance-admin-grade-value">${escapeHTML(gradeText)}</strong></div>
       </div>
-      <small class="compliance-admin-grade-note">Running grade for the ${escapeHTML(complianceTermFriendlyLabel(sanitized.term) || 'current term')}; not the final term grade. Students see the number only when the global teacher-controlled setting allows it.</small>
+      <small class="compliance-admin-grade-note">Recorded grade for the ${escapeHTML(complianceTermFriendlyLabel(sanitized.term) || 'current term')}; may be final if all required scores have been recorded and finalized. Students see the number only when the global teacher-controlled setting allows it.</small>
       <div class="compliance-detail-summary">
         <span><strong>${Number(summary.complete || 0)}</strong><small>Complete</small></span>
         <span><strong>${Number(summary.missing || 0)}</strong><small>Missing</small></span>

@@ -3819,9 +3819,9 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
         <button id="studentComplianceRefreshBtn" class="ghost-btn" type="button">Refresh</button>
       </div>
       <section id="studentComplianceStanding" class="student-academic-standing" aria-label="Current academic standing">
-        <div class="student-standing-title">CURRENT ACADEMIC STANDING <small>Your progress after the Midterm</small></div>
+        <div class="student-standing-title">CURRENT ACADEMIC STANDING <small data-standing-term-copy="subtitle">Running Grade · Current Term</small></div>
         <div class="student-grade-standing-line"><div id="studentComplianceStandingBadge" class="student-standing-badge unavailable" aria-live="polite" aria-atomic="true"><span class="student-standing-dot" aria-hidden="true"></span><strong>NOT YET AVAILABLE</strong></div><div id="studentGradeTrend" class="student-grade-trend" aria-live="polite"></div></div>
-        <p id="studentStandingPrivacyNote" class="student-standing-privacy-note">Your exact numerical running grade is not displayed here.</p>
+        <p id="studentStandingPrivacyNote" class="student-standing-privacy-note">Your exact numerical grade is not displayed here.</p>
       </section>
       </div>
       <div id="studentComplianceScrollRegion" class="student-compliance-scroll" role="region" tabindex="0" aria-label="Student requirements and grade information; scroll to view all">
@@ -3830,7 +3830,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
         <summary>ⓘ About your running grade <span aria-hidden="true">⌄</span></summary>
         <div class="student-standing-information" role="note" aria-label="About your running grade">
           <div class="student-standing-info-heading"><span class="student-standing-info-icon" aria-hidden="true">i</span><strong>What does this mean?</strong></div>
-          <p>This is your <strong>running grade after the Midterm</strong>, based on scores recorded so far. <strong>It is NOT your final Term Grade.</strong> Your standing may change as more scores are recorded. The display format is chosen by your teacher.</p>
+          <p>This is your <strong data-standing-term-copy="running">currently recorded grade for the current term</strong>. <strong data-standing-term-copy="final">It may already be your final term grade if all required scores have been recorded and finalized by your teacher.</strong> Otherwise, your grade may still change. The display format is chosen by your teacher.</p>
         </div>
         <div id="studentStandingColorLegend" class="student-standing-legend" aria-label="Color legend for academic standing">
           <strong class="student-standing-legend-heading">COLOR LEGEND</strong>
@@ -3875,7 +3875,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
           <summary class="login-reminder-standing-head">
             <span class="login-reminder-standing-copy">
               <strong>🎓 CURRENT ACADEMIC STANDING</strong>
-              <small>Running grade after Midterm</small>
+              <small data-standing-term-copy="login-subtitle">Running Grade · Current Term</small>
             </span>
             <span class="login-grade-and-trend"><span id="loginLackingReminderStandingBadge" class="login-reminder-standing-badge" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><b>NOT YET AVAILABLE</b></span><span id="loginGradeTrend" class="student-grade-trend" aria-live="polite"></span></span>
             <span class="login-reminder-standing-hint"><span class="login-reminder-hint-closed">ⓘ View color legend</span><span class="login-reminder-hint-open">ⓘ Hide color legend</span><span class="login-reminder-standing-chevron" aria-hidden="true">⌄</span></span>
@@ -3904,7 +3904,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
         <button id="loginReminderViewStatusBtn" class="login-reminder-view-status hidden" type="button">📋 Open Full Subject Status <span aria-hidden="true">→</span></button>
       </div>
           <div id="loginReminderExpandedLegend" class="login-reminder-standing-details" hidden>
-            <p><strong>What does this mean?</strong> This is your <b>running grade after Midterm</b>, based on currently recorded scores. <b>It is NOT your final Second Term Grade.</b> Your standing can still change.</p>
+            <p><strong>What does this mean?</strong> This is your <b data-standing-term-copy="running">currently recorded grade for the current term</b>. <b data-standing-term-copy="final">It may already be your final term grade if all required scores have been recorded and finalized by your teacher.</b> Otherwise, your grade may still change.</p>
             <div class="login-reminder-color-legend" aria-label="Academic color legend">
               <div><i class="white"></i><b>WHITE</b><small>96–100</small></div>
               <div><i class="green"></i><b>GREEN</b><small>91–95</small></div>
@@ -3913,7 +3913,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
               <div><i class="orange"></i><b>ORANGE</b><small>75–80</small></div>
               <div><i class="red"></i><b>RED</b><small>74 &amp; below</small></div>
             </div>
-            <small id="loginGradePrivacyNote" class="login-reminder-grade-privacy">Your exact numerical running grade is not shown here.</small>
+            <small id="loginGradePrivacyNote" class="login-reminder-grade-privacy">Your exact numerical grade is not shown here.</small>
           </div>
       <div id="loginLackingReminderMusicRow" class="login-lacking-reminder-music-row hidden">
         <button id="playLoginLackingReminderMusicBtn" class="ghost-btn" type="button">▶ Play Music</button>
@@ -7891,7 +7891,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261108-learning-alert-v2"></script>
+  <script src="script.js?v=20261206-standing-term-v1"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>
