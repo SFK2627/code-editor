@@ -5538,13 +5538,13 @@ https://example.com/song2.mp3"></textarea>
             <div class="grade-visibility-controls" style="margin-top:12px">
               <strong>Task Score Visibility</strong>
               <small>Show recorded scores to students by category. Changes save automatically for all sections.</small>
-              <label class="grade-visibility-switch" for="showWrittenScores"><input id="showWrittenScores" type="checkbox"><span>Written Tasks</span></label>
-              <label class="grade-visibility-switch" for="showPerformanceScores"><input id="showPerformanceScores" type="checkbox"><span>Performance Tasks</span></label>
-              <label class="grade-visibility-switch" for="showAssessmentScores"><input id="showAssessmentScores" type="checkbox"><span>Term Assessment</span></label>
-              <p id="taskScoreVisibilityStatus" class="helper-note" role="status">Unchecked categories show completion status only. Re-publish all sections after installing the update.</p>
+              <label class="grade-visibility-switch" for="showWrittenScores"><input id="showWrittenScores" type="checkbox" disabled><span>Written Tasks</span></label>
+              <label class="grade-visibility-switch" for="showPerformanceScores"><input id="showPerformanceScores" type="checkbox" disabled><span>Performance Tasks</span></label>
+              <label class="grade-visibility-switch" for="showAssessmentScores"><input id="showAssessmentScores" type="checkbox" disabled><span>Term Assessment</span></label>
+              <p id="taskScoreVisibilityStatus" class="helper-note" role="status">Loading saved settings… Existing scores need a current-term Publish if not yet migrated to protected score records.</p>
             </div>
             <div class="grade-visibility-preview"><small>STUDENT PREVIEW</small><span id="gradeVisibilityPreview" class="grade-visibility-preview-content">GREEN</span></div>
-            <div class="grade-visibility-actions"><button id="saveGradeDisplaySettingsBtn" class="primary-btn" type="button">Save Grade Visibility to Firebase</button><button id="rebuildGradeTrendsBtn" class="ghost-btn" type="button">Refresh Existing Grade Trends</button></div>
+            <div class="grade-visibility-actions"><button id="saveGradeDisplaySettingsBtn" disabled class="primary-btn" type="button">Save Grade Visibility to Firebase</button><button id="rebuildGradeTrendsBtn" class="ghost-btn" type="button">Refresh Existing Grade Trends</button></div>
             <p id="gradeDisplaySettingsStatus" class="helper-note" role="status">Loading global settings…</p>
             <p class="helper-note"><strong>Grade trend:</strong> Automatically compare the published current grade (AW) with <strong>BA / PREV. GRADES</strong> in the same configured Google Sheets term tab, matched by Student ID. Preview and Publish include the comparison; Refresh Existing Grade Trends updates published arrows without resyncing scores. Previous numerical grades remain teacher-only.</p>
           </section>
@@ -7899,7 +7899,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261206-category-scores-v1"></script>
+  <script src="script.js?v=20261206-category-scores-v2"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>

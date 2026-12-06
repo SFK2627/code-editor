@@ -3695,7 +3695,11 @@ function installFirebaseOperationMonitor(modules) {
     };
   });
   if (typeof modules.onSnapshot === 'function') {
-    wrapped.onSnapshot = (ref, callback, errorCallback, ...rest) => modules.onSnapshot(ref, snapshot => {
+    wrapped.onSnapshot = (ref, optionsOrCallback, callbackOrError, maybeError) => {
+      const hasOptions = typeof optionsOrCallback !== 'function';
+      const callback = hasOptions ? callbackOrError : optionsOrCallback;
+      const errorCallback = hasOptions ? maybeError : callbackOrError;
+      const monitoredCallback = snapshot => {
       if (Array.isArray(snapshot?.docs)) {
         FIREBASE_OP_MONITOR.bump('firestoreQueryReads');
         FIREBASE_OP_MONITOR.bump('firestoreDocumentsReturned', Number(snapshot.size ?? snapshot.docs.length ?? 0));
@@ -3704,7 +3708,11 @@ function installFirebaseOperationMonitor(modules) {
         if (snapshotExists(snapshot)) FIREBASE_OP_MONITOR.bump('firestoreDocumentsReturned');
       }
       callback(snapshot);
-    }, errorCallback, ...rest);
+      };
+      return hasOptions
+        ? modules.onSnapshot(ref, optionsOrCallback, monitoredCallback, errorCallback)
+        : modules.onSnapshot(ref, monitoredCallback, errorCallback);
+    };
   }
   if (typeof modules.writeBatch === 'function') {
     wrapped.writeBatch = (...args) => {
@@ -6203,18 +6211,22 @@ function initFirebaseWithCompatSDK() {
       collection: compatCollection,
       getDoc: async ref => {
         const snap = await ref.get();
-        return { id: snap.id, exists: () => snap.exists, data: () => snap.data() || {}, ref: snap.ref };
+        return { id: snap.id, exists: () => snap.exists, data: () => snap.data() || {}, ref: snap.ref, metadata: snap.metadata };
       },
       getDocFromServer: async ref => {
         const snap = await ref.get({ source: 'server' });
-        return { id: snap.id, exists: () => snap.exists, data: () => snap.data() || {}, ref: snap.ref };
+        return { id: snap.id, exists: () => snap.exists, data: () => snap.data() || {}, ref: snap.ref, metadata: snap.metadata };
       },
       getDocs: ref => ref.get(),
       setDoc: (ref, data, options = {}) => ref.set(data, options),
       updateDoc: (ref, data) => ref.update(data),
       deleteDoc: ref => ref.delete(),
       addDoc: (collectionRef, data) => collectionRef.add(data),
-      onSnapshot: (ref, callback, errorCallback) => ref.onSnapshot(snap => {
+      onSnapshot: (ref, optionsOrCallback, callbackOrError, maybeError) => {
+        const hasOptions = typeof optionsOrCallback !== 'function';
+        const callback = hasOptions ? callbackOrError : optionsOrCallback;
+        const errorCallback = hasOptions ? maybeError : callbackOrError;
+        const onNext = snap => {
         if (Array.isArray(snap.docs)) {
           const docs = snap.docs.map(docSnap => ({
             id: docSnap.id,
@@ -6234,9 +6246,12 @@ function initFirebaseWithCompatSDK() {
           id: snap.id,
           exists: () => snap.exists,
           data: () => snap.data() || {},
-          ref: snap.ref
+          ref: snap.ref,
+          metadata: snap.metadata
         });
-      }, errorCallback),
+        };
+        return hasOptions ? ref.onSnapshot(optionsOrCallback, onNext, errorCallback) : ref.onSnapshot(onNext, errorCallback);
+      },
       query: applyCompatQuery,
       where: (field, operator, value) => ({ type: 'where', field, operator, value }),
       orderBy: (field, direction = 'asc') => ({ type: 'orderBy', field, direction }),
@@ -7014,6 +7029,7 @@ async function watchTeacherAuth() {
     updateTeacherLoginUI(user);
     handleStudentAuthObserver(user).catch(error => console.warn('Student auth observer failed.', error));
     if (isTeacherAuthenticated()) {
+      loadGradeDisplaySettingsFromCloud().catch(error => console.warn('Cloud grade display settings load failed.', error));
       loadComplianceSettingsFromCloud({ silent: true }).catch(error => console.warn('Cloud Compliance settings load failed.', error));
       if (rubricLegacyTermMigrationNeeded) {
         saveActivitiesToCloud().then(saved => {
@@ -7023,6 +7039,11 @@ async function watchTeacherAuth() {
           }
         }).catch(error => console.warn('Legacy rubric term migration save failed.', error));
       }
+    } else {
+      teacherGradeSettingsAuthVersion += 1;
+      teacherGradeSettingsLoaded = false;
+      teacherGradeSettingsLoad = null;
+      updateTaskScoreControlAvailability();
     }
 
     if (!adminOverlay.classList.contains('hidden')) {
@@ -11024,9 +11045,23 @@ const TASK_SCORE_FIELDS = Object.freeze({ WW: 'showWrittenScores', PT: 'showPerf
 const taskScoreControls = Object.fromEntries(Object.entries(TASK_SCORE_FIELDS).map(([group, field]) => [group, document.getElementById(field)]));
 let taskScoreRenderVersion = 0;
 let taskScoreSaveInProgress = false;
+let teacherGradeSettingsLoaded = false;
+let teacherGradeSettingsLoad = null;
+let teacherGradeSettingsAuthVersion = 0;
+function updateTaskScoreControlAvailability() {
+  const disabled = !teacherGradeSettingsLoaded || taskScoreSaveInProgress || !isTeacherAuthenticated();
+  Object.values(taskScoreControls).forEach(control => { if (control) control.disabled = disabled; });
+  if (saveGradeDisplaySettingsBtn && !taskScoreSaveInProgress) saveGradeDisplaySettingsBtn.disabled = !teacherGradeSettingsLoaded || !isTeacherAuthenticated();
+}
+function taskScoreStatus(message) {
+  const status = document.getElementById('taskScoreVisibilityStatus');
+  if (status) status.textContent = message;
+}
 const GRADE_TREND_VALUES = Object.freeze(['up', 'down', 'same', 'unavailable']);
 let gradeDisplaySettings = { ...DEFAULT_GRADE_DISPLAY_SETTINGS };
 let gradeDisplayWatchUnsubscribe = null;
+let gradeDisplayWatchStarting = false;
+let gradeDisplayWatchGeneration = 0;
 let studentReleasedGrade = null;
 let studentReleasedGradeKey = '';
 let studentReleasedGradeRead = '';
@@ -11236,27 +11271,60 @@ function applyGradeDisplaySettings(value = {}) {
     studentReleasedGradeKey = '';
     studentReleasedGradeRead = '';
   }
-  syncGradeDisplayAdminControls();
+  if (!taskScoreSaveInProgress) syncGradeDisplayAdminControls();
   refreshVisibleGradeDisplays();
-  if (scoreChanged && appSession.mode === 'student' && studentComplianceList) refreshStudentTaskScores(gradeDisplayCurrentRecord());
+  if (scoreChanged && appSession.mode === 'student' && studentComplianceList) refreshStudentTaskScores(gradeDisplayCurrentRecord()).catch(() => {});
   if (next.displayMode === 'number' && appSession.mode === 'student') {
     loadStudentReleasedGrade().catch(() => {});
   }
 }
+async function readServerGradeDisplaySettings() {
+  if (!(await initFirebaseSync()) || navigator.onLine === false) throw new Error('Connect to the internet to load score visibility.');
+  const { getDocFromServer } = firebaseSync.modules;
+  if (typeof getDocFromServer !== 'function') throw new Error('Server settings read unavailable.');
+  const snapshot = await getDocFromServer(getGradeDisplaySettingsDocRef());
+  if (snapshot?.metadata?.fromCache === true) throw new Error('Server settings could not be verified.');
+  return normalizeGradeDisplaySettings(snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS);
+}
 async function loadGradeDisplaySettingsFromCloud() {
-  if (!(await initFirebaseSync())) throw new Error('The service is temporarily unavailable.');
-  const { getDoc, getDocFromServer } = firebaseSync.modules;
-  // A missing/failed read means COLOR ONLY; never trust stale local permissions.
-  const reader = typeof getDocFromServer === 'function' && navigator.onLine !== false ? getDocFromServer : getDoc;
-  const snapshot = await reader(getGradeDisplaySettingsDocRef());
-  applyGradeDisplaySettings(snapshot?.metadata?.fromCache === true ? DEFAULT_GRADE_DISPLAY_SETTINGS : (snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS));
-  if (gradeDisplaySettingsStatus && isTeacherAuthenticated()) {
-    gradeDisplaySettingsStatus.textContent = 'Saved settings loaded.';
+  if (isTeacherAuthenticated()) {
+    if (taskScoreSaveInProgress) return gradeDisplaySettings;
+    if (teacherGradeSettingsLoad) return teacherGradeSettingsLoad;
+    const authVersion = teacherGradeSettingsAuthVersion;
+    teacherGradeSettingsLoaded = false;
+    updateTaskScoreControlAvailability();
+    taskScoreStatus('Loading saved score visibility from Firebase…');
+    const pending = (async () => {
+      try {
+        const saved = await readServerGradeDisplaySettings();
+        if (!isTeacherAuthenticated() || authVersion !== teacherGradeSettingsAuthVersion) return gradeDisplaySettings;
+        applyGradeDisplaySettings(saved);
+        teacherGradeSettingsLoaded = true;
+        taskScoreStatus('Saved settings loaded for all sections.');
+        if (gradeDisplaySettingsStatus) gradeDisplaySettingsStatus.textContent = 'Saved settings loaded.';
+        return saved;
+      } catch (error) {
+        if (authVersion === teacherGradeSettingsAuthVersion) taskScoreStatus('Could not load saved settings: ' + (error?.message || error) + '. Reopen Admin to retry.');
+        throw error;
+      } finally {
+        if (authVersion === teacherGradeSettingsAuthVersion) { teacherGradeSettingsLoad = null; updateTaskScoreControlAvailability(); }
+      }
+    })();
+    teacherGradeSettingsLoad = pending;
+    return pending;
   }
-  return gradeDisplaySettings;
+  try {
+    const saved = await readServerGradeDisplaySettings();
+    if (appSession.mode === 'student') applyGradeDisplaySettings(saved);
+    return saved;
+  } catch (error) {
+    if (appSession.mode === 'student') applyGradeDisplaySettings(DEFAULT_GRADE_DISPLAY_SETTINGS);
+    throw error;
+  }
 }
 async function saveGradeDisplaySettingsToCloud() {
   if (!isTeacherAuthenticated()) throw new Error('Teacher login is required.');
+  if (!teacherGradeSettingsLoaded || taskScoreSaveInProgress) throw new Error('Load saved score settings before editing grade visibility.');
   await verifyComplianceTeacherWriteSession();
   const next = normalizeGradeDisplaySettings({ ...gradeDisplaySettings, displayMode: gradeDisplayModeSelect?.value, showTrend: gradeTrendEnabledInput?.checked });
   const { setDoc, serverTimestamp } = firebaseSync.modules;
@@ -11265,33 +11333,33 @@ async function saveGradeDisplaySettingsToCloud() {
   return next;
 }
 async function startStudentGradeDisplayWatch() {
-  if (appSession.mode !== 'student' || !appSession.student) return;
-  if (gradeDisplayWatchUnsubscribe) return;
-  if (!(await initFirebaseSync())) return;
-  if (appSession.mode !== 'student' || !appSession.student) return;
+  if (appSession.mode !== 'student' || !appSession.student || gradeDisplayWatchUnsubscribe || gradeDisplayWatchStarting) return;
+  gradeDisplayWatchStarting = true;
+  const generation = gradeDisplayWatchGeneration;
   try {
+    if (!(await initFirebaseSync()) || generation !== gradeDisplayWatchGeneration || appSession.mode !== 'student') return;
     const { onSnapshot } = firebaseSync.modules;
     if (typeof onSnapshot === 'function') {
       gradeDisplayWatchUnsubscribe = onSnapshot(getGradeDisplaySettingsDocRef(), { includeMetadataChanges: true }, snapshot => {
-        if (appSession.mode !== 'student') return;
-        // A locally cached setting is not proof that numerical disclosure
-        // is STILL authorized; wait for a fresh server-backed policy.
-        const fromCache = snapshot?.metadata?.fromCache === true;
-        const saved = snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS;
-        applyGradeDisplaySettings(fromCache ? { ...saved, displayMode: 'color', showWrittenScores: false, showPerformanceScores: false, showAssessmentScores: false } : saved);
+        if (generation !== gradeDisplayWatchGeneration || appSession.mode !== 'student') return;
+        const fresh = snapshot?.metadata?.fromCache !== true && snapshot?.metadata?.hasPendingWrites !== true;
+        applyGradeDisplaySettings(fresh && snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS);
       }, error => {
-        console.warn('Grade visibility setting update unavailable; hiding numerical grade.', error);
+        if (generation !== gradeDisplayWatchGeneration) return;
+        console.warn('Grade visibility setting update unavailable; hiding scores.', error);
         stopStudentGradeDisplayWatch();
       });
-      return;
-    }
-    await loadGradeDisplaySettingsFromCloud();
+    } else await loadGradeDisplaySettingsFromCloud();
   } catch (error) {
-    console.warn('Grade settings could not load; keeping color-only.', error);
-    stopStudentGradeDisplayWatch();
-  }
+    if (generation === gradeDisplayWatchGeneration) {
+      console.warn('Grade settings could not load; hiding scores.', error);
+      stopStudentGradeDisplayWatch();
+    }
+  } finally { if (generation === gradeDisplayWatchGeneration) gradeDisplayWatchStarting = false; }
 }
 function stopStudentGradeDisplayWatch() {
+  gradeDisplayWatchGeneration += 1;
+  gradeDisplayWatchStarting = false;
   gradeDisplayVersion += 1;
   if (typeof gradeDisplayWatchUnsubscribe === 'function') try { gradeDisplayWatchUnsubscribe(); } catch (_) {}
   gradeDisplayWatchUnsubscribe = null;
@@ -11931,7 +11999,7 @@ async function refreshStudentTaskScores(record) {
         el.textContent = 'Score: ' + formatTermAssessmentRawScore({ ...score, id: el.dataset.taskScoreId });
         el.hidden = false; el.style.removeProperty('display');
       });
-    } catch (error) { console.info('Task scores unavailable or hidden.', error?.code || ''); }
+    } catch (error) { console.warn('Task scores could not load for category ' + group + '.', error?.code || error?.message || 'unknown error'); }
   }));
 }
 function formatTermAssessmentRawScore(task = {}) {
@@ -13067,6 +13135,7 @@ function openStudentComplianceModal() {
   document.body.classList.add('student-auth-open');
   // Always revalidate published scores when the status panel is opened;
   // cached old data must not stay visible for six hours.
+  startStudentGradeDisplayWatch().catch(() => {});
   loadStudentComplianceStatus({ silent: Boolean(studentComplianceRecord), force: navigator.onLine !== false })
     .catch(error => console.warn('Could not refresh subject status.', error));
 }
@@ -30407,6 +30476,7 @@ async function loginTeacher() {
     adminUnlocked = true;
     updateTeacherLoginUI(credential.user);
     showAdminForm();
+    loadGradeDisplaySettingsFromCloud().catch(error => console.warn('Grade visibility load failed.', error));
     setStatus('Teacher logged in');
   } catch (error) {
     console.error('Teacher login failed', error);
@@ -30489,6 +30559,7 @@ async function unlockAdminWithCode() {
     if (adminEmail) adminEmail.value = credential.user.email || email;
     updateTeacherLoginUI(credential.user);
     showAdminForm();
+    loadGradeDisplaySettingsFromCloud().catch(error => console.warn('Grade visibility load failed.', error));
     setStatus('Teacher logged in');
   } catch (error) {
     console.error('Teacher code login failed', error);
@@ -35429,25 +35500,36 @@ testAiRubricSettingsBtn?.addEventListener('click', testAiRubricConnection);
   control?.addEventListener('change', () => saveAiRubricSettingsLocal(getAiRubricSettingsFromControls()));
   control?.addEventListener('input', () => saveAiRubricSettingsLocal(getAiRubricSettingsFromControls()));
 });
-Object.values(taskScoreControls).forEach(input => input?.addEventListener('change', async () => {
-  if (taskScoreSaveInProgress) return;
+Object.entries(taskScoreControls).forEach(([group, input]) => input?.addEventListener('change', async () => {
+  if (taskScoreSaveInProgress || !teacherGradeSettingsLoaded || !isTeacherAuthenticated()) {
+    syncGradeDisplayAdminControls();
+    return;
+  }
   taskScoreSaveInProgress = true;
-  const fields = Object.fromEntries(Object.entries(taskScoreControls).map(([group, control]) => [TASK_SCORE_FIELDS[group], control?.checked === true]));
-  Object.values(taskScoreControls).forEach(control => { if (control) control.disabled = true; });
-  const status = document.getElementById('taskScoreVisibilityStatus');
-  if (status) status.textContent = 'Saving score visibility…';
+  const field = TASK_SCORE_FIELDS[group];
+  const desired = input.checked === true;
+  const authVersion = teacherGradeSettingsAuthVersion;
+  updateTaskScoreControlAvailability();
+  if (saveGradeDisplaySettingsBtn) saveGradeDisplaySettingsBtn.disabled = true;
+  taskScoreStatus('Saving score visibility…');
   try {
-    if (!isTeacherAuthenticated()) throw new Error('Teacher login is required.');
     await verifyComplianceTeacherWriteSession();
-    await firebaseSync.modules.setDoc(getGradeDisplaySettingsDocRef(), fields, { merge: true });
-    gradeDisplaySettings = normalizeGradeDisplaySettings({ ...gradeDisplaySettings, ...fields });
-    if (status) status.textContent = 'Saved for all sections.';
+    await firebaseSync.modules.setDoc(getGradeDisplaySettingsDocRef(), {
+      [field]: desired,
+      updatedAt: firebaseSync.modules.serverTimestamp(), updatedAtMs: Date.now()
+    }, { merge: true });
+    const saved = await readServerGradeDisplaySettings();
+    if (!isTeacherAuthenticated() || authVersion !== teacherGradeSettingsAuthVersion) throw new Error('Teacher session changed.');
+    applyGradeDisplaySettings(saved);
+    if (saved[field] !== desired) throw new Error('The saved value differs from your selection. Please retry.');
+    taskScoreStatus('Saved and verified in Firebase for all sections.');
   } catch (error) {
-    for (const [group, control] of Object.entries(taskScoreControls)) if (control) control.checked = gradeDisplaySettings[TASK_SCORE_FIELDS[group]];
-    if (status) status.textContent = 'Could not save: ' + (error?.message || error);
+    teacherGradeSettingsLoaded = false;
+    taskScoreStatus('Could not verify save: ' + (error?.message || error) + '. Reopen Admin to reload settings.');
   } finally {
     taskScoreSaveInProgress = false;
-    Object.values(taskScoreControls).forEach(control => { if (control) control.disabled = false; });
+    syncGradeDisplayAdminControls();
+    updateTaskScoreControlAvailability();
   }
 }));
 [gradeDisplayModeSelect, gradeTrendEnabledInput].forEach(input => {
