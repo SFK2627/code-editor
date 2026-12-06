@@ -5514,7 +5514,7 @@ https://example.com/song2.mp3"></textarea>
             <div>
               <p class="section-kicker">Google Sheets Sync</p>
               <h3 id="complianceTrackerTitle">Student Compliance Tracker</h3>
-              <p class="muted-text">Google Sheets is your source of truth. Publish PT raw scores, Term Assessment scores, and the running-grade standing. Students see the format selected below.</p>
+              <p class="muted-text">Google Sheets is your source of truth. Publish Written Works, Performance Tasks, Term Assessment scores, and the currently recorded grade standing. Students see the format selected below.</p>
             </div>
             <span class="compliance-safety-pill">Teacher-controlled grade visibility</span>
           </div>
@@ -5524,7 +5524,7 @@ https://example.com/song2.mp3"></textarea>
           </div>
 
           <details class="admin-compact-group admin-compliance-grade-group">
-            <summary><span><strong>Running Grade Visibility</strong><small>Global color/numeric mode · grade trend · refresh</small></span><span class="admin-compact-chevron" aria-hidden="true">⌄</span></summary>
+            <summary><span><strong>Running Grade Visibility</strong><small>Global grade mode · task score visibility · grade trend</small></span><span class="admin-compact-chevron" aria-hidden="true">⌄</span></summary>
           <section class="grade-visibility-admin" aria-labelledby="gradeVisibilityAdminTitle">
             <div class="grade-visibility-admin-heading"><div><p class="section-kicker">Global Student Display</p>
               <h4 id="gradeVisibilityAdminTitle">Running Grade Visibility</h4>
@@ -5534,6 +5534,14 @@ https://example.com/song2.mp3"></textarea>
               <label for="gradeDisplayModeSelect">Show students</label>
               <select id="gradeDisplayModeSelect"><option value="color">Color-coded standing only</option><option value="number">Actual numeric running grade + color</option></select>
               <label class="grade-visibility-switch" for="gradeTrendEnabledInput"><input id="gradeTrendEnabledInput" type="checkbox" checked><span>Show animated grade trend vs. previous term</span></label>
+            </div>
+            <div class="grade-visibility-controls" style="margin-top:12px">
+              <strong>Task Score Visibility</strong>
+              <small>Show recorded scores to students by category. Changes save automatically for all sections.</small>
+              <label class="grade-visibility-switch" for="showWrittenScores"><input id="showWrittenScores" type="checkbox"><span>Written Tasks</span></label>
+              <label class="grade-visibility-switch" for="showPerformanceScores"><input id="showPerformanceScores" type="checkbox"><span>Performance Tasks</span></label>
+              <label class="grade-visibility-switch" for="showAssessmentScores"><input id="showAssessmentScores" type="checkbox"><span>Term Assessment</span></label>
+              <p id="taskScoreVisibilityStatus" class="helper-note" role="status">Unchecked categories show completion status only. Re-publish all sections after installing the update.</p>
             </div>
             <div class="grade-visibility-preview"><small>STUDENT PREVIEW</small><span id="gradeVisibilityPreview" class="grade-visibility-preview-content">GREEN</span></div>
             <div class="grade-visibility-actions"><button id="saveGradeDisplaySettingsBtn" class="primary-btn" type="button">Save Grade Visibility to Firebase</button><button id="rebuildGradeTrendsBtn" class="ghost-btn" type="button">Refresh Existing Grade Trends</button></div>
@@ -5680,7 +5688,7 @@ https://example.com/song2.mp3"></textarea>
               <button class="ghost-btn mini" type="button" data-compliance-task-group="TA">Term Assessment</button>
             </div>
             <div id="complianceTaskLabelsList" class="compliance-task-label-list" aria-label="Task display names"></div>
-            <p class="helper-note">Unchecked tasks will be hidden from students. Published Performance Task scores and Term Assessment raw scores can be shown; Written Works scores remain hidden.</p>
+            <p class="helper-note">Unchecked tasks will be hidden from students. Score visibility for all three categories is controlled independently in Running Grade Visibility above.</p>
           </details>
 
           <div class="compliance-admin-actions">
@@ -7891,7 +7899,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261206-standing-term-v1"></script>
+  <script src="script.js?v=20261206-category-scores-v1"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>

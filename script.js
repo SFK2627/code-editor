@@ -11019,7 +11019,11 @@ async function saveAcademicTermSettingsToCloud(settings = academicTermSettings) 
 // v656 — ONE teacher-published grade display policy. Numerical grade records
 // stay in the teacher-grade collection; Rules grant student GET only when mode
 // is 'number' and only for their authenticated Student-ID profile.
-const DEFAULT_GRADE_DISPLAY_SETTINGS = Object.freeze({ displayMode: 'color', showTrend: true });
+const DEFAULT_GRADE_DISPLAY_SETTINGS = Object.freeze({ displayMode: 'color', showTrend: true, showWrittenScores: false, showPerformanceScores: false, showAssessmentScores: false });
+const TASK_SCORE_FIELDS = Object.freeze({ WW: 'showWrittenScores', PT: 'showPerformanceScores', TA: 'showAssessmentScores' });
+const taskScoreControls = Object.fromEntries(Object.entries(TASK_SCORE_FIELDS).map(([group, field]) => [group, document.getElementById(field)]));
+let taskScoreRenderVersion = 0;
+let taskScoreSaveInProgress = false;
 const GRADE_TREND_VALUES = Object.freeze(['up', 'down', 'same', 'unavailable']);
 let gradeDisplaySettings = { ...DEFAULT_GRADE_DISPLAY_SETTINGS };
 let gradeDisplayWatchUnsubscribe = null;
@@ -11041,7 +11045,10 @@ const loginGradePrivacyNote = document.getElementById('loginGradePrivacyNote');
 function normalizeGradeDisplaySettings(source = {}) {
   return {
     displayMode: source && source.displayMode === 'number' ? 'number' : 'color',
-    showTrend: source?.showTrend !== false
+    showTrend: source?.showTrend !== false,
+    showWrittenScores: source?.showWrittenScores === true,
+    showPerformanceScores: source?.showPerformanceScores === true,
+    showAssessmentScores: source?.showAssessmentScores === true
   };
 }
 function safeGradeTrend(value) {
@@ -11210,6 +11217,7 @@ function refreshVisibleGradeDisplays() {
 function syncGradeDisplayAdminControls() {
   if (gradeDisplayModeSelect) gradeDisplayModeSelect.value = gradeDisplaySettings.displayMode;
   if (gradeTrendEnabledInput) gradeTrendEnabledInput.checked = gradeDisplaySettings.showTrend;
+  for (const [group, input] of Object.entries(taskScoreControls)) if (input) input.checked = gradeDisplaySettings[TASK_SCORE_FIELDS[group]];
   updateGradeVisibilityPreview();
 }
 function updateGradeVisibilityPreview() {
@@ -11220,6 +11228,7 @@ function updateGradeVisibilityPreview() {
 function applyGradeDisplaySettings(value = {}) {
   const next = normalizeGradeDisplaySettings(value);
   const changed = next.displayMode !== gradeDisplaySettings.displayMode;
+  const scoreChanged = Object.values(TASK_SCORE_FIELDS).some(field => next[field] !== gradeDisplaySettings[field]);
   gradeDisplaySettings = next;
   if (changed) {
     gradeDisplayVersion += 1;
@@ -11229,6 +11238,7 @@ function applyGradeDisplaySettings(value = {}) {
   }
   syncGradeDisplayAdminControls();
   refreshVisibleGradeDisplays();
+  if (scoreChanged && appSession.mode === 'student' && studentComplianceList) refreshStudentTaskScores(gradeDisplayCurrentRecord());
   if (next.displayMode === 'number' && appSession.mode === 'student') {
     loadStudentReleasedGrade().catch(() => {});
   }
@@ -11239,7 +11249,7 @@ async function loadGradeDisplaySettingsFromCloud() {
   // A missing/failed read means COLOR ONLY; never trust stale local permissions.
   const reader = typeof getDocFromServer === 'function' && navigator.onLine !== false ? getDocFromServer : getDoc;
   const snapshot = await reader(getGradeDisplaySettingsDocRef());
-  applyGradeDisplaySettings(snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS);
+  applyGradeDisplaySettings(snapshot?.metadata?.fromCache === true ? DEFAULT_GRADE_DISPLAY_SETTINGS : (snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS));
   if (gradeDisplaySettingsStatus && isTeacherAuthenticated()) {
     gradeDisplaySettingsStatus.textContent = 'Saved settings loaded.';
   }
@@ -11248,10 +11258,10 @@ async function loadGradeDisplaySettingsFromCloud() {
 async function saveGradeDisplaySettingsToCloud() {
   if (!isTeacherAuthenticated()) throw new Error('Teacher login is required.');
   await verifyComplianceTeacherWriteSession();
-  const next = normalizeGradeDisplaySettings({ displayMode: gradeDisplayModeSelect?.value, showTrend: gradeTrendEnabledInput?.checked });
+  const next = normalizeGradeDisplaySettings({ ...gradeDisplaySettings, displayMode: gradeDisplayModeSelect?.value, showTrend: gradeTrendEnabledInput?.checked });
   const { setDoc, serverTimestamp } = firebaseSync.modules;
-  await setDoc(getGradeDisplaySettingsDocRef(), { ...next, updatedAt: serverTimestamp(), updatedAtMs: Date.now() }, { merge: true });
-  applyGradeDisplaySettings(next);
+  await setDoc(getGradeDisplaySettingsDocRef(), { displayMode: next.displayMode, showTrend: next.showTrend, updatedAt: serverTimestamp(), updatedAtMs: Date.now() }, { merge: true });
+  applyGradeDisplaySettings({ ...gradeDisplaySettings, displayMode: next.displayMode, showTrend: next.showTrend });
   return next;
 }
 async function startStudentGradeDisplayWatch() {
@@ -11262,13 +11272,13 @@ async function startStudentGradeDisplayWatch() {
   try {
     const { onSnapshot } = firebaseSync.modules;
     if (typeof onSnapshot === 'function') {
-      gradeDisplayWatchUnsubscribe = onSnapshot(getGradeDisplaySettingsDocRef(), snapshot => {
+      gradeDisplayWatchUnsubscribe = onSnapshot(getGradeDisplaySettingsDocRef(), { includeMetadataChanges: true }, snapshot => {
         if (appSession.mode !== 'student') return;
         // A locally cached setting is not proof that numerical disclosure
         // is STILL authorized; wait for a fresh server-backed policy.
         const fromCache = snapshot?.metadata?.fromCache === true;
         const saved = snapshotExists(snapshot) ? snapshotData(snapshot) : DEFAULT_GRADE_DISPLAY_SETTINGS;
-        applyGradeDisplaySettings(fromCache ? { ...saved, displayMode: 'color' } : saved);
+        applyGradeDisplaySettings(fromCache ? { ...saved, displayMode: 'color', showWrittenScores: false, showPerformanceScores: false, showAssessmentScores: false } : saved);
       }, error => {
         console.warn('Grade visibility setting update unavailable; hiding numerical grade.', error);
         stopStudentGradeDisplayWatch();
@@ -11416,6 +11426,8 @@ async function loadTeacherGradeForAdminViewer(record, options = {}) {
       adminComplianceDetailModalContent.innerHTML = buildAdminComplianceStudentDetailMarkup(current, {
         modal: true, titleId: 'adminComplianceDetailModalTitle'
       });
+      adminComplianceDetailModalContent.dataset.taskScoreOwner = current.studentIdNormalized;
+      loadAdminTaskScores(current, adminComplianceDetailModalContent).catch(() => {});
     }
   }
 }
@@ -11865,8 +11877,65 @@ function isCompliancePerformanceTask(task = {}) {
   return /^PT\d+/.test(id) || /performance task/i.test(String(task.category || ''));
 }
 
+function complianceTaskScoreGroup(task = {}) {
+  const id = String(task.id || task.key || '').toUpperCase();
+  const match = id.match(/(?:^|_)(WW|PT|TA)\d{1,2}(?:$|_)/);
+  if (match) return match[1];
+  const category = String(task.category || '');
+  if (/written/i.test(category)) return 'WW';
+  if (isComplianceTermAssessmentTask(task)) return 'TA';
+  if (isCompliancePerformanceTask(task) || /peta/i.test(category)) return 'PT';
+  return '';
+}
+function getTaskScoreDocRef(studentId, group) {
+  const { doc } = firebaseSync.modules;
+  return doc(firebaseSync.db, firebaseSync.collectionName, firebaseSync.documentId, 'subjectCompliance', normalizeStudentId(studentId), 'taskScores', group);
+}
+function buildTaskScoreDocument(student, group, publishedAt) {
+  const scores = {};
+  (student.tasks || []).filter(task => complianceTaskScoreGroup(task) === group).forEach(task => {
+    const rawScore = cleanComplianceScoreValue(task.rawScore);
+    if (rawScore !== '') scores[task.id] = { rawScore, highestScore: cleanComplianceScoreValue(task.highestScore) };
+  });
+  return { term: student.term, updatedAtMs: publishedAt, scores };
+}
+function stripPublicTaskScores(task) {
+  const { rawScore, highestScore, ...statusOnly } = task;
+  return statusOnly;
+}
+async function refreshStudentTaskScores(record) {
+  const version = ++taskScoreRenderVersion;
+  if (!studentComplianceList) return;
+  const placeholders = Array.from(studentComplianceList.querySelectorAll('[data-task-score-id]'));
+  placeholders.forEach(el => { el.textContent = ''; el.hidden = true; el.style.display = 'none'; });
+  if (!record || appSession.mode !== 'student' || record.term !== currentAcademicTerm() || navigator.onLine === false) return;
+  const id = normalizeStudentId(record.studentIdNormalized || record.studentId || record.id);
+  const groups = Object.keys(TASK_SCORE_FIELDS).filter(group => gradeDisplaySettings[TASK_SCORE_FIELDS[group]] && placeholders.some(el => el.dataset.taskScoreGroup === group));
+  if (!id || !groups.length) return;
+  if (!(await initFirebaseSync())) return;
+  const { getDocFromServer } = firebaseSync.modules;
+  if (typeof getDocFromServer !== 'function') return;
+  await Promise.all(groups.map(async group => {
+    try {
+      const snap = await getDocFromServer(getTaskScoreDocRef(id, group));
+      const data = snapshotExists(snap) ? snapshotData(snap) : null;
+      const current = gradeDisplayCurrentRecord();
+      if (version !== taskScoreRenderVersion || !current || appSession.mode !== 'student' ||
+          normalizeStudentId(current.studentIdNormalized || current.studentId || current.id) !== id ||
+          current.term !== record.term || current.updatedAtMs !== record.updatedAtMs ||
+          !gradeDisplaySettings[TASK_SCORE_FIELDS[group]] || !data || data.term !== record.term ||
+          Number(data.updatedAtMs) !== Number(record.updatedAtMs)) return;
+      placeholders.filter(el => el.dataset.taskScoreGroup === group && el.isConnected).forEach(el => {
+        const score = data.scores?.[el.dataset.taskScoreId];
+        if (!score || cleanComplianceScoreValue(score.rawScore) === '') return;
+        el.textContent = 'Score: ' + formatTermAssessmentRawScore({ ...score, id: el.dataset.taskScoreId });
+        el.hidden = false; el.style.removeProperty('display');
+      });
+    } catch (error) { console.info('Task scores unavailable or hidden.', error?.code || ''); }
+  }));
+}
 function formatTermAssessmentRawScore(task = {}) {
-  if (!isComplianceTermAssessmentTask(task) && !isCompliancePerformanceTask(task)) return '';
+  if (!complianceTaskScoreGroup(task)) return '';
   const rawScore = cleanComplianceScoreValue(task.rawScore ?? task.score ?? task.rawScoreText ?? task.displayScore ?? task.rawScoreDisplay ?? task.totalRawScore);
   const highestScore = cleanComplianceScoreValue(task.highestScore ?? task.maxScore ?? task.hps ?? task.highestScoreDisplay ?? task.totalHighestScore);
   if (rawScore && highestScore) return `${rawScore}/${highestScore}`;
@@ -11876,7 +11945,7 @@ function formatTermAssessmentRawScore(task = {}) {
 }
 
 function complianceTermAssessmentScoreMarkup(task = {}) {
-  if (!isComplianceTermAssessmentTask(task) && !isCompliancePerformanceTask(task)) return '';
+  if (!complianceTaskScoreGroup(task)) return '';
   const formatted = formatTermAssessmentRawScore(task);
   const hasScore = cleanComplianceScoreValue(task.rawScore ?? task.score ?? task.rawScoreText ?? task.displayScore ?? task.rawScoreDisplay ?? task.totalRawScore) !== '';
   if (isCompliancePerformanceTask(task) && !hasScore) return '';
@@ -11908,9 +11977,10 @@ function sanitizeComplianceStudentRecord(record = {}, fallback = {}) {
       status: normalizeComplianceStatus(task.status),
       number: Number(task.number || index + 1) || index + 1
     };
-    if (isComplianceTermAssessmentTask({ ...task, ...safeTask }) || isCompliancePerformanceTask({ ...task, ...safeTask })) {
-      safeTask.rawScore = cleanComplianceScoreValue(task.rawScore ?? task.score ?? task.rawScoreText ?? task.displayScore ?? task.rawScoreDisplay ?? task.totalRawScore);
-      safeTask.highestScore = cleanComplianceScoreValue(task.highestScore ?? task.maxScore ?? task.hps ?? task.highestScoreDisplay ?? task.totalHighestScore);
+    if (complianceTaskScoreGroup({ ...task, ...safeTask })) {
+      const rawScore = cleanComplianceScoreValue(task.rawScore ?? task.score ?? task.rawScoreText ?? task.displayScore ?? task.rawScoreDisplay ?? task.totalRawScore);
+      const highestScore = cleanComplianceScoreValue(task.highestScore ?? task.maxScore ?? task.hps ?? task.highestScoreDisplay ?? task.totalHighestScore);
+      if (rawScore !== '' || highestScore !== '') Object.assign(safeTask, { rawScore, highestScore });
     }
     return safeTask;
   }) : [];
@@ -11948,6 +12018,7 @@ function renderStudentComplianceStanding(color = 'unavailable') {
 }
 
 function renderStudentComplianceRecord(record = null, options = {}) {
+  ++taskScoreRenderVersion;
   renderStudentComplianceStanding(record?.standingColor);
   if (!studentCompliancePanel) return;
   updateStudentComplianceTitle(record);
@@ -12023,13 +12094,14 @@ function renderStudentComplianceRecord(record = null, options = {}) {
             <span class="student-compliance-dot" aria-hidden="true"></span>
             <div><strong>${escapeHTML(task.title || 'Requirement')}</strong>
               <small>${escapeHTML(task.category || 'Requirement')} · ${escapeHTML(complianceStatusLabel(status))}</small>
-              ${complianceTermAssessmentScoreMarkup(task)}
+              <span class="student-compliance-score" data-task-score-id="${escapeAttribute(task.id)}" data-task-score-group="${escapeAttribute(complianceTaskScoreGroup(task))}" hidden style="display:none"></span>
             </div>
           </div>`;
         }).join('')}</div>
       </details>`;
     }).join('') : '<div class="student-compliance-empty">No visible requirements were published yet.</div>';
   }
+  refreshStudentTaskScores(record).catch(() => {});
   if (studentComplianceLackingList) {
     studentComplianceLackingList.innerHTML = lackingTasks.length
       ? `<details class="student-lackings-accordion">
@@ -12138,7 +12210,7 @@ function buildAdminComplianceStudentDetailMarkup(record = null, options = {}) {
   const summary = sanitized.summary || summarizeComplianceTasks(sanitized.tasks || []);
   const tasks = sanitized.tasks || [];
   const lackingTasks = tasks.filter(task => normalizeComplianceStatus(task.status) !== 'complete');
-  const termTasks = tasks.filter(task => isComplianceTermAssessmentTask(task));
+  const termTasks = tasks.filter(task => complianceTaskScoreGroup(task));
   const updatedText = sanitized.updatedAtText || formatStudentDate(sanitized.updatedAt || sanitized.updatedAtMs, 'recently');
   const titleId = options.titleId || '';
   const gradeKey = teacherGradeCacheKey(sanitized.studentIdNormalized, sanitized.term);
@@ -12176,13 +12248,13 @@ function buildAdminComplianceStudentDetailMarkup(record = null, options = {}) {
       </div>
       ${termTasks.length ? `
         <div class="compliance-detail-section">
-          <strong>Term Assessment</strong>
+          <strong>Recorded Task Scores</strong>
           <div class="compliance-detail-task-list">
             ${termTasks.map(task => `
               <div class="compliance-detail-task-row ${escapeAttribute(normalizeComplianceStatus(task.status))}">
                 <span>${escapeHTML(task.title || 'Term Assessment')}</span>
                 <small>${escapeHTML(complianceStatusLabel(normalizeComplianceStatus(task.status)))}</small>
-                ${complianceTermAssessmentScoreMarkup(task)}
+                <span class="student-compliance-score" data-admin-task-score-id="${escapeAttribute(task.id)}">${escapeHTML(cleanComplianceScoreValue(task.rawScore) !== '' ? 'Score: ' + formatTermAssessmentRawScore(task) : '')}</span>
               </div>`).join('')}
           </div>
         </div>` : ''}
@@ -12190,9 +12262,28 @@ function buildAdminComplianceStudentDetailMarkup(record = null, options = {}) {
     </div>`;
 }
 
+async function loadAdminTaskScores(record, target, options = {}) {
+  if (!record || !target || !isTeacherAuthenticated() || !(await initFirebaseSync())) return;
+  const { getDocFromServer, getDoc } = firebaseSync.modules;
+  const read = getDocFromServer || getDoc;
+  const scores = Object.assign({}, ...await Promise.all(Object.keys(TASK_SCORE_FIELDS).map(async group => {
+    try {
+      const snap = await read(getTaskScoreDocRef(record.studentIdNormalized, group));
+      const data = snapshotExists(snap) ? snapshotData(snap) : null;
+      return data?.term === record.term && Number(data.updatedAtMs) === Number(record.updatedAtMs) ? data.scores || {} : {};
+    } catch (_) { return {}; }
+  })));
+  if (!isTeacherAuthenticated() || target.dataset.taskScoreOwner !== record.studentIdNormalized) return;
+  target.querySelectorAll('[data-admin-task-score-id]').forEach(el => {
+    const score = scores[el.dataset.adminTaskScoreId];
+    if (score && cleanComplianceScoreValue(score.rawScore) !== '') el.textContent = 'Score: ' + formatTermAssessmentRawScore({ ...score, id: el.dataset.adminTaskScoreId });
+  });
+}
 function renderAdminComplianceStudentDetail(record = null) {
   if (!adminComplianceStudentDetail) return;
   adminComplianceStudentDetail.innerHTML = buildAdminComplianceStudentDetailMarkup(record);
+  adminComplianceStudentDetail.dataset.taskScoreOwner = record?.studentIdNormalized || '';
+  loadAdminTaskScores(record, adminComplianceStudentDetail).catch(() => {});
 }
 
 function closeAdminComplianceDetailModal() {
@@ -12207,6 +12298,8 @@ function openAdminComplianceDetailModal(record = null) {
     modal: true,
     titleId: 'adminComplianceDetailModalTitle'
   });
+  adminComplianceDetailModalContent.dataset.taskScoreOwner = record.studentIdNormalized;
+  loadAdminTaskScores(record, adminComplianceDetailModalContent).catch(() => {});
   adminComplianceDetailOverlay.classList.remove('hidden');
   document.body.classList.add('admin-compliance-modal-open');
   loadTeacherGradeForAdminViewer(record).catch(err => console.warn('Admin grade viewer read failed.', err));
@@ -13310,10 +13403,7 @@ async function addTrustedSheetScoresToCompliance(students = [], sectionConfig = 
       // An unconfigured, entirely blank future task keeps its prior visibility/status.
       if (cleanComplianceScoreValue(score.highestScore) === '' && rawScore === '') return task;
       const status = rawScore === '' ? 'missing' : 'complete';
-      if (group === 'PT' || group === 'TA') {
-        return { ...task, status, rawScore, highestScore: cleanComplianceScoreValue(score.highestScore) };
-      }
-      return { ...task, status }; // Written Works: status only, existing UI unchanged.
+      return { ...task, status, rawScore, highestScore: cleanComplianceScoreValue(score.highestScore) };
     });
     return {
       ...sanitizeComplianceStudentRecord({ ...student, standingColor: matched.standingColor, tasks: updatedTasks }),
@@ -13706,10 +13796,11 @@ async function publishComplianceSync() {
     });
     const buildComplianceSaveData = student => ({
       ...sanitizeComplianceStudentRecord(student),
+      tasks: sanitizeComplianceStudentRecord(student).tasks.map(stripPublicTaskScores),
       studentIdOriginal: student.studentId,
       studentId: student.studentIdNormalized,
       // Used by Firestore Rules so students can read only their own status.
-      // Only PT/Term Assessment raw scores and the color band are saved; numeric Term Grade is never saved.
+      // Only status and color band are public; all raw scores are in category-protected subdocuments.
       studentAuthEmail: studentIdToAuthEmail(student.studentIdNormalized),
       updatedAt: serverTimestamp(),
       updatedAtMs: syncedAtMs,
@@ -13717,9 +13808,8 @@ async function publishComplianceSync() {
     });
 
     if (typeof writeBatch === 'function') {
-      // Two writes per student: public color/status and teacher-private numeric grade.
-      // Firebase's max 500 writes/batch means at most 200 students per batch.
-      const batchSize = 200;
+      // Five writes per student: status, grade, and three protected score groups.
+      const batchSize = 80;
       for (let start = 0; start < payload.students.length; start += batchSize) {
         const batch = writeBatch(firebaseSync.db);
         const chunk = payload.students.slice(start, start + batchSize);
@@ -13727,6 +13817,7 @@ async function publishComplianceSync() {
           batch.set(getTeacherComplianceGradeDocRef(student.studentIdNormalized, settingsTermForPublishedGrade(student)),
             buildTeacherGradeSaveData(student), { merge: true });
           batch.set(getStudentComplianceDocRef(student.studentIdNormalized), buildComplianceSaveData(student), { merge: true });
+          for (const group of Object.keys(TASK_SCORE_FIELDS)) batch.set(getTaskScoreDocRef(student.studentIdNormalized, group), buildTaskScoreDocument(student, group, syncedAtMs));
         });
         await batch.commit();
         saved += chunk.length;
@@ -13736,6 +13827,7 @@ async function publishComplianceSync() {
       for (const student of payload.students) {
         await setDoc(getTeacherComplianceGradeDocRef(student.studentIdNormalized, settingsTermForPublishedGrade(student)),
           buildTeacherGradeSaveData(student), { merge: true });
+        for (const group of Object.keys(TASK_SCORE_FIELDS)) await setDoc(getTaskScoreDocRef(student.studentIdNormalized, group), buildTaskScoreDocument(student, group, syncedAtMs));
         await setDoc(getStudentComplianceDocRef(student.studentIdNormalized), buildComplianceSaveData(student), { merge: true });
         saved += 1;
         if (saved % 10 === 0) setComplianceSyncStatus(`Publishing status... ${saved}/${payload.students.length}`, '');
@@ -13769,7 +13861,7 @@ async function publishComplianceSync() {
     if (adminComplianceViewerSnapshotComplete) {
       // Safe to cache only if the base was loaded from the entire collection.
       setSelectiveFirestoreCache(ADMIN_COMPLIANCE_ALL_SECTIONS_CACHE_KEY,
-        adminComplianceViewerRecords.map(record => ({ ...record })), ADMIN_COMPLIANCE_ALL_SECTIONS_TTL_MS);
+        adminComplianceViewerRecords.map(record => ({ ...record, tasks: (record.tasks || []).map(stripPublicTaskScores) })), ADMIN_COMPLIANCE_ALL_SECTIONS_TTL_MS);
     } else {
       // Do not write a partial single-section snapshot into the all-section key.
       clearSelectiveFirestoreCache(ADMIN_COMPLIANCE_ALL_SECTIONS_CACHE_KEY);
@@ -35337,6 +35429,27 @@ testAiRubricSettingsBtn?.addEventListener('click', testAiRubricConnection);
   control?.addEventListener('change', () => saveAiRubricSettingsLocal(getAiRubricSettingsFromControls()));
   control?.addEventListener('input', () => saveAiRubricSettingsLocal(getAiRubricSettingsFromControls()));
 });
+Object.values(taskScoreControls).forEach(input => input?.addEventListener('change', async () => {
+  if (taskScoreSaveInProgress) return;
+  taskScoreSaveInProgress = true;
+  const fields = Object.fromEntries(Object.entries(taskScoreControls).map(([group, control]) => [TASK_SCORE_FIELDS[group], control?.checked === true]));
+  Object.values(taskScoreControls).forEach(control => { if (control) control.disabled = true; });
+  const status = document.getElementById('taskScoreVisibilityStatus');
+  if (status) status.textContent = 'Saving score visibility…';
+  try {
+    if (!isTeacherAuthenticated()) throw new Error('Teacher login is required.');
+    await verifyComplianceTeacherWriteSession();
+    await firebaseSync.modules.setDoc(getGradeDisplaySettingsDocRef(), fields, { merge: true });
+    gradeDisplaySettings = normalizeGradeDisplaySettings({ ...gradeDisplaySettings, ...fields });
+    if (status) status.textContent = 'Saved for all sections.';
+  } catch (error) {
+    for (const [group, control] of Object.entries(taskScoreControls)) if (control) control.checked = gradeDisplaySettings[TASK_SCORE_FIELDS[group]];
+    if (status) status.textContent = 'Could not save: ' + (error?.message || error);
+  } finally {
+    taskScoreSaveInProgress = false;
+    Object.values(taskScoreControls).forEach(control => { if (control) control.disabled = false; });
+  }
+}));
 [gradeDisplayModeSelect, gradeTrendEnabledInput].forEach(input => {
   input?.addEventListener('change', updateGradeVisibilityPreview);
 });
