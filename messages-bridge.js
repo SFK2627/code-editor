@@ -13,7 +13,8 @@
   if(!button)return;
   e.preventDefault();
   try{window.ICT8AppExitGuard?.allowNextUnload?.();}catch(_){}
-  window.location.assign(redirect(button.getAttribute('data-g8-messages-open')));
+  const next=redirect(button.getAttribute('data-g8-messages-open'));
+  if(window.G8CodeFastNav)window.G8CodeFastNav.go(next);else window.location.assign(next);
  });
  function setBadge(n){
   const count=Math.max(0,Math.floor(Number(n)||0));

@@ -1283,7 +1283,7 @@ async function finishStudioNavigation(route){
    // This is a one-time message consumed by the main SPA after session recovery.
    sessionStorage.setItem(STUDIO_ROUTE_KEY,JSON.stringify({route,uid:route==='logout'?'':state.auth?.uid||'',at:Date.now(),...(route==='admin'?{guest:!!state.guest,projectId:state.projectId||''}:{})}));
    approvedStudioExit=true;
-   window.location.assign('index.html');
+   if(window.G8CodeFastNav)window.G8CodeFastNav.go('index.html');else window.location.assign('index.html');
  }catch(err){studioLeaving=false;approvedStudioExit=false;toast('Navigation could not continue: '+(err?.message||err),'error')}
 }
 function restoreStudentRecovery(uid){try{const draft=JSON.parse(sessionStorage.getItem(`${DRAFT}.${uid}`)||'null');if(!draft?.dirty||!draft.code||Date.now()-Number(draft.updated||0)>24*60*60*1000)return;state.projectId=draft.projectId||'';state.project=null;state.code=normalizeCode(draft.code);state.lastPracticeCheck=draft.practiceCheck||null;title(draft.name||'Recovered draft');state.previewPage=state.code.activeHtmlPage;switchFile('html',state.code.activeHtmlPage);state.dirty=true;status('● Recovered unsaved work · save to cloud');runPreview();toast('Recovered an unsaved draft from this browser tab. Save it when ready.')}catch(e){console.warn('Recovery skipped',e)}}

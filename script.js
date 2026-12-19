@@ -2833,6 +2833,20 @@ if (loginLackingReminderOverlay && typeof MutationObserver !== 'undefined') {
   }).observe(loginLackingReminderOverlay, { attributes: true, attributeFilter: ['class'] });
 }
 window.addEventListener('pagehide', () => { persistStudentHomeMusicState(true); studentHomeMusic.suppressPersistence = true; stopLoginReminderMusic({ invalidateSession: true }); });
+// V4: BFCache restores the already-open Home after Messages/Announcements.
+// Re-enable local music persistence; a normal full reload uses its own boot.
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  studentHomeMusic.suppressPersistence = false;
+  // Never display a previous student's cached private Home if Auth changed
+  // while visiting another page. A fresh login gate requires verified Auth.
+  if (appSession.mode === 'student' && appSession.student?.uid &&
+      getFirebaseActiveUser()?.uid !== appSession.student.uid) {
+    showEntryGate();
+    return;
+  }
+  if (appSession.mode === 'student' && appSession.student?.uid) scheduleStudentPresenceHeartbeat();
+});
 
 async function navigateFromLoginLackingReminder(destination = 'home') {
   const target = String(destination || 'home').toLowerCase();
@@ -7065,19 +7079,11 @@ async function startFirebaseMode() {
     return;
   }
   await initFirebaseSync();
-  if (g8mStudentReturnRequested()) {
-    // Student returning from Messages should not wait for the entire Activities
-    // catalogue before Firebase confirms the still-active login.
-    await watchTeacherAuth();
-    loadActivitiesFromCloud().catch(error => console.warn('Activities will load after Messages return.', error));
-    return;
-  }
-  await loadActivitiesFromCloud();
-  // v461: do not attach a second, always-on Firestore listener to the same root
-  // document. The initial root read already loads assistance/login/term settings.
-  // Students receive teacher setting changes on refresh/reopen, which saves one
-  // listener read per client plus every subsequent broadcast update.
+  // Bind the existing Firebase Auth listener as soon as the SDK is ready.
+  // The published activity catalog is not a prerequisite for opening Home.
+  // Keep the catalog refresh, but do not block sign-in or navigation on it.
   await watchTeacherAuth();
+  void loadActivitiesFromCloud().catch(error => console.warn('Activities will refresh when available.', error));
 }
 
 /* =========================================================
@@ -9849,12 +9855,21 @@ function syncVerifiedStudentContinue(user = getFirebaseActiveUser(), profile = n
 // show a Continue button on the login gate. No URL/local cache alone grants access.
 let g8mStudentReturnStarted = false;
 function g8mStudentReturnRequested() {
+  if (window.G8CodeInternalNav?.studentReturnRequested === true) return true;
   try { return new URLSearchParams(window.location.search).get('g8mBack') === 'student'; }
   catch (_) { return false; }
+}
+function g8mStudentReturnExpectedUid() {
+  return String(window.G8CodeInternalNav?.expectedUid || '').trim();
 }
 async function g8mResumeStudentReturn(user, profile) {
   if (!g8mStudentReturnRequested() || g8mStudentReturnStarted || !user ||
       !profile || profile.uid !== user.uid || profile.accountStatus === 'disabled') return;
+  const expectedUid = g8mStudentReturnExpectedUid();
+  if (expectedUid && expectedUid !== user.uid) {
+    window.G8CodeInternalNav?.finish?.();
+    return;
+  }
   g8mStudentReturnStarted = true;
   try {
     if (appSession.mode !== 'student' || appSession.student?.uid !== user.uid) {
@@ -23794,7 +23809,7 @@ function updateInstallButtonVisibility() {
 function registerPWAServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js?v=677-learning-notifications', {
+    navigator.serviceWorker.register('./service-worker.js', {
       updateViaCache: 'none'
     }).then(registration => {
       let lastCheckedAt = 0;
@@ -27548,11 +27563,19 @@ async function openLessonLibrary(origin = 'dashboard') {
   lessonLibraryState.returnView = openedFromEntry ? 'entry' : (origin === 'editor' ? 'editor' : (origin === 'home' ? 'home' : 'dashboard'));
   closeStudentAccountMenu();
   closeLessonPdfViewer();
-  // Match Activities Given: every time Lessons opens, refresh the shared
-  // academic-term settings first, then open the tab for the active term.
-  // Students may still manually view older terms while the library is open.
-  try { await loadAcademicTermSettingsFromCloud({ silent: true }); } catch (_) {}
+  // Paint from the last known term without blocking the page on Firestore.
+  // A newer published term updates the tab only if the learner has not changed it.
   lessonLibraryState.activeTerm = libraryTermFromComplianceTerm();
+  const initialTerm = lessonLibraryState.activeTerm;
+  void loadAcademicTermSettingsFromCloud({ silent: true }).then(() => {
+    if (lessonViewerScreen?.classList.contains('hidden')) return;
+    if (lessonLibraryState.activeTerm !== initialTerm) return;
+    const latestTerm = libraryTermFromComplianceTerm();
+    if (latestTerm !== initialTerm) {
+      lessonLibraryState.activeTerm = latestTerm;
+      renderStudentLessonLibrary();
+    }
+  }).catch(() => {});
   hideEntryGate();
   hideStudentHome();
   hideGuestHome();
@@ -28691,8 +28714,18 @@ async function openGivenActivitiesLibrary(origin = 'dashboard') {
   givenActivityState.returnView = origin === 'editor' ? 'editor' : (origin === 'home' ? 'home' : 'dashboard');
   closeStudentAccountMenu();
   closeGivenActivityViewer();
-  try { await loadAcademicTermSettingsFromCloud({ silent: true }); } catch (_) {}
+  // Do not hold the view behind a cloud settings read.
   givenActivityState.activeTerm = libraryTermFromComplianceTerm();
+  const initialTerm = givenActivityState.activeTerm;
+  void loadAcademicTermSettingsFromCloud({ silent: true }).then(() => {
+    if (givenActivitiesScreen?.classList.contains('hidden')) return;
+    if (givenActivityState.activeTerm !== initialTerm) return;
+    const latestTerm = libraryTermFromComplianceTerm();
+    if (latestTerm !== initialTerm) {
+      givenActivityState.activeTerm = latestTerm;
+      renderStudentGivenActivities();
+    }
+  }).catch(() => {});
   hideEntryGate();
   hideStudentHome();
   hideGuestHome();

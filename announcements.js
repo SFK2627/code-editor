@@ -25,7 +25,7 @@ function gaFriendlyNotice(message){
 }
 function alertStatus(message,bad=false){$('gaComposeStatus').textContent=gaFriendlyNotice(message);$('gaComposeStatus').classList.toggle('error',bad);}
 let toastTimer;function toast(message,bad=false){const t=$('gaToast');t.textContent=gaFriendlyNotice(message);t.classList.toggle('error',bad);t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,5500);}
-function gate(title,message,login=true){$('gaGateTitle').textContent=title;$('gaGateText').textContent=gaFriendlyNotice(message);$('gaGate').hidden=false;$('gaWorkspace').hidden=true;$('gaLogin').hidden=!login;}
+function gate(title,message,login=true){document.body.classList.remove('ga-initializing');$('gaWorkspace').inert=true;$('gaGateTitle').textContent=title;$('gaGateText').textContent=gaFriendlyNotice(message);$('gaGate').hidden=false;$('gaWorkspace').hidden=true;$('gaLogin').hidden=!login;}
 function setLive(label){$('gaConnection').textContent=gaFriendlyNotice(label);}
 function gaLogAdminEvent(action,id,extra={}){
  if(state.teacher||!state.user||!window.G8CodeAdminActivity)return;
@@ -127,23 +127,33 @@ function backDestination(){
  if(!state.teacher)return 'index.html?g8mBack=student'; // Existing verified Student Homepage resume.
  return SRC==='notifications'?'admin-notifications.html':SRC==='login'?'index.html':'admin-v2.html?g8mBack=overview';
 }
-function goBack(){cleanup();location.replace(backDestination());}
+function goBack(fromHistory=false){
+ const to=backDestination();
+ window.G8CodeFastNav?.setVerifiedUser?.(state.user?.uid||'');
+ // Root=0, feed=1, and each post/style view increments the depth. Navigating
+ // back to the source via history (when it is provably the source) can reuse
+ // the existing Home dashboard instead of running the entire app again.
+ const depth=fromHistory?0:Math.max(0,Number(history.state?.[GA_NAV_KEY]?.depth)||0);
+ if(window.G8CodeFastNav?.returnTo?.(to,depth))return;
+ cleanup();
+ if(window.G8CodeFastNav)window.G8CodeFastNav.go(to,true);else location.replace(to);
+}
 // Protect native Android/iOS/browser Back from exiting the whole G8Code app
 // when the student is browsing a post. Every modal view gets a SAME-document
 // history entry. No Firebase reads or full-page reloads are involved.
 const GA_NAV_KEY='g8AnnouncementsV38',GA_NAV_OWNER=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let gaNavChangeCount=0,gaSwipeFallbackTimer=null;
 function cancelSwipeFallback(){if(gaSwipeFallbackTimer!==null){clearTimeout(gaSwipeFallbackTimer);gaSwipeFallbackTimer=null;}}
-function gaNavState(view,postId=''){return {...history.state,[GA_NAV_KEY]:{owner:GA_NAV_OWNER,view,postId}};}
+function gaNavState(view,postId='',depth=0){return {...history.state,[GA_NAV_KEY]:{owner:GA_NAV_OWNER,view,postId,depth}};}
 function gaPushView(view,postId=''){
  if(!state.backGuardInstalled)return false;
- try{history.pushState(gaNavState(view,postId),'',location.href);return true;}
+ try{history.pushState(gaNavState(view,postId,Math.max(0,Number(history.state?.[GA_NAV_KEY]?.depth)||0)+1),'',location.href);return true;}
  catch(err){console.info('Announcements view history:',err);return false;}
 }
 function handleAnnouncementPop(event){
  gaNavChangeCount++;cancelSwipeFallback();
  const route=event.state?.[GA_NAV_KEY];
- if(route?.owner!==GA_NAV_OWNER||route.view==='root'){goBack();return;}
+ if(route?.owner!==GA_NAV_OWNER||route.view==='root'){goBack(true);return;}
  if(route.view==='feed'){
   closeFeedStyleMenu(false,true);
   if(!$('gaViewerModal').hidden)closeViewer();
@@ -165,7 +175,7 @@ function installSmartBack(){
  if(state.backGuardInstalled)return;
  try{
   history.replaceState(gaNavState('root'),'',location.href);
-  history.pushState(gaNavState('feed'),'',location.href);
+  history.pushState(gaNavState('feed','',1),'',location.href);
   state.backGuardInstalled=true;
   window.addEventListener('popstate',handleAnnouncementPop);
  }catch(error){console.info('Announcements browser Back guard:',error);}
@@ -173,7 +183,7 @@ function installSmartBack(){
 $('gaBack').addEventListener('click',e=>{e.preventDefault();goBack();});
 function accountReset(account){cleanup();state.user=account;state.teacher=isTeacher(account);initStudentFeedStyle();state.posts={};state.seen={};state.directory={};state.messageSummaries={};state.directoryLoaded=false;state.summaryLoaded=false;state.audienceLoadError=false;state.audienceDiagnostics=null;state.peopleCache=null;state.audienceFilter='all';state.reactorsPostId='';state.reactorsFilter='all';state.reactorsSearch='';$('gaReactorsModal').hidden=true;state.catalog={};state.reactions={};state.comments={};state.commentReactions={};state.commentDrafts={};state.commentSending={};state.commentJustPosted={};state.commentExpanded.clear();state.commentOpen.clear();state.replyTargets={};state.displayedIds=[];state.restoredPosition=false;$('gaFeed').replaceChildren();state.blobOwner=account?.uid||'';gaPhotos.setOwner(state.blobOwner);}
 async function boot(){try{if(!window.MCS_FIREBASE_CONFIG||!window.MCS_FIREBASE_DATABASE_URL)throw Error('Announcements are temporarily unavailable. Please try again later.');await sdk();state.sdk.onAuthStateChanged(state.auth,async account=>{accountReset(account);if(!account){setLive('Sign in required');if(teacherShortcut)gate('Teacher Announcements · Admin Code','Enter your existing teacher account password (Admin Code) to open the announcement creator.',true);else gate('Sign in to Announcements','Use your existing G8Code account to continue.',true);return;}if(teacherShortcut&&!state.teacher){setLive('Teacher sign-in required');gate('Teacher Announcements · Admin Code','A student session is active. Enter your teacher Admin Code to switch securely to the authorized admin account.',true);return;}state.profile={uid:account.uid,name:account.displayName||'Student',section:'Unassigned',studentId:''};if(!state.teacher){try{const row=(await state.sdk.get(state.sdk.ref(state.db,'g8MessagesV1/directory/'+account.uid))).val()||{};if(row.accountStatus==='disabled')throw Error('This student account is disabled.');state.profile={...state.profile,name:row.name||account.displayName||'Student',section:row.section||'Unassigned',studentId:row.studentId||''};}catch(err){if(/disabled/.test(err.message)){gate('Account disabled',err.message,false);return;}console.info('Profile not yet synced:',err.message);}}
- $('gaGate').hidden=true;$('gaWorkspace').hidden=false;installSmartBack();document.querySelectorAll('.ga-teacher-only').forEach(x=>x.hidden=!state.teacher);$('gaHeaderSubtitle').textContent=state.teacher?'Teacher publishing studio':'Your official classroom updates';$('gaGreeting').textContent=state.teacher?'TEACHER COMMUNICATION CENTER':txt(state.profile.section,70).toUpperCase();$('gaTitle').textContent=state.teacher?'Manage announcements':'Class announcements';$('gaSubtitle').textContent=state.teacher?'Create, edit, and target announcements by recipient.':'Only updates intended for your account appear here.';setLive('Live');
+ document.body.classList.remove('ga-initializing');$('gaGate').hidden=true;$('gaWorkspace').hidden=false;$('gaWorkspace').inert=false;installSmartBack();document.querySelectorAll('.ga-teacher-only').forEach(x=>x.hidden=!state.teacher);$('gaHeaderSubtitle').textContent=state.teacher?'Teacher publishing studio':'Your official classroom updates';$('gaGreeting').textContent=state.teacher?'TEACHER COMMUNICATION CENTER':txt(state.profile.section,70).toUpperCase();$('gaTitle').textContent=state.teacher?'Manage announcements':'Class announcements';$('gaSubtitle').textContent=state.teacher?'Create, edit, and target announcements by recipient.':'Only updates intended for your account appear here.';setLive('Live');
  if(state.teacher){loadTeacher();loadCatalog();
   try{const raw=sessionStorage.getItem('g8announcementPendingAttach');if(raw){const item=JSON.parse(raw);if(Date.now()-Number(item.atMs||0)<5*60*1000&&['lesson','activity'].includes(item.type)&&/^[\w-]{1,128}$/.test(item.itemId)){sessionStorage.removeItem('g8announcementPendingAttach');openComposer();state.files.push({type:item.type,itemId:item.itemId,name:txt(item.name,140)});renderAttachments();drawPreview();toast('Existing '+item.type+' attached. Add your announcement message and choose recipients.');}}}catch(error){console.info('Pending attachment:',error.message);}
  }else loadStudent();

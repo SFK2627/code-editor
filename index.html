@@ -4,10 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ICT 8 Connect | Learn, Code, Connect</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="g8code-fast-nav.css?v=20261219-2">
+<script defer src="g8code-fast-nav.js?v=20261219-3"></script>
   <!-- Universal first-paint writing intro (website + installed PWA).
        Skip accessibility reduced-motion and Studio's internal return handoff. -->
   <script>
     (() => {
+      const alreadyVisited = (() => { try {
+          const seen = sessionStorage.getItem('g8code.smooth.visited.v1') === '1';
+          sessionStorage.setItem('g8code.smooth.visited.v1', '1');
+          return seen;
+        } catch (_) { return false; } })();
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
       let studioReturn = false;
       try {
@@ -22,23 +30,52 @@
       // browser refresh, however, may replay the original intro as requested.
       const route = (() => {
         try {
+          const returnKey = 'g8code.smooth.studentHomeReturn.v2';
           const params = new URLSearchParams(window.location.search);
           const back = params.get('g8mBack') === 'student';
           const kind = params.get('gaOpen');
           const item = params.get('gaItem') || '';
           const resource = back && ['lesson','activity'].includes(kind) && /^[A-Za-z0-9_-]{1,128}$/.test(item);
           const navigation = performance?.getEntriesByType?.('navigation')?.[0];
-          const internal = back && navigation?.type !== 'reload';
-          return { internal, resource, kind };
-        } catch (_) { return {internal:false,resource:false,kind:''}; }
+          let ticket = null;
+          try { ticket = JSON.parse(sessionStorage.getItem(returnKey) || 'null'); } catch (_) {}
+          const ticketAge = Date.now() - Number(ticket?.at || 0);
+          const ticketValid = Boolean(ticket && ticket.destination === 'index.html' &&
+            ['messages.html','announcements.html'].includes(ticket.source) &&
+            /^[A-Za-z0-9_-]{1,128}$/.test(String(ticket.uid || '')) &&
+            ticketAge >= -10000 && ticketAge < 120000);
+          // A history return can reload plain index.html when BFCache is not
+          // available. The verified short-lived ticket keeps that path direct.
+          const internal = ticketValid || (back && navigation?.type !== 'reload');
+          return { internal, resource, kind, expectedUid: ticketValid ? String(ticket.uid) : '', returnKey };
+        } catch (_) { return {internal:false,resource:false,kind:'',expectedUid:'',returnKey:'g8code.smooth.studentHomeReturn.v2'}; }
       })();
       if (route.internal) {
         document.documentElement.classList.add('g8code-internal-route-pending');
         if (route.resource) document.documentElement.classList.add('g8code-internal-'+route.kind);
       }
+      let internalRouteTimeout = 0;
       window.G8CodeInternalNav = {
-        finish() { document.documentElement.classList.remove('g8code-internal-route-pending'); }
+        studentReturnRequested: route.internal,
+        expectedUid: route.expectedUid,
+        finish() {
+          if (internalRouteTimeout) window.clearTimeout(internalRouteTimeout);
+          internalRouteTimeout = 0;
+          this.studentReturnRequested = false;
+          this.expectedUid = '';
+          try { sessionStorage.removeItem(route.returnKey); } catch (_) {}
+          document.documentElement.classList.remove(
+            'g8code-internal-route-pending',
+            'g8code-internal-lesson',
+            'g8code-internal-activity'
+          );
+        }
       };
+      // Never leave the neutral handoff screen stuck if Firebase or a required
+      // script cannot finish loading. The normal login gate safely returns.
+      if (route.internal) {
+        internalRouteTimeout = window.setTimeout(() => window.G8CodeInternalNav.finish(), 20000);
+      }
       // Returning from an authenticated Admin login shortcut is navigation,
       // not a fresh app launch. Skip the writing splash once, never on reload.
       const adminShortcutReturn=(()=>{try{
@@ -47,12 +84,94 @@
         const nav=performance?.getEntriesByType?.('navigation')?.[0];
         return at>0 && Date.now()-at<3600000 && nav?.type!=='reload';
       }catch{return false;}})();
-      if (!reducedMotion && !studioReturn && !route.internal && !adminShortcutReturn) {
+      if (!reducedMotion && !alreadyVisited && !studioReturn && !route.internal && !adminShortcutReturn) {
         document.documentElement.classList.add('g8code-opening-intro');
       }
     })();
   </script>
   <style>
+    /* Messages/Announcements -> Student Home handoff. The normal entry gate
+       must never flash while Firebase restores the already signed-in account. */
+    #g8codeInternalReturn { display: none; }
+    html.g8code-internal-route-pending body {
+      margin: 0 !important;
+      min-height: 100dvh;
+      overflow: hidden !important;
+      background: #eef5ff !important;
+    }
+    html.g8code-internal-route-pending body > :not(#g8codeInternalReturn):not(script):not(noscript) {
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    html.g8code-internal-route-pending body #g8codeInternalReturn {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483646;
+      display: grid !important;
+      place-items: center;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+      color: #173b71;
+      background:
+        radial-gradient(circle at 50% 32%, rgba(96,165,250,.20), transparent 35%),
+        linear-gradient(145deg, #f8fbff 0%, #eaf3ff 100%);
+    }
+    #g8codeInternalReturn .g8code-return-card {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      text-align: center;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      animation: g8code-return-in .18s ease-out both;
+    }
+    #g8codeInternalReturn .g8code-return-mark {
+      display: grid;
+      place-items: center;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      color: #ffdc63;
+      background: linear-gradient(145deg, #172a46, #2458a1);
+      box-shadow: 0 14px 34px rgba(23,59,113,.20);
+      font-size: 1.05rem;
+      font-weight: 950;
+      letter-spacing: -.06em;
+    }
+    #g8codeInternalReturn .g8code-return-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(37,99,235,.16);
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: g8code-return-spin .72s linear infinite;
+    }
+    #g8codeInternalReturn strong {
+      color: #173b71;
+      font-size: 1rem;
+      letter-spacing: -.01em;
+    }
+    #g8codeInternalReturn small { color: #60758f; font-size: .78rem; }
+    @media (prefers-color-scheme: dark) {
+      html.g8code-internal-route-pending body { background: #0d1831 !important; }
+      html.g8code-internal-route-pending body #g8codeInternalReturn {
+        color: #d7e9ff;
+        background:
+          radial-gradient(circle at 50% 32%, rgba(59,130,246,.20), transparent 35%),
+          linear-gradient(145deg, #0d1831 0%, #132847 100%);
+      }
+      #g8codeInternalReturn strong { color: #e6f1ff; }
+      #g8codeInternalReturn small { color: #a8bfdc; }
+    }
+    @keyframes g8code-return-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes g8code-return-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #g8codeInternalReturn .g8code-return-card { animation: none; }
+      #g8codeInternalReturn .g8code-return-spinner { animation-duration: 1.4s; }
+    }
     #g8codePwaWritingSplash { display: none; }
     html.g8code-opening-intro #g8codePwaWritingSplash {
       position: fixed; inset: 0; z-index: 2147483647;
@@ -98,29 +217,7 @@
       to { opacity: 0; visibility: hidden; }
     }
   </style>
-  <style id="g8code-internal-route-style">
-    /* One stable loading surface instead of login -> homepage -> reader flashes.
-       Authentication is still verified by the original G8Code session logic. */
-    html.g8code-internal-route-pending:not(.studio-return-pending) body > * {
-      visibility: hidden !important;
-    }
-    html.g8code-internal-route-pending:not(.studio-return-pending) body::after {
-      content: 'Opening Student Homepage…';
-      visibility: visible !important;
-      position: fixed; inset: 0; z-index: 2147483647;
-      display: flex; align-items: center; justify-content: center;
-      background: #f6f9ff; color: #244b82;
-      font: 600 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
-      letter-spacing: .015em; text-align: center; padding: 24px;
-    }
-    html.g8code-internal-lesson body::after { content: 'Opening your lesson…' !important; }
-    html.g8code-internal-activity body::after { content: 'Opening your activity…' !important; }
-    @media (prefers-color-scheme: dark) {
-      html.g8code-internal-route-pending:not(.studio-return-pending) body::after {
-        background: #101b30; color: #d1e4ff;
-      }
-    }
-  </style>
+  <!-- V4: Returning from Messages/Announcements never masks the entire Home. -->
   <!-- Hide the entry/login gate ONLY during a verified Studio-to-page return.
        If Firebase session validation fails, the original login screen returns. -->
   <script>
@@ -135,20 +232,7 @@
       } catch (_) {}
     })();
   </script>
-  <style>
-    html.studio-return-pending body > * { visibility: hidden !important; }
-    html.studio-return-pending body::after {
-      content: 'Opening your G8Code page…';
-      visibility: visible !important;
-      position: fixed; inset: 0; z-index: 2147483647;
-      display: flex; align-items: center; justify-content: center;
-      color: #17365a; background: #f6f9ff;
-      font: 700 15px system-ui, sans-serif;
-    }
-    html.studio-admin-return-pending body::after {
-      content: 'Opening protected Admin access…';
-    }
-  </style>
+  <!-- V4: Studio return status is handled by Firebase and verified UI, not a full-screen overlay. -->
 
   <meta name="description" content="ICT 8 Connect is a classroom-ready Grade 8 ICT learning workspace for lessons, coding, feedback, and progress tracking." />
   <meta name="application-name" content="ICT 8 Connect" />
@@ -526,6 +610,14 @@
 <link rel="stylesheet" href="login-admin-shortcuts.css?v=20261108-v11" />
 </head>
 <body class="entry-gate-active">
+  <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
+    <div class="g8code-return-card">
+      <span class="g8code-return-mark" aria-hidden="true">G8</span>
+      <span class="g8code-return-spinner" aria-hidden="true"></span>
+      <strong>Opening Student Home</strong>
+      <small>Restoring your signed-in session…</small>
+    </div>
+  </div>
   <div id="g8codePwaWritingSplash" aria-hidden="true">
     <svg class="g8code-writing-mark" viewBox="0 0 404 126" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <g transform="translate(4,5)">
@@ -5720,7 +5812,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261206-category-scores-v2"></script>
+  <script src="script.js?v=20261219-direct-home-v2"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>
@@ -6080,7 +6172,7 @@ https://example.com/song3.mp3"></textarea>
 })();
 </script>
 <script defer src="login-admin-shortcuts.js?v=20261108-v11"></script>
-<script defer src="messages-bridge.js?v=41"></script>
+<script defer src="messages-bridge.js?v=20261219-smooth-nav-v1"></script>
 <script defer src="announcements-bridge.js?v=529"></script>
 <script defer src="g8code-learning-badges.js?v=20261108-badge-v2"></script>
 <script defer src="g8code-push-config.js?v=2"></script>

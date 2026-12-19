@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="description" content="Private G8Code student and teacher messages" />
 <title>Messages · G8Code</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="g8code-fast-nav.css?v=20261219-2">
+<script defer src="g8code-fast-nav.js?v=20261219-3"></script>
 <link rel="icon" href="favicon.png" />
 <link rel="stylesheet" href="messages.css?v=526-watermark-only-v4c21a" />
 <link rel="stylesheet" href="messages-chat-styles.css?v=5-1-discord-actions-20261107" />
@@ -27,7 +30,7 @@
     <div class="g8m-brand"><span class="g8m-logo">8<span>›</span></span><span><strong>G8Code <em>Messages</em></strong><small id="g8mHeaderNote">Private teacher–student conversations</small></span></div>
     <div class="g8m-top-actions"><button id="g8mTheme" type="button" aria-label="Toggle light or dark theme" title="Toggle light or dark theme">☼</button><span id="g8mConnection" class="g8m-connection">Connecting…</span></div>
   </header>
-  <section class="g8m-gate" id="g8mGate" role="status" aria-live="polite">
+  <section class="g8m-gate" id="g8mGate" role="status" aria-live="polite" hidden>
     <span class="g8m-gate-icon">✉</span><h1>Opening Messages</h1>
     <p id="g8mGateText">Checking your G8Code account…</p>
     <form id="g8mQuickLogin" class="g8m-quick-login" hidden>
@@ -42,7 +45,7 @@
     </form>
     <a href="index.html" class="g8m-gate-link">Go to G8Code login</a>
   </section>
-  <div class="g8m-workspace" id="g8mWorkspace" hidden>
+  <div class="g8m-workspace" id="g8mWorkspace" inert>
     <aside class="g8m-sections" id="g8mSectionsPane" aria-label="Sections">
       <div class="g8m-panel-head"><strong>Inbox <span class="g8m-count" id="g8mTeacherTotal" hidden>0</span></strong><small>Teacher conversations</small></div>
       <label class="g8m-search"><span aria-hidden="true">⌕</span><input id="g8mSectionSearch" type="search" placeholder="Search students or sections" aria-label="Search students or sections" autocomplete="off"></label>
@@ -206,7 +209,7 @@
   </div>
 </section>
 <script defer src="g8code-admin-notification-read.js?v=20261108-read-sync-v1"></script>
-<script defer src="messages.js?v=20261108-read-sync-v1"></script>
+<script defer src="messages.js?v=20261219-instant-return-v4"></script>
 <script defer src="messages-chat-styles.js?v=5-0-20261107"></script>
 </body>
 </html>

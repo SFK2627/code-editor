@@ -4,10 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>G8Code Admin V2 — Standalone Control Center</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="g8code-fast-nav.css?v=20261219-2">
+<script defer src="g8code-fast-nav.js?v=20261219-2"></script>
   <!-- Universal first-paint writing intro (website + installed PWA).
        Skip accessibility reduced-motion and Studio's internal return handoff. -->
   <script>
     (() => {
+      const alreadyVisited = (() => { try {
+          const seen = sessionStorage.getItem('g8code.smooth.visited.v1') === '1';
+          sessionStorage.setItem('g8code.smooth.visited.v1', '1');
+          return seen;
+        } catch (_) { return false; } })();
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
       let studioReturn = false;
       try {
@@ -17,7 +25,7 @@
           ['home', 'projects', 'activities', 'lessons', 'explorer', 'admin'].includes(pending.route) &&
           age >= -10000 && age < 180000);
       } catch (_) { /* Storage restrictions must not block the app. */ }
-      if (!reducedMotion && !studioReturn) {
+      if (!reducedMotion && !alreadyVisited && !studioReturn) {
         if (!document.documentElement.classList.contains('g8-admin-next')) document.documentElement.classList.add('g8code-opening-intro');
       }
     })();
@@ -82,20 +90,7 @@
       } catch (_) {}
     })();
   </script>
-  <style>
-    html.studio-return-pending body > * { visibility: hidden !important; }
-    html.studio-return-pending body::after {
-      content: 'Opening your G8Code page…';
-      visibility: visible !important;
-      position: fixed; inset: 0; z-index: 2147483647;
-      display: flex; align-items: center; justify-content: center;
-      color: #17365a; background: #f6f9ff;
-      font: 700 15px system-ui, sans-serif;
-    }
-    html.studio-admin-return-pending body::after {
-      content: 'Opening protected Admin access…';
-    }
-  </style>
+  <!-- V4: Studio return status is handled by Firebase and verified UI, not a full-screen overlay. -->
 
   <meta name="description" content="ICT 8 Connect is a classroom-ready Grade 8 ICT learning workspace for lessons, coding, feedback, and progress tracking." />
   <meta name="application-name" content="ICT 8 Connect" />
@@ -450,7 +445,7 @@
  html.g8-admin-next #adminOverlay {position:fixed!important;inset:0!important;z-index:4000!important;display:block!important;visibility:visible!important;opacity:1!important;background:#0b1220!important;}
  html.g8-admin-next #adminOverlay .admin-modal {display:none!important;}
  html.g8-admin-next #adminOverlay.adm-mounted .admin-modal {display:block!important;}
- html.g8-admin-next #adminOverlay:not(.adm-mounted)::before {content:'G8Code · Loading Admin V2…';display:grid;place-items:center;height:100%;color:#e9f0ff;font:700 17px system-ui;}
+ html.g8-admin-next #adminOverlay:not(.adm-mounted)::before {content:none;display:none!important;}
 </style>
 <style id="adminV2EmbeddedStyles">
 /* G8CODE ADMIN V2 CONTROL CENTER
@@ -7903,7 +7898,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261219-task-monitor"></script>
+  <script src="script.js?v=20261219-instant-return-v4"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>
@@ -8478,9 +8473,9 @@ try {
   }
   function navigate(id, internal=false){
     if(!isUnlocked() && !['overview','assistance'].includes(id)){toggleDrawer(false);return;}
-    if(id==='notifications'){window.location.assign('admin-notifications.html');return;}
-    if(id==='messages'){window.location.assign('messages.html?from=admin');return;}
-    if(id==='announcements'){window.location.assign('announcements.html?from=admin');return;}
+    if(id==='notifications'){(window.G8CodeFastNav ? window.G8CodeFastNav.go('admin-notifications.html') : window.location.assign('admin-notifications.html'));return;}
+    if(id==='messages'){(window.G8CodeFastNav ? window.G8CodeFastNav.go('messages.html?from=admin') : window.location.assign('messages.html?from=admin'));return;}
+    if(id==='announcements'){(window.G8CodeFastNav ? window.G8CodeFastNav.go('announcements.html?from=admin') : window.location.assign('announcements.html?from=admin'));return;}
     if(!pages.some(p=>p.id===id))return;
     activePage=id;
     if(id!=='overview'){
@@ -9571,7 +9566,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<script defer src="messages-bridge.js?v=51"></script>
+<script defer src="messages-bridge.js?v=20261219-smooth-nav-v1"></script>
 <script defer src="announcements-admin-attach.js?v=521"></script>
 <script defer src="g8code-learning-badges.js?v=20261108-badge-v2"></script>
 <script defer src="g8code-push-config.js?v=2"></script>

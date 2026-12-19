@@ -127,7 +127,7 @@
    const body=n('span','nc-entry-copy'),sentence=n('span','nc-entry-description');sentence.append(n('strong','',copy.prefix),document.createTextNode(' '+copy.verb));if(e.emoji)sentence.append(document.createTextNode(' '+e.emoji));sentence.append(document.createTextNode('.'));if(unreadGroup)sentence.append(n('span','nc-dot'));
    body.append(sentence,n('span','nc-entry-title',e.title||e.preview||''));
    const meta=n('span','nc-entry-meta');meta.append(n('span','nc-section-meta',e.section||'Section not recorded'),n('span','nc-time-full',stamp(g.latest)),n('span','nc-time-short',relative(g.latest)));if(g.items.length>1)meta.append(n('span','',`${g.items.length} events · ${copy.uniqueCount} students`));body.append(meta);main.append(body);
-   main.addEventListener('click',async()=>{await markRead(g);window.location.href=navigateTo(g);});card.append(main);
+   main.addEventListener('click',async()=>{await markRead(g);const to=navigateTo(g);if(window.G8CodeFastNav)window.G8CodeFastNav.go(to);else window.location.href=to;});card.append(main);
    const actions=n('div','nc-entry-actions'),view=n('button','','Details');view.type='button';view.addEventListener('click',()=>detail(g));actions.append(view);
    if(unreadGroup){const clear=n('button','','✓ Read');clear.type='button';clear.addEventListener('click',()=>void markRead(g));actions.append(clear);}
    card.append(actions);host.append(card);
@@ -150,7 +150,7 @@
  document.querySelector('.nc-mobile-quick').addEventListener('click',e=>{const b=e.target.closest('[data-nc-quick]');if(!b)return;$('ncStatus').value=b.dataset.ncQuick;render();});
  function closeDetail(){$('ncDetailBackdrop').hidden=true;activeDetail=null;}
  $('ncDetailClose').addEventListener('click',closeDetail);$('ncDetailBackdrop').addEventListener('click',e=>{if(e.target===$('ncDetailBackdrop'))closeDetail();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
- $('ncDetailGo').addEventListener('click',()=>{if(!activeDetail)return;window.location.href=navigateTo(activeDetail);});
+ $('ncDetailGo').addEventListener('click',()=>{if(!activeDetail)return;const to=navigateTo(activeDetail);if(window.G8CodeFastNav)window.G8CodeFastNav.go(to);else window.location.href=to;});
  async function boot(){
   try{
    if(!window.MCS_FIREBASE_CONFIG||!window.MCS_FIREBASE_DATABASE_URL)throw Error('Firebase configuration is missing.');
@@ -158,6 +158,7 @@
    const [a,b,d]=await Promise.all([import(`${base}/firebase-app.js`),import(`${base}/firebase-auth.js`),import(`${base}/firebase-database.js`)]);
    sdk=d;app=a.getApps().length?a.getApp():a.initializeApp(window.MCS_FIREBASE_CONFIG);auth=b.getAuth(app);db=d.getDatabase(app,window.MCS_FIREBASE_DATABASE_URL);
    b.onAuthStateChanged(auth,user=>{
+    window.G8CodeFastNav?.setVerifiedUser?.(user?.uid||'');
     if(!user||!TEACHER.has(String(user.email||'').toLowerCase())){
      $('ncGate').textContent='Teacher sign-in required. Open Admin Overview and sign in with your authorized teacher account.';
      $('ncFeed').hidden=true;$('ncMarkAll').disabled=true;return;

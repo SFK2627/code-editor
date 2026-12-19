@@ -1,0 +1,18 @@
+/* Smooth, minimal cross-document transitions. Static HTML files stay independent.
+   Never animate private content into the next signed-in page. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 95ms ease-in both g8-fast-out; }
+::view-transition-new(root) { animation: 130ms ease-out both g8-fast-in; }
+@keyframes g8-fast-out { to { opacity:.96; } }
+@keyframes g8-fast-in { from { opacity:.96; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) {
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:.001ms!important;}
+}
+/* Render empty, noninteractive chrome while checking Firebase auth instead
+   of the long, full-page loading gates. Protected lists stay empty until auth. */
+#g8mApp[data-mode="loading"] #g8mWorkspace{pointer-events:none;user-select:none;}
+#g8mApp[data-mode="loading"] #g8mSectionsPane,
+#g8mApp[data-mode="loading"] #g8mStudentsPane,
+#g8mApp[data-mode="loading"] #g8mConversation{opacity:.83;}
+body.ga-initializing #gaWorkspace{pointer-events:none;user-select:none;}
+body.ga-initializing #gaFeedStatus{opacity:.7;}

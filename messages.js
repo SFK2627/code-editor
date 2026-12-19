@@ -270,7 +270,7 @@ function syncMobileMessageMetaVisibility(){
 const short = (v,n=60) => String(v || '').slice(0,n);
 const isTeacher = account => teacherEmails.includes(String(account?.email || '').toLowerCase());
 function status(message, error=false){ const el=$('g8mSendStatus'); el.textContent=message; el.classList.toggle('error',error); }
-function showGate(title,detail,login=false){root.dataset.mode='gate';root.dataset.chatStyleOwner='';gate.hidden=false;workspace.hidden=true;gate.querySelector('h1').textContent=title;$('g8mGateText').textContent=detail;$('g8mQuickLogin').hidden=!login;}
+function showGate(title,detail,login=false){workspace.inert=true;root.dataset.mode='gate';root.dataset.chatStyleOwner='';gate.hidden=false;workspace.hidden=true;gate.querySelector('h1').textContent=title;$('g8mGateText').textContent=detail;$('g8mQuickLogin').hidden=!login;}
 function setConnection(ok,detail){const el=$('g8mConnection'); el.textContent=detail || (ok?'Live':'Offline'); el.classList.toggle('online',Boolean(ok));}
 function notice(text){const el=document.createElement('div');el.className='g8m-empty';el.textContent=text;return el;}
 function textEl(tag,className,text){const x=document.createElement(tag);if(className)x.className=className;x.textContent=text??'';return x;}
@@ -600,21 +600,27 @@ function roleDestination(){
  if(g8mTeacherShortcut) return 'index.html';
  return teacher?'admin-v2.html?g8mBack=overview':'index.html?g8mBack=student';
 }
-function leaveMessages(){
+function leaveMessages(fromPopState=false){
   stopTyping();
   if(sending||[...pendingPhotoJobs.values()].some(job=>job.inProgress)){
    status('A photo is still sending. Keep Messages open until it is confirmed.',true);return;
   }
-  window.location.replace(roleDestination());
+  const to=roleDestination();
+  window.G8CodeFastNav?.setVerifiedUser?.(user?.uid||'');
+  // BFCache restores the already-open Student/Admin Home instantly. The mobile
+  // guard adds one same-document history entry; popstate has already removed it.
+  if(window.G8CodeFastNav?.returnTo?.(to,fromPopState?0:(smartBackInstalled?1:0)))return;
+  if(window.G8CodeFastNav)window.G8CodeFastNav.go(to,true);else window.location.replace(to);
 }
 function installSmartBackNavigation(){
   if(smartBackInstalled)return;
-  smartBackInstalled=true;
-  // Intercept the first browser Back. Do not read the previous (possibly login) URL.
+  // The guard is active ONLY when pushState actually succeeds. If mobile
+  // storage/history restrictions block it, Back must traverse just one entry.
   if(window.history?.pushState){
     try{
       window.history.pushState({g8MessagesRoleBack:true},'',window.location.href);
-      window.addEventListener('popstate',()=>{if(window.G8MChatStyles?.handlePopState?.())return;leaveMessages();});
+      smartBackInstalled=true;
+      window.addEventListener('popstate',()=>{if(window.G8MChatStyles?.handlePopState?.())return;leaveMessages(true);});
     }catch(error){console.info('Browser navigation guard unavailable; in-page Back remains available.',error);}
   }
 }
@@ -768,7 +774,7 @@ function friendlyError(error){let e=String(error?.message||error||'Could not con
  return e;
 }
 async function initWorkspace(){
- gate.hidden=true;workspace.hidden=false;workspace.classList.toggle('student',!teacher);root.dataset.mode=role();root.dataset.chatStyleOwner=teacher?'':String(user?.uid||'');syncThemeForRole();
+ gate.hidden=true;workspace.hidden=false;workspace.inert=false;workspace.classList.toggle('student',!teacher);root.dataset.mode=role();root.dataset.chatStyleOwner=teacher?'':String(user?.uid||'');syncThemeForRole();
  $('g8mBack').href=roleDestination();
  installSmartBackNavigation();
  $('g8mHeaderNote').textContent=teacher?'Teacher inbox · Private per student':'Official ICT teacher conversation';

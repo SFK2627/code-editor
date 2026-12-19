@@ -1,101 +1,135 @@
-const CACHE_NAME = 'ict8-connect-v760-push-status-queue';
-const APP_SHELL = [
-  './',
-  './index.html',
-  './style.css',
-  './firebase-config.js',
-];
+/* v764: fast safe per-route app shell. This worker never caches Firebase API
+ * responses, Firestore records, auth tokens, or any private message payload.
+ * No new backend/paid services are required. */
+const CACHE_NAME = 'ict8-connect-v764-history-return-ticket';
+const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html'];
+const APP_SHELL = ['./','./index.html','./admin-v2.html','./messages.html','./announcements.html',
+  './admin-notifications.html','./editor-v2.html','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css'];
+const STATIC_EXTENSIONS = ['html','js','css','webmanifest','json','csv','png','jpg','jpeg','webp','svg','gif','ico','mp3','wav','ogg','m4a','woff','woff2','ttf'];
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL).catch(() => undefined))
-      .then(() => self.skipWaiting())
-  );
-});
+// Only a few high-value CSS/JS assets are warmed for likely next pages.
+// They are public static files, never any protected database content.
+const WARM_ASSETS={
+  'messages.html':['messages.css?v=526-watermark-only-v4c21a','messages-chat-styles.css?v=5-1-discord-actions-20261107','messages.js?v=20261219-instant-return-v4'],
+  'announcements.html':['announcements.css?v=810-scheduled-publish','announcements-post-modal.css?v=837-mobile-comments-navigation','announcements.js?v=20261219-instant-return-v4'],
+  'admin-notifications.html':['admin-notifications.css?v=20261108-v11','admin-notifications.js?v=20261219-instant-return-v4'],
+  'editor-v2.html':['editor-v2.css?v=20261105-v245-brand-cycle','editor-v2.js?v=20261219-smooth-nav-v1']
+};
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('message', event => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
-});
-
-async function networkFirstNavigation(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(new Request(request, { cache: 'no-store' }));
-    if (response && response.ok) cache.put('./index.html', response.clone()).catch(() => undefined);
-    return response;
-  } catch (_) {
-    return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
-  }
+function shellRequest(name){return new Request(new URL(name,self.registration.scope).href);}
+function isShellRoute(url){
+  return SHELL_ROUTES.some(name=>new URL(name,self.registration.scope).pathname===url.pathname);
 }
-
-
-async function networkFirstStatic(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    // Force HTTP revalidation but still permit 304/ETag reuse of large JS/CSS.
-    const response = await fetch(new Request(request, { cache: 'no-cache' }));
-    if (response && response.ok) cache.put(request, response.clone()).catch(() => undefined);
-    return response;
-  } catch (_) {
-    return (await cache.match(request)) || Response.error();
-  }
+function navigationCacheKey(url){
+  // Query params are navigation state, not different HTML documents.
+  return shellRequest(isShellRoute(url)?url.pathname.split('/').pop():'index.html');
 }
-
-async function cacheFirstStatic(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
-  if (cached) return cached;
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone()).catch(() => undefined);
-    return response;
-  } catch (_) {
-    return Response.error();
-  }
+function navigationResponseOffline(){
+  return new Response('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>G8Code offline</title><body style="font:16px system-ui;padding:30px"><h1>G8Code is offline</h1><p>This page is not cached yet. Reconnect and try again.</p><a href="index.html">G8Code Home</a></body></html>',
+   {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 }
-
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirstNavigation(request));
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(CACHE_NAME).then(cache=>
+    Promise.allSettled(APP_SHELL.map(path=>cache.add(shellRequest(path))))
+  ).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key))))
+    .then(()=>self.clients.claim()));
+});
+self.addEventListener('message',event=>{
+  if(event.data?.type==='SKIP_WAITING'){self.skipWaiting();return;}
+  if(event.data?.type!=='G8_WARM_ROUTES')return;
+  const routes=Array.isArray(event.data.routes)?event.data.routes.filter(name=>SHELL_ROUTES.includes(name)).slice(0,4):[];
+  if(!routes.length)return;
+  event.waitUntil(caches.open(CACHE_NAME).then(cache=>Promise.allSettled(
+    [...new Set(routes.flatMap(name=>[name,...(WARM_ASSETS[name]||[])]))].map(async path=>{
+      const key=shellRequest(path);
+      if(await cache.match(key))return;
+      const response=await fetch(new Request(key,{cache:'no-cache'}));
+      if(response.ok && ((response.headers.get('Content-Type')||'').includes('text/html') ||
+        ['js','css'].includes(new URL(path,self.registration.scope).pathname.split('.').pop())))
+        await cache.put(key,response.clone());
+    })
+  )));
+});
+async function fastNavigation(request,event){
+  const url=new URL(request.url);
+  const key=navigationCacheKey(url);
+  const cache=await caches.open(CACHE_NAME);
+  const cached=await cache.match(key);
+  // Requests are always attempted against the network. Existing public HTML
+  // becomes usable rapidly if the network is slow, without redirecting all
+  // routes to Home or rendering the wrong app.
+  const refresh=fetch(new Request(request,{cache:'no-cache'})).then(async response=>{
+    if(response.ok && (response.headers.get('Content-Type')||'').includes('text/html') && isShellRoute(url)){
+      await cache.put(key,response.clone()).catch(()=>{});
+    }
+    return response;
+  }).catch(()=>null);
+  if(!cached)return (await refresh)||navigationResponseOffline();
+  const first=await Promise.race([
+    refresh.then(response=>({response})),
+    new Promise(resolve=>setTimeout(()=>resolve({cached:true}),400))
+  ]);
+  if(first.response?.ok)return first.response;
+  if(first.response && first.response.status>=400 && first.response.status<500)return first.response;
+  if(first.cached){try{event.waitUntil(refresh.then(()=>{}));}catch(_){}}
+  return cached;
+}
+async function networkFirstStatic(request){
+  const cache=await caches.open(CACHE_NAME);
+  try{
+    const response=await fetch(new Request(request,{cache:'no-cache'}));
+    if(response?.ok)cache.put(request,response.clone()).catch(()=>{});
+    return response;
+  }catch(_){return (await cache.match(request))||Response.error();}
+}
+async function fastVersionedStatic(request,event){
+  const cache=await caches.open(CACHE_NAME);
+  const cached=await cache.match(request);
+  if(!cached)return networkFirstStatic(request);
+  const refresh=fetch(new Request(request,{cache:'no-cache'})).then(response=>{
+    if(response?.ok)return cache.put(request,response.clone()).catch(()=>{});
+  }).catch(()=>{});
+  try{event.waitUntil(refresh);}catch(_){}
+  return cached;
+}
+async function cacheFirstStatic(request){
+  const cache=await caches.open(CACHE_NAME);
+  const cached=await cache.match(request);
+  if(cached)return cached;
+  try{const response=await fetch(request);if(response?.ok)cache.put(request,response.clone()).catch(()=>{});return response;}
+  catch(_){return Response.error();}
+}
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin)return;
+  if(request.mode==='navigate'){
+    // Non-shell paths (including attachments) keep their original URL and do
+    // not receive a private/incorrect Home response when offline.
+    if(isShellRoute(url)||url.pathname===new URL('./',self.registration.scope).pathname){
+      event.respondWith(fastNavigation(request,event));
+    }else event.respondWith(fetch(request).catch(()=>navigationResponseOffline()));
     return;
   }
-
-  // v652: the app UI code MUST NOT remain cache-first after a deployment.
-  // Always try network for the main JS/CSS/config, retain offline fallback.
-  // Heavy game content and media stay cache-first to control bandwidth.
-  const criticalShellPaths = [
-    'script.js', 'style.css', 'firebase-config.js', 'manifest.webmanifest',
-    'g8code-push.js', 'g8code-push-config.js', 'g8code-learning-badges.js',
-    'messages.js', 'messages-chat-styles.js', 'announcements.js',
-    'admin-notifications.js', 'admin-notifications-badge.js'
-  ]
-    .map(file => new URL(file, self.registration.scope).pathname);
-  if (criticalShellPaths.includes(url.pathname)) {
-    event.respondWith(networkFirstStatic(request));
-    return;
+  const filename=url.pathname.split('/').pop();
+  const critical=new Set(['script.js','style.css','firebase-config.js','manifest.webmanifest',
+    'g8code-fast-nav.js','g8code-fast-nav.css','g8code-push.js','g8code-push-config.js',
+    'g8code-learning-badges.js','messages.js','messages-chat-styles.js',
+    'announcements.js','admin-notifications.js','admin-notifications-badge.js']);
+  if(critical.has(filename)){
+    // Versioned assets are immutable for the lifetime of that version URL.
+    // Revalidate silently; never block the return visit for the same version.
+    event.respondWith(url.searchParams.has('v')?fastVersionedStatic(request,event):networkFirstStatic(request));return;
   }
-  const extension = url.pathname.split('.').pop().toLowerCase();
-  const cacheable = ['html','js','css','webmanifest','json','csv','png','jpg','jpeg','webp','svg','gif','ico','mp3','wav','ogg','m4a','woff','woff2','ttf'].includes(extension);
-  const isVersionedGameCode = url.pathname.includes('/games/') && ['js','css'].includes(extension) && url.searchParams.has('v');
-  if (isVersionedGameCode) { event.respondWith(networkFirstStatic(request)); return; }
-  if (cacheable) event.respondWith(cacheFirstStatic(request));
+  const extension=filename.split('.').pop().toLowerCase();
+  const isVersionedGame=url.pathname.includes('/games/') && ['js','css'].includes(extension)&&url.searchParams.has('v');
+  if(isVersionedGame){event.respondWith(fastVersionedStatic(request,event));return;}
+  if(STATIC_EXTENSIONS.includes(extension))event.respondWith(cacheFirstStatic(request));
 });
-
 
 /* G8Code Push V3.5 — privacy-safe two-way background push + verified adviser sender and message type.
  * Account UID lives in worker IndexedDB to survive device restart.

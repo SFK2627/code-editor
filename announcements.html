@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark"><title>Announcements · G8Code</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="g8code-fast-nav.css?v=20261219-2">
+<script defer src="g8code-fast-nav.js?v=20261219-3"></script>
 <link rel="icon" href="favicon.png"><link rel="stylesheet" href="announcements.css?v=810-scheduled-publish"><link rel="stylesheet" href="announcements-post-modal.css?v=837-mobile-comments-navigation">
 <link rel="stylesheet" href="announcements-feed-styles.css?v=20261108-mobile-icon-only-v1">
 <script src="firebase-config.js"></script><script src="g8code-messages-drive-config.js"></script>
@@ -11,9 +14,9 @@
 <script defer src="g8code-push.js?v=752-two-way-push"></script>
 <script defer src="g8code-admin-activity-events.js?v=1"></script>
 <script defer src="g8code-admin-notification-read.js?v=20261108-read-sync-v1"></script>
-<script src="announcements.js?v=20261108-read-sync-v1" defer></script>
+<script src="announcements.js?v=20261219-instant-return-v4" defer></script>
 </head>
-<body>
+<body class="ga-initializing">
 <div class="ga-app" id="gaApp">
 <header class="ga-top"><a href="index.html" id="gaBack" class="ga-back" aria-label="Back to G8Code">‹</a><div class="ga-logo" aria-label="Announcements"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4l8 3V7l-8 3Z"/><path d="M11 7l9-4v18l-9-4"/><path d="m6 16 2 5"/><path d="M20 9a4 4 0 0 1 0 6"/></svg></div><div class="ga-heading"><strong>G8Code <em>Announcements</em></strong><small id="gaHeaderSubtitle">Your class bulletin, in one place</small></div><div class="ga-top-actions">
   <button id="gaTheme" type="button" aria-label="Switch theme" title="Switch theme">◐</button>
@@ -36,8 +39,8 @@
     </section>
   </div>
 </div></header>
-<section id="gaGate" class="ga-gate" aria-live="polite"><div class="ga-gate-card"><div class="ga-gate-icon">📣</div><h1 id="gaGateTitle">Opening Announcements</h1><p id="gaGateText">Checking your G8Code account…</p><form id="gaLogin" class="ga-login" hidden><label for="gaLoginRole">Sign in as</label><select id="gaLoginRole"><option value="student">Student</option><option value="teacher">Teacher / Admin</option></select><label for="gaLoginIdentity" id="gaIdentityLabel">Student ID</label><input id="gaLoginIdentity" autocomplete="username" placeholder="Student ID" required><label for="gaLoginPassword">Password</label><input id="gaLoginPassword" type="password" autocomplete="current-password" required><button type="submit" id="gaLoginButton">Sign in to Announcements</button><p class="ga-error" id="gaLoginError" hidden></p></form><a href="index.html">Back to G8Code login</a></div></section>
-<div id="gaWorkspace" class="ga-workspace" hidden>
+<section id="gaGate" class="ga-gate" aria-live="polite" hidden><div class="ga-gate-card"><div class="ga-gate-icon">📣</div><h1 id="gaGateTitle">Opening Announcements</h1><p id="gaGateText">Checking your G8Code account…</p><form id="gaLogin" class="ga-login" hidden><label for="gaLoginRole">Sign in as</label><select id="gaLoginRole"><option value="student">Student</option><option value="teacher">Teacher / Admin</option></select><label for="gaLoginIdentity" id="gaIdentityLabel">Student ID</label><input id="gaLoginIdentity" autocomplete="username" placeholder="Student ID" required><label for="gaLoginPassword">Password</label><input id="gaLoginPassword" type="password" autocomplete="current-password" required><button type="submit" id="gaLoginButton">Sign in to Announcements</button><p class="ga-error" id="gaLoginError" hidden></p></form><a href="index.html">Back to G8Code login</a></div></section>
+<div id="gaWorkspace" class="ga-workspace" inert>
  <aside class="ga-sidebar"><div class="ga-side-intro"><span>CLASS COMMUNICATION</span><h2>Keep everyone<br>in the loop.</h2><p>Updates, class materials, and conversations from your teacher.</p></div><nav class="ga-filters" aria-label="Announcement views"><button type="button" class="active" data-ga-filter="all">☷ All posts <b id="gaAllCount">0</b></button><button type="button" data-ga-filter="unread">● New & unread <b id="gaUnreadCount">0</b></button><button type="button" data-ga-filter="pinned">⌑ Pinned</button><button type="button" data-ga-filter="drafts" class="ga-teacher-only">✎ Drafts</button><button type="button" data-ga-filter="scheduled" class="ga-teacher-only">◷ Scheduled <b id="gaScheduledCount">0</b></button><button type="button" data-ga-filter="archived" class="ga-teacher-only">▤ Archived</button></nav><div class="ga-side-footer">Class updates, all in one place <small>See the latest posts from your teacher.</small></div></aside>
  <main class="ga-main"><div class="ga-main-head"><div><small class="ga-overline" id="gaGreeting">SCHOOL BULLETIN</small><h1 id="gaTitle">Class announcements</h1><p id="gaSubtitle">Your latest updates and resources appear here.</p></div><button id="gaNew" type="button" class="ga-primary ga-teacher-only" hidden>＋ New post</button></div><div class="ga-feed-tools"><label class="ga-search">⌕ <input id="gaSearch" type="search" placeholder="Search announcements" aria-label="Search announcements"></label><button id="gaRefresh" type="button" title="Refresh announcements" aria-label="Refresh announcements">↻</button><span id="gaFeedStatus" role="status">Loading…</span></div><div class="ga-engagement-filters ga-teacher-only" hidden aria-label="Filter admin announcements by audience">
  <label>Show announcements for <select id="gaAudienceTypeFilter" aria-label="Filter announcements by audience"><option value="all">All Announcements</option><option value="everyone">For All Sections</option><option value="students">Selected Students Only</option></select></label>
