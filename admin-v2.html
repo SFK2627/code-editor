@@ -618,6 +618,7 @@ html.g8-admin-next #adminOverlay #adminForm>.admin-tab-panel{display:none!import
 html.g8-admin-next #adminOverlay .adm-shell[data-page="students"] #studentAccountsAdmin,
 html.g8-admin-next #adminOverlay .adm-shell[data-page="needs-attention"] #needsAttentionAdmin,
 html.g8-admin-next #adminOverlay .adm-shell[data-page="online"] #onlinePresenceAdmin,
+html.g8-admin-next #adminOverlay .adm-shell[data-page="task-monitor"] #taskMonitorAdmin,
 html.g8-admin-next #adminOverlay .adm-shell[data-page="performance"] #sectionPerformanceAdmin,
 html.g8-admin-next #adminOverlay .adm-shell[data-page="compliance"] #complianceTrackerAdmin,
 html.g8-admin-next #adminOverlay .adm-shell[data-page="lessons"] #lessonManagerAdmin,
@@ -2678,6 +2679,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
  html.g8-admin-next #adminOverlay .adm-sidebar-bottom .adm3-mobile-theme-title{margin-bottom:4px!important}
 }
 </style>
+  <link rel="stylesheet" href="admin-task-monitor.css?v=20261219-2">
 </head>
 <body class="entry-gate-active admin-v2-standalone">
 <div id="admV2StartupShield" role="status" aria-live="polite">
@@ -4736,6 +4738,7 @@ HTML tab: type the complete structure. CSS and JavaScript are optional unless re
           <button id="adminTabNeedsAttention" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="needsAttentionAdmin" data-admin-tab="needs-attention">Needs Attention</button>
           <button id="adminTabOnline" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="onlinePresenceAdmin" data-admin-tab="online">Online Now</button>
           <button id="adminTabAssistance" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="studentAssistanceSettings" data-admin-tab="assistance">Assistance</button>
+          <button id="adminTabTasks" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="taskMonitorAdmin" data-admin-tab="task-monitor">Task Monitor</button>
           <button id="adminTabPerformance" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="sectionPerformanceAdmin" data-admin-tab="performance">Section Performance</button>
           <button id="adminTabCompliance" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="complianceTrackerAdmin" data-admin-tab="compliance">Compliance</button>
           <button id="adminTabLessons" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="lessonManagerAdmin" data-admin-tab="lessons">Lessons</button>
@@ -5742,6 +5745,7 @@ https://example.com/song2.mp3"></textarea>
 
 
         <!-- v664: teacher-only dashboard derived from published compliance and private teacher grades. -->
+        <section id="taskMonitorAdmin" class="admin-tab-panel" data-admin-panel="task-monitor" aria-label="Task Monitor"></section>
         <section id="sectionPerformanceAdmin" class="admin-tab-panel section-performance-admin" data-admin-panel="performance" aria-labelledby="sectionPerformanceTitle">
           <div class="sperf-heading">
             <div>
@@ -7899,7 +7903,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261206-category-scores-v2"></script>
+  <script src="script.js?v=20261219-task-monitor"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>
@@ -8298,6 +8302,7 @@ try {
     {id:'online',label:'Online Students',sub:'Recent presence and active learning',icon:'live'},
     {id:'assistance',label:'Student Assistance',sub:'Hints, tools, and student permissions',icon:'hand'},
     {id:'performance',label:'Section Performance',sub:'Results, distribution, and student insights',icon:'chart',group:'ACADEMICS'},
+    {id:'task-monitor',label:'Task Monitor',sub:'Track completion and scores from the published Class Record',icon:'rubric'},
     {id:'compliance',label:'Compliance & Grades',sub:'Google Sheets sync, published scores, visibility',icon:'cloud'},
     {id:'lessons',label:'Lesson Library',sub:'Create, publish, and organize PDF lessons',icon:'book'},
     {id:'given-activities',label:'Activities Given',sub:'Class tasks, instructions, and materials',icon:'calendar'},
@@ -8377,7 +8382,7 @@ try {
   frame.append(bar,workspace);
   const drawerScrim=el('button','adm-sidebar-scrim');drawerScrim.type='button';drawerScrim.hidden=true;drawerScrim.setAttribute('aria-label','Close sidebar');drawerScrim.addEventListener('click',()=>toggleDrawer(false));
   const bottom=el('nav','adm-bottom-nav');bottom.setAttribute('aria-label','Mobile quick navigation');
-  for(const p of [pages[0],pages[1],pages[2],pages[8]]){
+  for(const p of [pages[0],pages[1],pages[2],pages.find(p=>p.id==='given-activities')]){
     const b=el('button','adm-bottom-btn');b.type='button';b.dataset.page=p.id;b.innerHTML=ico(p.icon,19)+'<span>'+({overview:'Home',students:'Students','needs-attention':'Attention','given-activities':'Activities'})[p.id]+'</span>';
     b.addEventListener('click',()=>navigate(p.id));bottom.append(b);
   }
@@ -8404,7 +8409,7 @@ try {
     b.addEventListener('click',()=>navigate(m.dest));metricsEl.append(b);
   });
   const toolsEl=$('#admV2Tools',dashboard);
-  for(const p of [pages[1],pages[5],pages[6],pages[7],pages[8],pages[9],pages[10],pages[11],pages[4]]){
+  for(const p of [pages[1],...pages.filter(p=>['performance','task-monitor','compliance','lessons','given-activities','activities','code-explorer','notifications'].includes(p.id)),pages[4]]){
     const b=el('button','adm-tool-card');b.type='button';b.innerHTML=`<span class="adm-tool-icon">${ico(p.icon,23)}</span><span class="adm-tool-main"><b>${p.label}</b><small>${p.sub}</small></span><span class="adm-tool-arrow">${ico('arrow',18)}</span>`;
     b.addEventListener('click',()=>navigate(p.id));toolsEl.append(b);
   }
@@ -9572,5 +9577,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script defer src="g8code-push-config.js?v=2"></script>
 <script defer src="g8code-push.js?v=20261108-learning-v2"></script>
 <script defer src="admin-notifications-badge.js?v=1"></script>
+  <script src="admin-task-monitor.js?v=20261219-2"></script>
 </body>
 </html>

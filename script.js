@@ -6238,6 +6238,7 @@ function initFirebaseWithCompatSDK() {
             docs,
             size: Number(snap.size || docs.length),
             empty: Boolean(snap.empty),
+            metadata: snap.metadata,
             forEach: fn => docs.forEach(fn)
           });
           return;
@@ -11963,7 +11964,9 @@ function buildTaskScoreDocument(student, group, publishedAt) {
   const scores = {};
   (student.tasks || []).filter(task => complianceTaskScoreGroup(task) === group).forEach(task => {
     const rawScore = cleanComplianceScoreValue(task.rawScore);
-    if (rawScore !== '') scores[task.id] = { rawScore, highestScore: cleanComplianceScoreValue(task.highestScore) };
+    // Keep possible points for pending work inside the existing protected group.
+    const highestScore = cleanComplianceScoreValue(task.highestScore);
+    if (rawScore !== '' || highestScore !== '') scores[task.id] = { rawScore, highestScore };
   });
   return { term: student.term, updatedAtMs: publishedAt, scores };
 }
@@ -12022,8 +12025,8 @@ function complianceTermAssessmentScoreMarkup(task = {}) {
 
 function normalizeComplianceStatus(status) {
   const value = String(status || '').trim().toLowerCase().replace(/[_\s]+/g, '-');
-  if (['complete', 'completed', 'done', 'ok', 'green'].includes(value)) return 'complete';
-  // Student view now uses only two states. Any yellow/review/blank/zero status becomes Missing.
+  if (['complete', 'completed', 'done', 'ok', 'green', 'submitted', 'turned-in', 'submitted-unscored', 'completed-unscored', 'pending-grading', 'awaiting-score', 'needs-checking', 'pending-score', 'submitted-not-scored', 'completed-but-not-yet-scored'].includes(value)) return 'complete';
+  // Blank or ambiguous status by itself does not prove a submission.
   return 'missing';
 }
 
@@ -12042,7 +12045,8 @@ function sanitizeComplianceStudentRecord(record = {}, fallback = {}) {
       id: String(task.id || task.key || `task-${index + 1}`).slice(0, 80),
       category: String(task.category || 'Requirement').slice(0, 80),
       title: String(task.title || task.name || `Requirement ${index + 1}`).slice(0, 140),
-      status: normalizeComplianceStatus(task.status),
+      status: task.submitted === true || task.completed === true || task.submittedAt || task.completedAt
+        ? 'complete' : normalizeComplianceStatus(task.status),
       number: Number(task.number || index + 1) || index + 1
     };
     if (complianceTaskScoreGroup({ ...task, ...safeTask })) {
@@ -13464,14 +13468,14 @@ async function addTrustedSheetScoresToCompliance(students = [], sectionConfig = 
       const sourceList = group === 'WW' ? matched.writtenWorkScores
         : group === 'PT' ? matched.performanceTaskScores : matched.termAssessmentScores;
       const score = sourceList?.[Number(taskNumberText) - 1];
-      // Assigned-HPS task: EXACTLY BLANK means missing, including a formula
-      // that displays blank. '0' is a valid score and MUST count as Complete.
+      // A blank grade carries no evidence about submission. Keep the independent
+      // status from the section feed. A recorded zero is a completed score.
       if (!score) return task;
       const rawScore = cleanComplianceScoreValue(score.rawScore);
       // A recorded zero is Complete even before HPS is configured.
       // An unconfigured, entirely blank future task keeps its prior visibility/status.
       if (cleanComplianceScoreValue(score.highestScore) === '' && rawScore === '') return task;
-      const status = rawScore === '' ? 'missing' : 'complete';
+      const status = rawScore === '' ? normalizeComplianceStatus(task.status) : 'complete';
       return { ...task, status, rawScore, highestScore: cleanComplianceScoreValue(score.highestScore) };
     });
     return {
@@ -30258,7 +30262,7 @@ function getStoredAdminTab() {
 }
 
 function setAdminTab(tabName = 'students', options = {}) {
-  const allowed = new Set(['students', 'needs-attention', 'online', 'assistance', 'compliance', 'performance', 'lessons', 'given-activities', 'activities', 'code-explorer']);
+  const allowed = new Set(['students', 'needs-attention', 'online', 'assistance', 'compliance', 'performance', ...(document.getElementById('taskMonitorAdmin') ? ['task-monitor'] : []), 'lessons', 'given-activities', 'activities', 'code-explorer']);
   const nextTab = allowed.has(tabName) ? tabName : 'students';
   localStorage.setItem(ADMIN_TAB_STORAGE_KEY, nextTab);
 
