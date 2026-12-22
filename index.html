@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <style id="wfStandaloneOnlyRule">
+/* V7: legacy wireframe engine markup remains for shared functions, but the
+   main dashboard never displays it. All wireframe projects open standalone. */
+#wireframeMakerScreen {display:none!important;}
+</style>
+<meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ICT 8 Connect | Learn, Code, Connect</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -231,6 +236,37 @@
         }
       } catch (_) {}
     })();
+  </script>
+  <!-- V8: restore My Projects from the already-verified in-memory SPA when
+       returning via Back/Forward Cache, without a second Firebase profile read. -->
+  <script>
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      let ticket;
+      try { ticket = JSON.parse(sessionStorage.getItem('g8code.officialStudio.return.v1') || 'null'); } catch (_) { return; }
+      if (!ticket || ticket.route !== 'projects') return;
+      const age = Date.now() - Number(ticket.at || 0);
+      if (age < -10000 || age > 180000) return;
+      try {
+        const verifiedUid = String(getFirebaseActiveUser?.()?.uid || '');
+        const studentUid = String(appSession?.student?.uid || '');
+        if (verifiedUid && verifiedUid === studentUid && studentUid === String(ticket.uid || '') &&
+            appSession.mode === 'student') {
+          sessionStorage.removeItem('g8code.officialStudio.return.v1');
+          document.documentElement.classList.remove('studio-return-pending', 'studio-admin-return-pending');
+          // Never wait for project/status refresh before drawing the dashboard.
+          Promise.resolve(showStudentDashboard({suppressStatusReminder:true, deferRefresh:true, skipProjectFlush:true}))
+            .catch(error => console.warn('[Wireframe return] dashboard refresh skipped', error));
+          return;
+        }
+        // A cached tab with a changed/expired Firebase user must NOT expose
+        // the old private dashboard. A clean reload applies Auth verification.
+        window.location.replace('index.html');
+      } catch (error) {
+        console.warn('[Wireframe return] cached session not reusable', error);
+        window.location.replace('index.html');
+      }
+    });
   </script>
   <!-- V4: Studio return status is handled by Firebase and verified UI, not a full-screen overlay. -->
 
@@ -608,6 +644,7 @@
 <link rel="stylesheet" href="student-modal-compact.css?v=532" />
 <link rel="stylesheet" href="mobile-student-nav-v39.css?v=20261106-v42-icon-text-color-sync" />
 <link rel="stylesheet" href="login-admin-shortcuts.css?v=20261108-v11" />
+<link rel="stylesheet" href="g8code-v10-project-dialogs.css?v=10" />
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -1949,18 +1986,12 @@
   </div>
 
   <div id="projectNameOverlay" class="student-auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="projectNameTitle">
-    <div class="student-auth-card project-name-card">
+    <div class="student-auth-card project-name-card v10-project-dialog">
       <button id="closeProjectNameBtn" class="icon-btn auth-close-btn" type="button" aria-label="Close project dialog">×</button>
-      <div class="student-auth-icon">📁</div>
-      <p id="projectNameKicker" class="section-kicker">New Project</p>
-      <h2 id="projectNameTitle">Name Your Project</h2>
-      <label>
-        Project Name
-        <input id="projectNameInput" type="text" maxlength="80" autocomplete="off" placeholder="Example: My Personal Webpage" />
-      </label>
+      <div class="v10-modal-heading"><span class="v10-modal-icon" aria-hidden="true">▣</span><div><p id="projectNameKicker" class="section-kicker">New Project</p><h2 id="projectNameTitle">Name Your Project</h2><p class="v10-modal-caption">Choose a name you can easily find later.</p></div></div>
+      <label>Project name<input id="projectNameInput" type="text" maxlength="80" autocomplete="off" placeholder="e.g. My Personal Website" /></label>
       <p id="projectNameError" class="login-error hidden" role="alert"></p>
-      <button id="saveProjectNameBtn" class="primary-btn wide-btn" type="button">Create Project</button>
-      <button id="cancelProjectNameBtn" class="ghost-btn wide-btn" type="button">Cancel</button>
+      <div class="v10-dialog-actions"><button id="cancelProjectNameBtn" class="ghost-btn" type="button">Cancel</button><button id="saveProjectNameBtn" class="primary-btn" type="button">Create Project</button></div>
     </div>
   </div>
 
@@ -2108,18 +2139,17 @@
           <button id="wireframePropertiesCloseBtn" class="wireframe-panel-close-btn" type="button" aria-label="Hide Properties" title="Hide Properties">›</button>
         </div>
 
-        <div class="wireframe-property-group wireframe-canvas-properties">
-          <label>Page Background
-            <div class="wireframe-color-row">
-              <input id="wireframeCanvasBgColor" type="color" value="#ffffff" />
-              <input id="wireframeCanvasBgText" type="text" maxlength="7" value="#ffffff" aria-label="Canvas background hex color" />
-            </div>
-          </label>
-        </div>
-
+        <details id="wfPageSettings" class="wf-property-advanced wf-page-settings">
+          <summary>Page settings <span>Background color</span></summary>
+          <div class="wireframe-property-group wireframe-canvas-properties">
+            <label>Page background
+              <div class="wireframe-color-row"><input id="wireframeCanvasBgColor" type="color" value="#ffffff" /><input id="wireframeCanvasBgText" type="text" maxlength="7" value="#ffffff" aria-label="Page background color code" /></div>
+            </label>
+          </div>
+        </details>
         <div id="wireframeSelectionTools" class="wireframe-selection-tools hidden">
           <div class="wireframe-property-group">
-            <div class="wireframe-selection-summary"><strong id="wireframeSelectionCount">1 element selected</strong><small>Quick layout tools</small></div>
+            <div class="wireframe-selection-summary"><strong id="wireframeSelectionCount">1 element selected</strong><small>Align your selected elements</small></div>
             <div class="wireframe-layout-align-grid" role="group" aria-label="Align selected elements">
               <button type="button" data-wireframe-layout-align="left" title="Align left">⇤ Left</button>
               <button type="button" data-wireframe-layout-align="hcenter" title="Align horizontal center">↔ Center</button>
@@ -2128,99 +2158,57 @@
               <button type="button" data-wireframe-layout-align="vcenter" title="Align vertical center">↕ Middle</button>
               <button type="button" data-wireframe-layout-align="bottom" title="Align bottom">Bottom ⇣</button>
             </div>
-            <div class="wireframe-distribute-actions">
-              <button id="wireframeDistributeHBtn" class="ghost-btn" type="button" disabled>Distribute ↔</button>
-              <button id="wireframeDistributeVBtn" class="ghost-btn" type="button" disabled>Distribute ↕</button>
-            </div>
+            <div class="wireframe-distribute-actions"><button id="wireframeDistributeHBtn" class="ghost-btn" type="button" disabled>Distribute ↔</button><button id="wireframeDistributeVBtn" class="ghost-btn" type="button" disabled>Distribute ↕</button></div>
           </div>
         </div>
-
         <div id="wireframeElementProperties" class="wireframe-element-properties hidden">
-          <div class="wireframe-property-group">
-            <label>Layer Name
-              <input id="wireframeElementLayerName" type="text" maxlength="40" placeholder="Example: Hero title" />
-            </label>
-          </div>
-          <div class="wireframe-property-group">
-            <label>Text / Label
-              <textarea id="wireframeElementText" rows="3" maxlength="180" placeholder="Element text"></textarea>
-            </label>
-          </div>
-          <div id="wireframeImageProperties" class="wireframe-property-group wireframe-image-properties hidden">
-            <div class="wireframe-image-property-heading">
-              <div>
-                <span class="wireframe-property-label">Real Image</span>
-                <small id="wireframeImageInfo">No image uploaded yet.</small>
-              </div>
-              <div class="wireframe-image-upload-actions">
-                <button id="wireframeImageUploadBtn" class="ghost-btn" type="button">Upload / Replace</button>
-                <button id="wireframeImageRemoveBtn" class="ghost-btn danger" type="button" disabled>Remove</button>
-              </div>
+          <section class="wf-property-section" aria-label="Content settings">
+            <h3>Content</h3><p>Edit what this element says.</p>
+            <label>Element name <input id="wireframeElementLayerName" type="text" maxlength="40" placeholder="e.g. Main section" /></label>
+            <label>Displayed text <textarea id="wireframeElementText" rows="2" maxlength="180" placeholder="Type your text here"></textarea></label>
+          </section>
+          <section class="wf-property-section" aria-label="Size and position settings">
+            <h3>Size &amp; Position</h3><p>Change its location or size on this page.</p>
+            <div class="wireframe-property-two-col wf-properties-grid">
+              <label>Left (X)<input id="wireframeElementX" type="number" min="0" step="1" /></label>
+              <label>Top (Y)<input id="wireframeElementY" type="number" min="0" step="1" /></label>
+              <label>Width<input id="wireframeElementW" type="number" min="40" step="1" /></label>
+              <label>Height<input id="wireframeElementH" type="number" min="30" step="1" /></label>
             </div>
-            <input id="wireframeImageFileInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" />
-            <div class="wireframe-image-fit-grid">
-              <label>Image Fit
-                <select id="wireframeImageFit">
-                  <option value="cover">Cover / Crop</option>
-                  <option value="contain">Contain / Fit</option>
-                  <option value="fill">Stretch</option>
-                </select>
-              </label>
-              <label>Horizontal Focus <span id="wireframeImagePositionXValue">50%</span>
-                <input id="wireframeImagePositionX" type="range" min="0" max="100" step="1" value="50" />
-              </label>
-              <label>Vertical Focus <span id="wireframeImagePositionYValue">50%</span>
-                <input id="wireframeImagePositionY" type="range" min="0" max="100" step="1" value="50" />
-              </label>
+          </section>
+          <section class="wf-property-section" aria-label="Appearance settings">
+            <h3>Appearance</h3><p>Colors, text size, and corners.</p>
+            <div class="wireframe-property-two-col wf-properties-grid">
+              <label>Background<input id="wireframeElementBg" type="color" value="#ffffff" /></label>
+              <label>Text color<input id="wireframeElementColor" type="color" value="#111827" /></label>
+              <label>Border color<input id="wireframeElementBorder" type="color" value="#94a3b8" /></label>
+              <label>Text size<input id="wireframeElementFontSize" type="number" min="10" max="72" step="1" value="16" /></label>
+              <label>Round corners<input id="wireframeElementRadius" type="number" min="0" max="80" step="1" value="8" /></label>
+              <label>Border width<input id="wireframeElementBorderWidth" type="number" min="0" max="8" step="1" value="1" /></label>
             </div>
-            <small>For Cover / Crop, move the focus sliders to choose which part of the image stays visible. Images are optimized automatically for safe project saving.</small>
-          </div>
-          <div class="wireframe-property-group wireframe-property-two-col">
-            <label>Background
-              <input id="wireframeElementBg" type="color" value="#ffffff" />
-            </label>
-            <label>Text Color
-              <input id="wireframeElementColor" type="color" value="#111827" />
-            </label>
-            <label>Border Color
-              <input id="wireframeElementBorder" type="color" value="#94a3b8" />
-            </label>
-            <label>Font Size
-              <input id="wireframeElementFontSize" type="number" min="10" max="72" step="1" value="16" />
-            </label>
-            <label>Corner Radius
-              <input id="wireframeElementRadius" type="number" min="0" max="80" step="1" value="8" />
-            </label>
-            <label>Border Width
-              <input id="wireframeElementBorderWidth" type="number" min="0" max="8" step="1" value="1" />
-            </label>
-          </div>
-          <div class="wireframe-property-group">
-            <span class="wireframe-property-label">Text Alignment</span>
+            <span class="wireframe-property-label">Text alignment</span>
             <div class="wireframe-align-buttons" role="group" aria-label="Text alignment">
-              <button type="button" data-wireframe-align="left">Left</button>
-              <button type="button" data-wireframe-align="center">Center</button>
-              <button type="button" data-wireframe-align="right">Right</button>
+              <button type="button" data-wireframe-align="left">Left</button><button type="button" data-wireframe-align="center">Center</button><button type="button" data-wireframe-align="right">Right</button>
             </div>
+          </section>
+          <div id="wireframeImageProperties" class="wf-property-section wireframe-image-properties hidden">
+            <h3>Image</h3><p>Upload and position your image.</p>
+            <div class="wireframe-image-property-heading"><div><span class="wireframe-property-label">Uploaded photo</span><small id="wireframeImageInfo">No image uploaded yet.</small></div>
+              <div class="wireframe-image-upload-actions"><button id="wireframeImageUploadBtn" class="ghost-btn" type="button">Upload / Replace</button><button id="wireframeImageRemoveBtn" class="ghost-btn danger" type="button" disabled>Remove</button></div></div>
+            <input id="wireframeImageFileInput" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" />
+            <div class="wireframe-image-fit-grid"><label>Image fit<select id="wireframeImageFit"><option value="cover">Cover / Crop</option><option value="contain">Fit entire image</option><option value="fill">Stretch image</option></select></label>
+              <label>Horizontal focus <span id="wireframeImagePositionXValue">50%</span><input id="wireframeImagePositionX" type="range" min="0" max="100" step="1" value="50" /></label>
+              <label>Vertical focus <span id="wireframeImagePositionYValue">50%</span><input id="wireframeImagePositionY" type="range" min="0" max="100" step="1" value="50" /></label></div>
           </div>
-          <div class="wireframe-property-group wireframe-link-property-group">
-            <label>Link to Page
-              <select id="wireframeElementLinkTarget" aria-label="Choose a wireframe page to open in Preview">
-                <option value="">No page link</option>
-              </select>
-            </label>
-            <small>In Preview, clicking this element opens the selected page. For navigation menus, add separate Page Link elements.</small>
-          </div>
-          <div class="wireframe-property-group wireframe-property-two-col">
-            <label>X<input id="wireframeElementX" type="number" min="0" step="1" /></label>
-            <label>Y<input id="wireframeElementY" type="number" min="0" step="1" /></label>
-            <label>Width<input id="wireframeElementW" type="number" min="40" step="1" /></label>
-            <label>Height<input id="wireframeElementH" type="number" min="30" step="1" /></label>
-          </div>
-          <div class="wireframe-property-actions">
-            <button id="wireframeBringFrontBtn" class="ghost-btn" type="button">Bring Front</button>
-            <button id="wireframeSendBackBtn" class="ghost-btn" type="button">Send Back</button>
-          </div>
+          <section class="wf-property-section" aria-label="Spacing settings">
+            <h3>Spacing</h3><p>Space between the text and the edge.</p>
+            <label>Inside spacing (px)<input id="wireframeElementPadding" type="number" min="0" max="64" step="1" value="0" /></label>
+          </section>
+          <details class="wf-property-advanced">
+            <summary>Advanced settings <span>Links &amp; layer order</span></summary>
+            <div class="wireframe-property-group wireframe-link-property-group"><label>Link to page<select id="wireframeElementLinkTarget" aria-label="Choose a wireframe page to open in Preview"><option value="">No page link</option></select></label><small>Click this element in Preview to open the chosen page.</small></div>
+            <div class="wireframe-property-actions"><button id="wireframeBringFrontBtn" class="ghost-btn" type="button">Bring Front</button><button id="wireframeSendBackBtn" class="ghost-btn" type="button">Send Back</button></div>
+          </details>
         </div>
       </aside>
     </main>
@@ -5812,7 +5800,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261219-direct-home-v2"></script>
+  <script src="script.js?v=wireframe-v10-selection-session"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>
@@ -5833,7 +5821,7 @@ https://example.com/song3.mp3"></textarea>
     }, true);
   })();
   </script>
-  <script src="student-official-editor-bridge.js?v=20261104-v527-friendly-copy"></script>
+  <script src="student-official-editor-bridge.js?v=wireframe-v9-return"></script>
   <script>
     // v410 fallback: keep the desktop editor settings popover working even if older cached
     // toolbar code fails before binding the click handler.

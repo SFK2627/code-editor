@@ -1,10 +1,10 @@
 /* v764: fast safe per-route app shell. This worker never caches Firebase API
  * responses, Firestore records, auth tokens, or any private message payload.
  * No new backend/paid services are required. */
-const CACHE_NAME = 'ict8-connect-v764-history-return-ticket';
-const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html'];
+const CACHE_NAME = 'ict8-connect-v770-wireframe-v8-back-recovery';
+const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html','wireframe-v2.html'];
 const APP_SHELL = ['./','./index.html','./admin-v2.html','./messages.html','./announcements.html',
-  './admin-notifications.html','./editor-v2.html','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css'];
+  './admin-notifications.html','./editor-v2.html','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-live-collab.js','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css'];
 const STATIC_EXTENSIONS = ['html','js','css','webmanifest','json','csv','png','jpg','jpeg','webp','svg','gif','ico','mp3','wav','ogg','m4a','woff','woff2','ttf'];
 
 // Only a few high-value CSS/JS assets are warmed for likely next pages.

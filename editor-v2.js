@@ -75,7 +75,7 @@ function normalizeProject(raw){
  return normalizeCode(raw&&typeof raw==='object'?raw:blankProject());
 }
 function setDirty(){state.dirty=true;state.changeRevision=(state.changeRevision||0)+1;state.unsavedSince=Date.now();status(state.guest?'● Unsaved local draft':'● Unsaved changes');safeLocalDraft();if(state.autoRun)scheduleRun();if(!state.collab&&!state.guest&&state.root?.studentAssistanceSettings?.enabled!==false&&state.root?.studentAssistanceSettings?.autoSave!==false){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>saveProject({quiet:true}),15000)}}
-function safeLocalDraft(){try{const key=state.guest?DRAFT:`${DRAFT}.${state.auth?.uid||'auth'}`;sessionStorage.setItem(key,JSON.stringify({name:state.name,code:state.code,projectId:state.projectId,practiceCheck:state.lastPracticeCheck||null,dirty:state.dirty,updated:Date.now()}))}catch{}}
+function safeLocalDraft(){if(studioJoinedSession())return;try{const key=state.guest?DRAFT:`${DRAFT}.${state.auth?.uid||'auth'}`;sessionStorage.setItem(key,JSON.stringify({name:state.name,code:state.code,projectId:state.projectId,practiceCheck:state.lastPracticeCheck||null,dirty:state.dirty,updated:Date.now()}))}catch{}}
 function switchFile(lang,name){if(!fileMap(lang)?.hasOwnProperty(name))return;state.lang=lang;renderMobileSymbols();state.code[ACTIVE[lang]]=name;input.value=fileContent();$('activeFileLabel').textContent=name;all('#languageTabs button').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));renderFiles();refreshLineNumbers();refreshCursor();if(!matchMedia('(max-width:920px)').matches)input.focus({preventScroll:true});renderCollabCursors();scheduleCollabCursor();updateUndoButtons();updateAutoCssToolbar();if(lang==='html')captureAutoCssSelection();scheduleSourceDiagnostics();}
 function renderFiles(){
  const groups=[['html','HTML pages','⌘'],['css','Stylesheets','◈'],['js','JavaScript','◇']];
@@ -1179,7 +1179,19 @@ async function invalidateLegacyProjectIndex(uid, projectId, projectName){
   return true;
  }catch(err){console.warn('Original My Projects index invalidation unavailable:',err);return false}
 }
+function studioJoinedSession(){return Boolean(state.collab && !state.collab.isHost)}
+function studioLockedSaveFeedback(){
+  const message='Only the project owner can save. Your edits are shared live with the host.';
+  toast(message,'error');
+  status('Shared live · Only the owner can save');
+}
 async function saveProject({quiet=false}={}){
+ if(studioJoinedSession()){
+  // Central guard for desktop, mobile, Ctrl+S, and any programmatic save.
+  // Never write a joined room's content into this student's personal Firestore path.
+  if(!quiet)studioLockedSaveFeedback();
+  return false;
+ }
  title($('projectTitle').value.trim()||state.name);
  if(state.guest){safeLocalDraft();if(!quiet)guestLoginToSave();return false;}
  if(!state.auth||!state.profile){toast('Student account must be verified before saving to My Projects.','error');return false}
@@ -1235,6 +1247,9 @@ async function goToStudioDestination(route){
  if(!['home','projects','activities','lessons','explorer','logout','admin'].includes(route)||studioLeaving)return;
  $('navMenu').classList.add('hidden');$('menuBtn').setAttribute('aria-expanded','false');
  const label=studioTargetLabel(route);
+ // Exit the join first and recover the student's original project before
+ // deciding whether THEIR own unsaved work needs the save-before-leaving prompt.
+ if(studioJoinedSession())stopCollab();
  if(state.guest){if(route==='admin'){await finishStudioNavigation(route);return;}guestLoginToSave();return;}
  if(!state.dirty&&!state.saving){await finishStudioNavigation(route);return;}
  // Prompt only for unsaved edits; already-saved sessions navigate immediately.
@@ -1247,8 +1262,8 @@ async function goToStudioDestination(route){
     const feedback=$('studioLeaveFeedback');if(feedback)feedback.textContent='Saving your work…';
     let success=false;
     try{
-      if(state.collab&&!liveCollab?.canEdit()){
-        // A view-only participant does not own the host document.
+      if(studioJoinedSession()){
+        // The host owns the shared project, even when this member has edit access.
         success=true;
       }else if(state.guest){
         safeLocalDraft();state.dirty=false;status('✓ Guest draft saved in this tab');success=true;
@@ -1738,14 +1753,40 @@ function collabName(){return String(state.profile?.name||[state.profile?.firstNa
 function collabMember(uid,name,role){return {uid,name,role,color:collabColor(uid),studentId:String(state.profile?.studentId||''),online:true,lastSeenAt:Date.now()}}
 function collabMembersAllowed(){return state.root?.studentAssistanceSettings?.enabled!==false&&state.root?.studentAssistanceSettings?.collaborationMembers!==false}
 function collabAdminCanEdit(){const s=state.root?.studentAssistanceSettings||{};return s.enabled!==false&&s.collaboration!==false&&s.collaborationEdit!==false}
-function collabMemberList(){const c=state.collab;if(!c)return [];const list=new Map(),host=c.hostUid||c.sessionData?.hostUid;
+function collabMemberList(){const c=state.collab;if(!c||(!c.isHost&&!c.ready))return [];const list=new Map(),host=c.hostUid||c.sessionData?.hostUid;
   if(host)list.set(host,{uid:host,name:c.sessionData?.hostName||'Host',role:'host',color:collabColor(host),online:true});
-  for(const [uid,m] of Object.entries(c.peers||{})){if(m&&m.online!==false)list.set(uid,{...(list.get(uid)||{}),...m,uid,color:collabColor(uid),role:uid===host?'host':'member'})}
+  for(const [uid,m] of Object.entries(c.peers||{})){if(m&&m.online!==false&&(!c.isHost||uid===host||c.connectedPeerUids?.includes(uid)))list.set(uid,{...(list.get(uid)||{}),...m,uid,color:collabColor(uid),role:uid===host?'host':'member'})}
   if(state.auth?.uid)list.set(state.auth.uid,{...(list.get(state.auth.uid)||{}),uid:state.auth.uid,name:collabName(),role:c.isHost?'host':'member',online:true,color:collabColor(state.auth.uid)});
   return [...list.values()].filter(x=>x.online!==false)
 }
 function collabMemberMarkup(){const c=state.collab;if(!c)return '';const members=collabMemberList();return `<div class="studio-collab-summary"><div><span class="studio-collab-live-dot"></span><strong>${escapeHTML(c.isHost?'You are the host':'You joined a project')}</strong><small>${escapeHTML(c.sessionData?.projectName||state.name)} · ${members.length} online</small></div><span class="studio-collab-session-code">${escapeHTML(c.code)}</span></div><div class="studio-collab-access-status"><b>Access:</b> ${escapeHTML(c.access==='view'?'View only':'Can edit together')} · <span>${escapeHTML(c.liveStatus||'Connecting direct peers…')}</span></div><div class="studio-collab-members" aria-label="Connected collaborators">${members.map(m=>{const me=m.uid===state.auth?.uid,cur=m.cursor||{};return `<div class="studio-collab-member" style="--collab-color:${collabColor(m.uid)}"><span class="studio-collab-avatar">${escapeHTML(String(m.name||'?').trim()[0]||'?')}</span><span class="studio-collab-member-text"><strong>${escapeHTML(m.name||'Student')}${me?' <em>(You)</em>':''}</strong><small>${m.role==='host'?'Host':'Member'}${cur.fileName?' · Editing '+escapeHTML(cur.fileName):' · Connected'}</small></span>${c.isHost&&!me&&m.role!=='host'?`<button type="button" class="studio-collab-kick" data-collab-kick="${escapeHTML(m.uid)}" aria-label="Remove ${escapeHTML(m.name||'member')}" title="Remove this member from the live session">Kick</button>`:'<span class="studio-collab-presence-dot" aria-label="Online"></span>'}</div>`}).join('')}</div><p class="studio-collab-hint">Live typing and named cursors use direct WebRTC + CRDT. Firestore is only used to find the room and exchange connection details, not for keystrokes.</p>`}
-function renderCollabPresence(){const c=state.collab,show=Boolean(c&&collabMembersAllowed()),count=show?collabMemberList().length:0;for(const id of ['studioCollabPill','focusMembers','focusMobileMembers']){const el=$(id);if(!el)continue;el.classList.toggle('hidden',!show);if(show){el.textContent=`👥 ${count} online`;el.title=`${count} classmates in room ${c.code}`}}const badge=$('studioCollabMobileCount');if(badge){badge.classList.toggle('hidden',!show);badge.textContent=String(count)}const roster=$('studioCollabRoster');if(roster&&show)roster.innerHTML=collabMemberMarkup();renderCollabCursors()}
+function updateStudioCollaborationRole(){
+ const active=!!state.collab,joined=studioJoinedSession(),role=$('studioSessionRole');
+ if(role){
+  role.classList.toggle('hidden',!active);
+  role.classList.toggle('is-host',active&&!joined);
+  role.classList.toggle('is-joined',joined);
+  role.textContent=active?(joined?'♧ Joined':'♛ Host'):'';
+  if(active)role.setAttribute('aria-label',joined?'Your role: Joined':'Your role: Host');else role.removeAttribute('aria-label');
+  role.title=joined?'You joined another student’s project. Only its owner can save.':active?'You host this collaboration session. You can save your project.':'';
+ }
+ for(const id of ['saveBtn','mobileSaveAction']){
+  const button=$(id);if(!button)continue;
+  button.classList.toggle('g8v11-save-locked',joined);
+  if(id==='saveBtn')button.textContent=joined?'🔒 Save':'Save';
+  button.setAttribute('aria-disabled',String(joined));
+  button.title=joined?'Only the project owner can save. Tap to learn why.':'Save your project';
+  button.setAttribute('aria-label',joined?'Save unavailable: only the project owner can save':'Save project');
+ }
+ const desktop=document.querySelector('.studio-desktop-save-hint');
+ const mobile=document.querySelector('.studio-mobile-save-hint');
+ if(desktop)desktop.textContent=joined?'Shared live · The project owner saves changes':'Tab inserts spaces · Ctrl+S to save';
+ if(mobile)mobile.textContent=joined?'Your edits are shared live · Owner saves':'Tap Save below to save your code';
+ const small=$('mobileSaveAction')?.querySelector('small');if(small)small.textContent=joined?'Locked':'Save';
+ $('projectTitle').disabled=joined||(active&&input.readOnly);
+ document.body.classList.toggle('g8v11-code-joined',joined);
+}
+function renderCollabPresence(){updateStudioCollaborationRole();const c=state.collab,show=Boolean(c&&collabMembersAllowed()),count=show?collabMemberList().length:0;for(const id of ['studioCollabPill','focusMembers','focusMobileMembers']){const el=$(id);if(!el)continue;el.classList.toggle('hidden',!show);if(show){el.textContent=`👥 ${count} · ${c.isHost?'Host':'Joined'}`;el.title=`${count} online in room ${c.code} · You ${c.isHost?'host':'joined'} this session`}}const badge=$('studioCollabMobileCount');if(badge){badge.classList.toggle('hidden',!show);badge.textContent=String(count)}const roster=$('studioCollabRoster');if(roster&&show)roster.innerHTML=collabMemberMarkup();renderCollabCursors()}
 function collabTextSignature(value){let n=2166136261;for(let i=0;i<value.length;i++){n^=value.charCodeAt(i);n=Math.imul(n,16777619)}return (n>>>0).toString(36)+':'+value.length}
 function collabOwnCursor(){return {uid:state.auth?.uid||'',name:collabName(),lang:state.lang,fileName:fileName(),position:input.selectionStart,signature:collabTextSignature(input.value),updatedAtMs:Date.now(),editingAtMs:state.unsavedSince||0}}
 function renderCollabCursors(){const layer=$('studioCollabCursorLayer'),c=state.collab;if(!layer)return;layer.replaceChildren();if(!c||!collabMembersAllowed()||document.body.dataset.immersive==='preview')return;const sig=collabTextSignature(input.value),now=Date.now(),ed=$('editorArea'),style=getComputedStyle(input),lh=parseFloat(style.lineHeight)||22,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)return;ctx.font=style.font;for(const m of collabMemberList()){if(m.uid===state.auth?.uid)continue;const cur=m.cursor;if(!cur||cur.fileName!==fileName()||(cur.lang||cur.language)!==state.lang||now-Number(cur.updatedAtMs||cur.updatedAt||0)>25000)continue;if(cur.signature&&cur.signature!==sig)continue;const position=Number(cur.position||0),before=input.value.slice(0,Math.max(0,Math.min(input.value.length,position))),lines=before.split('\n'),last=lines.at(-1).replace(/\t/g,'  '),x=input.offsetLeft+parseFloat(style.paddingLeft||0)+ctx.measureText(last).width-input.scrollLeft,y=input.offsetTop+parseFloat(style.paddingTop||0)+(lines.length-1)*lh-input.scrollTop;if(x<input.offsetLeft||x>ed.clientWidth-4||y<0||y>ed.clientHeight-lh)continue;const dot=document.createElement('div');dot.className='studio-collab-remote-caret';dot.style.cssText=`left:${Math.round(x)}px;top:${Math.round(y)}px;height:${Math.ceil(lh)}px;--collab-color:${collabColor(m.uid)}`;const label=document.createElement('span');label.className='studio-collab-remote-name';label.textContent=m.name||'Student';if(y<23)dot.classList.add('label-below');dot.append(label);layer.append(dot)}}
@@ -1755,10 +1796,10 @@ function ensureLiveEngine(){if(liveCollab)return liveCollab;if(!window.createStu
   uid:()=>state.auth?.uid||'',name:collabName,studentId:()=>String(state.profile?.studentId||''),color:collabColor,title:()=>state.name,code:()=>clone(state.code),getFile:(lang,name)=>String(state.code[GROUP[lang]]?.[name]||''),adminMayEdit:collabAdminCanEdit,doc:sharedDoc,
   cursorData:collabOwnCursor,
   notice:message=>{if(state.collab){state.collab.liveStatus=message;renderCollabPresence()}status(message)},
-  members:(members,channels,access,ready)=>{if(!state.collab)return;state.collab.peers={...members};state.collab.access=access;state.collab.ready=ready;renderCollabPresence()},
+  members:(members,channels,access,ready)=>{if(!state.collab)return;state.collab.peers={...members};state.collab.connectedPeerUids=[...channels].filter(([,channel])=>channel?.readyState==='open').map(([uid])=>uid);state.collab.access=access;state.collab.ready=ready;renderCollabPresence()},
   cursor:(uid,c)=>{if(!state.collab)return;const next={...c,lang:c.lang||c.language,updatedAtMs:Date.now()};if(state.collab.peers?.[uid])state.collab.peers[uid].cursor=next;renderCollabCursors()},
-  permissions:(allowed,inSession,access,ready)=>{input.readOnly=inSession&&!allowed;$('projectTitle').disabled=inSession&&!allowed;document.body.classList.toggle('studio-collab-readonly',inSession&&!allowed);renderFiles();updateUndoButtons();updateAutoCssToolbar();if(inSession&&!allowed)status(ready?'View only · host controls editing':'Connecting to live host…')},
-  initialState:data=>{editHistory?.reset();clearSourceDiagnostics();const blocks=data.codeByActivity||{},key=data.selectedActivityId||state.project?.selectedActivityId||'scratch',store=blocks[key]||blocks.scratch||Object.values(blocks)[0];if(store){state.code=normalizeCode(store);state.previewPage=state.code.activeHtmlPage;state.lang='html';switchFile('html',state.code.activeHtmlPage);runPreview()}},
+  permissions:(allowed,inSession,access,ready)=>{input.readOnly=inSession&&!allowed;$('projectTitle').disabled=inSession&&(!allowed||studioJoinedSession());document.body.classList.toggle('studio-collab-readonly',inSession&&!allowed);renderFiles();updateUndoButtons();updateAutoCssToolbar();if(inSession&&!allowed)status(ready?'View only · host controls editing':'Connecting to live host…')},
+  initialState:data=>{if(studioJoinedSession())title(data.projectName||state.collab?.sessionData?.projectName||'Shared Code Project');editHistory?.reset();clearSourceDiagnostics();const blocks=data.codeByActivity||{},key=data.selectedActivityId||state.project?.selectedActivityId||'scratch',store=blocks[key]||blocks.scratch||Object.values(blocks)[0];if(store){state.code=normalizeCode(store);state.previewPage=state.code.activeHtmlPage;state.lang='html';switchFile('html',state.code.activeHtmlPage);runPreview()}},
   structuralState:data=>{editHistory?.reset();clearSourceDiagnostics();const blocks=data.codeByActivity||{},store=blocks[data.selectedActivityId||'scratch']||blocks.scratch||Object.values(blocks)[0];if(store){state.code=normalizeCode(store);switchFile('html',state.code.activeHtmlPage);runPreview()}},
   remoteFile:(lang,name,text,editorName)=>{if(!GROUP[lang]||!validFileName(name,lang))return;const map=state.code[GROUP[lang]];if(map[name]!==text)editHistory?.invalidate(lang,name);map[name]=text;if(state.lang===lang&&fileName(lang)===name&&input.value!==text){const prior=input.value,at=input.selectionStart,end=input.selectionEnd;let prefix=0;while(prefix<Math.min(prior.length,text.length)&&prior[prefix]===text[prefix])prefix++;const delta=text.length-prior.length;input.value=text;input.setSelectionRange(Math.max(0,Math.min(text.length,at+(at>prefix?delta:0))),Math.max(0,Math.min(text.length,end+(end>prefix?delta:0))));refreshLineNumbers();refreshCursor();}state.changeRevision=(state.changeRevision||0)+1;if(state.autoRun)scheduleRun();safeLocalDraft();renderCollabCursors();updateUndoButtons();scheduleSourceDiagnostics()},
   stopped:message=>{stopCollab();toast(message,'error')}
@@ -1784,7 +1825,26 @@ async function kickCollabParticipant(uid){
     if(state.collab===session)openCollab();
   }
 }
-function stopCollab(){clearTimeout(collabCursorTimer);liveCollab?.stop();state.collab=null;input.readOnly=false;$('projectTitle').disabled=false;document.body.classList.remove('studio-collab-readonly');renderFiles();renderCollabPresence()}
+function stopCollab(){
+ const personal=studioJoinedSession()?state.collab.personalCopy:null;
+ clearTimeout(collabCursorTimer);liveCollab?.stop();state.collab=null;
+ input.readOnly=false;document.body.classList.remove('studio-collab-readonly');
+ if(personal){
+  state.projectId=personal.projectId;state.project=personal.project;
+  state.code=personal.code;state.dirty=personal.dirty;
+  state.changeRevision=personal.changeRevision;
+  state.previewPage=personal.previewPage;
+  state.lang=personal.lang;
+  state.lastPracticeCheck=personal.lastPracticeCheck;
+  title(personal.name);
+  editHistory?.reset();clearSourceDiagnostics();
+  const lang=state.code[GROUP[state.lang]]?state.lang:'html';
+  switchFile(lang,fileName(lang));runPreview();renderResultQuick();safeLocalDraft();
+  status(state.dirty?'● Personal draft restored · Unsaved':'✓ Your project restored');
+ }
+ $('projectTitle').disabled=false;
+ renderFiles();renderCollabPresence();
+}
 function openCollab(){if(!requireAccount('Collaboration and code transfer'))return;const opts=state.root?.studentAssistanceSettings||{},enabled=opts.enabled!==false,canCollab=enabled&&opts.collaboration===true,canTransfer=enabled&&opts.codeTransfer!==false,s=state.collab;
   const access=state.collabNewAccess||'edit';const select=`<label class="studio-collab-access-label" for="studioCollabAccess"><strong>Access</strong><select id="studioCollabAccess" ${s&&!s.isHost?'disabled':''}><option value="edit" ${(s?.access||access)==='edit'?'selected':''}>Can edit together</option><option value="view" ${(s?.access||access)==='view'?'selected':''}>View only</option></select></label>`;
   const content=`${s?`<div id="studioCollabRoster">${collabMemberMarkup()}</div>${s.isHost?select:''}<div class="studio-collab-buttons"><button data-action="copyCollab">Copy join code</button><button data-action="sessionActions">Session details</button><button data-action="leave" class="secondary">${s.isHost?'Stop sharing':'Leave project'}</button></div>`:`<div class="studio-collab-host-intro"><strong>You are the host.</strong><small>Start a live session, then give the code to classmates.</small></div>${select}`}<div class="option-grid">${canCollab&&!s?'<button data-action="host">♧ Start live session<small>Share a 6-character join code.</small></button><button data-action="join">⇄ Join live project<small>Edit together or view a shared project.</small></button>':!canCollab?'<p class="subtext">Collaboration is disabled by Admin.</p>':''}${canTransfer?'<button data-action="send">➤ Send code<small>Send project files.</small></button><button data-action="inbox">✉ Received codes<small>View transferred files.</small></button>':''}</div>`;
@@ -1792,7 +1852,15 @@ function openCollab(){if(!requireAccount('Collaboration and code transfer'))retu
 async function createCollab(){if(!requireAccount('Live collaboration'))return;if(state.collab){toast('Leave current room first.','error');return}if(!window.RTCPeerConnection){toast('This browser cannot use WebRTC live editing.','error');return}const access=$('studioCollabAccess')?.value||state.collabNewAccess||'edit';if(access==='edit'&&!collabAdminCanEdit()){toast('Admin has disabled collaborative editing.','error');return}const code=generateCode(),uid=state.auth.uid,activityId=state.project?.selectedActivityId||'',payload={shareCode:code,active:true,hostUid:uid,hostName:collabName(),hostStudentId:state.profile?.studentId||'',projectName:state.name,access,allowEdit:access==='edit'&&collabAdminCanEdit(),transport:'webrtc-p2p',codeByActivity:{[activityId||'scratch']:clone(state.code)},selectedActivityId:activityId,contentVersion:Date.now(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),status:'active',members:{[uid]:collabMember(uid,collabName(),'host')}};
   try{await sharedDoc(code).set(payload);await joinCollabListeners(code,true,payload);toast('Live code ready: '+code);openCollab()}catch(e){toast('Cannot create live session: '+e.message,'error')}}
 async function joinCollab(prefilledCode=''){if(!requireAccount('Live collaboration'))return;if(state.collab){toast('Leave current room first.','error');return}const code=typeof prefilledCode==='string'&&prefilledCode.trim()?prefilledCode:await promptText('Join live project','','6-character join code');if(!code)return;const safe=code.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(safe)){toast('Enter a valid six-character code.','error');return}try{const snap=await sharedDoc(safe).get(),data=snap.data();if(!snap.exists||data?.active===false||data?.status==='closed')throw Error('Session not found or closed.');if(state.dirty&&!await confirmAction('Joining a live project replaces your current working code. Continue?','Join'))return;await joinCollabListeners(safe,data.hostUid===state.auth.uid,data);toast('Connecting to '+(data.hostName||'host'));openCollab()}catch(e){toast('Cannot join: '+e.message,'error')}}
-async function joinCollabListeners(code,isHost,data){stopCollab();state.collab={code,isHost,hostUid:data.hostUid,access:data.allowEdit===false?'view':(data.access||'edit'),sessionData:data,peers:{...(data.members||{})},liveStatus:isHost?'Room created':'Connecting to host…',ready:isHost};renderCollabPresence();await ensureLiveEngine().start(code,isHost,data)}
+async function joinCollabListeners(code,isHost,data){
+ stopCollab();
+ clearTimeout(cloudTimer);
+ const personalCopy=isHost?null:{
+  projectId:state.projectId,project:state.project,code:clone(state.code),
+  name:state.name,dirty:state.dirty,changeRevision:state.changeRevision||0,
+  lang:state.lang,previewPage:state.previewPage,lastPracticeCheck:state.lastPracticeCheck
+ };
+ state.collab={personalCopy,code,isHost,hostUid:data.hostUid,access:data.allowEdit===false?'view':(data.access||'edit'),sessionData:data,peers:{...(data.members||{})},liveStatus:isHost?'Room created':'Connecting to host…',ready:isHost};renderCollabPresence();await ensureLiveEngine().start(code,isHost,data)}
 async function publishCollab(){/* No Firestore writes for typing. WebRTC CRDT handles live changes. */}
 function openSessionActions(){const s=state.collab;if(!s)return;openDialog('Live collaboration',`<div id="studioCollabRoster">${collabMemberMarkup()}</div>${s.isHost?`<label class="studio-collab-access-label" for="studioCollabAccess"><strong>Access</strong><select id="studioCollabAccess"><option value="edit" ${s.access==='edit'?'selected':''}>Can edit together</option><option value="view" ${s.access==='view'?'selected':''}>View only</option></select></label>`:''}<p class="subtext">Classmates' changes appear live, without a review/approval step. A direct WebRTC connection is required.</p>`,[{label:s.isHost?'Stop sharing':'Leave session',action:async()=>{closeDialog();await leaveCollabSession()}},{label:'Close',action:closeDialog}])}
 // V2.28: visible, explicit transfer lifecycle. A successful click is NOT evidence
@@ -2232,7 +2300,7 @@ $('codeInput').addEventListener('input',e=>{changeCode(e);captureAutoCssSelectio
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){
   e.preventDefault();editorHistoryStep(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z')?'redo':'undo');return;
  }
- if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='+'||e.key==='='||e.code==='NumpadAdd'||e.key==='-'||e.key==='_'||e.code==='NumpadSubtract')){e.preventDefault();zoomEditorFont(e.key==='-'||e.key==='_'||e.code==='NumpadSubtract'?-1:1);return;}if(e.key==='Tab'){if(input.readOnly){e.preventDefault();return}e.preventDefault();const start=input.selectionStart,end=input.selectionEnd;input.setRangeText('  ',start,end,'end');changeCode()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject()}});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&$('dialog').classList.contains('hidden')){e.preventDefault();openStudioFind();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject()}if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.target!==input&&(e.key==='+'||e.key==='='||e.code==='NumpadAdd'||e.key==='-'||e.key==='_'||e.code==='NumpadSubtract')){e.preventDefault();zoomEditorFont(e.key==='-'||e.key==='_'||e.code==='NumpadSubtract'?-1:1)}if(e.key==='Escape'){if(!$('focusMobileMoreMenu').hidden){closeMobileFocusMore();return}if(!$('dialog').classList.contains('hidden'))closeDialog();else if($('filesPanel').classList.contains('open'))toggleFiles(false);else if(document.body.dataset.immersive)exitStudioFullscreen();else $('navMenu').classList.add('hidden')}});
+ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='+'||e.key==='='||e.code==='NumpadAdd'||e.key==='-'||e.key==='_'||e.code==='NumpadSubtract')){e.preventDefault();zoomEditorFont(e.key==='-'||e.key==='_'||e.code==='NumpadSubtract'?-1:1);return;}if(e.key==='Tab'){if(input.readOnly){e.preventDefault();return}e.preventDefault();const start=input.selectionStart,end=input.selectionEnd;input.setRangeText('  ',start,end,'end');changeCode()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveProject()}});document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&$('dialog').classList.contains('hidden')){e.preventDefault();openStudioFind();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!e.defaultPrevented){e.preventDefault();saveProject()}if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.target!==input&&(e.key==='+'||e.key==='='||e.code==='NumpadAdd'||e.key==='-'||e.key==='_'||e.code==='NumpadSubtract')){e.preventDefault();zoomEditorFont(e.key==='-'||e.key==='_'||e.code==='NumpadSubtract'?-1:1)}if(e.key==='Escape'){if(!$('focusMobileMoreMenu').hidden){closeMobileFocusMore();return}if(!$('dialog').classList.contains('hidden'))closeDialog();else if($('filesPanel').classList.contains('open'))toggleFiles(false);else if(document.body.dataset.immersive)exitStudioFullscreen();else $('navMenu').classList.add('hidden')}});
 $('projectTitle').addEventListener('change',()=>{title($('projectTitle').value);setDirty()});$('saveBtn').onclick=()=>saveProject();$('mobileSaveAction').onclick=()=>saveProject();$('authPill').onclick=openAccount;$('menuBtn').onclick=()=>{const m=$('navMenu');m.classList.toggle('hidden');$('menuBtn').setAttribute('aria-expanded',String(!m.classList.contains('hidden')))};$('navMenu').addEventListener('click',e=>{const button=e.target.closest('[data-studio-route]');if(button)goToStudioDestination(button.dataset.studioRoute)});$('guestLoginMenu')?.addEventListener('click',guestLoginToSave);
 $('toggleTheme').onclick=()=>setAppearance(state.appearance==='dark'?'light':'dark');all('.layout-picker button[data-layout]').forEach(b=>b.onclick=()=>{if(b.dataset.layout==='editor'){enterStudioFullscreen('code');return}setLayout(b.dataset.layout);if(matchMedia('(max-width:700px)').matches)setMobileTab(b.dataset.layout==='preview'?'preview':'code')});$('focusSwitch').onclick=switchStudioFullscreen;$('focusExit').onclick=exitStudioFullscreen;$('focusLandscape').onclick=async()=>{if(state.device!=='desktop'||document.body.dataset.immersive!=='preview')return;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape');toast('Desktop output in landscape');}catch(err){toast('Rotate your phone to landscape. Your browser may block forced rotation.','error')}requestAnimationFrame(updateCanvas)};$('focusFiles').onclick=()=>toggleFiles(true);$('focusTools').onclick=()=>openTools();
 $('focusMobileMore').onclick=()=>{

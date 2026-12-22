@@ -1,0 +1,42 @@
+/* G8Code V10: shared, compact creation and join dialogs. Scoped deliberately. */
+:root {--v10-modal-accent:#3269df}
+#projectNameOverlay .v10-project-dialog,
+#collabOverlay.collab-dashboard-join-mode .collab-card {
+ box-sizing:border-box!important;width:min(440px,calc(100vw - 24px))!important;
+ padding:23px!important;border-radius:17px!important;
+ border:1px solid var(--line,rgba(148,163,184,.3))!important;
+ background:var(--solid-card,#fff)!important;color:var(--text,#1e293b)!important;
+ box-shadow:0 22px 60px rgba(15,23,42,.24)!important;
+ max-height:calc(100dvh - 28px);overflow-y:auto;
+}
+#projectNameOverlay .v10-modal-heading {display:flex;align-items:flex-start;gap:12px;padding:0 28px 18px 0;border-bottom:1px solid var(--line,rgba(148,163,184,.25))}
+#projectNameOverlay .v10-modal-icon {width:37px;height:37px;flex:none;border-radius:10px;display:grid;place-items:center;color:var(--v10-modal-accent);background:color-mix(in srgb,var(--v10-modal-accent) 12%,transparent);font-size:21px;font-weight:700}
+#projectNameOverlay .v10-modal-heading .section-kicker {font-size:10px;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;margin:0 0 4px!important;color:var(--muted,#64748b)!important}
+#projectNameOverlay .v10-modal-heading h2 {font-size:19px!important;line-height:1.25;letter-spacing:-.02em;margin:0!important;color:var(--text,#1e293b)!important}
+#projectNameOverlay .v10-modal-caption {font-size:12px;line-height:1.45;margin:6px 0 0!important;color:var(--muted,#64748b)}
+#projectNameOverlay .v10-project-dialog > label {display:grid;gap:7px;margin:18px 0 0!important;font-size:12px!important;font-weight:700;color:var(--text,#1e293b)}
+#projectNameOverlay .v10-project-dialog input {font-size:14px!important;font-weight:500!important;min-height:41px!important;padding:9px 11px!important;border-radius:9px!important;box-shadow:none!important;border:1px solid var(--line-strong,rgba(148,163,184,.5))!important;background:var(--solid-card,#fff)!important;color:var(--text,#1e293b)!important}
+#projectNameOverlay .v10-project-dialog input:focus {outline:2px solid var(--v10-modal-accent);outline-offset:1px}
+#projectNameOverlay .v10-dialog-actions {display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:20px}
+#projectNameOverlay .v10-dialog-actions button {display:inline-flex!important;align-items:center;justify-content:center;min-height:38px!important;width:auto!important;margin:0!important;padding:8px 16px!important;border-radius:9px!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important}
+#projectNameOverlay .v10-dialog-actions #cancelProjectNameBtn {color:var(--text,#1e293b)!important;background:transparent!important;border:1px solid var(--line-strong,rgba(148,163,184,.5))!important}
+#projectNameOverlay .v10-dialog-actions #saveProjectNameBtn {background:var(--v10-modal-accent)!important;color:#fff!important;border:1px solid transparent!important}
+#projectNameOverlay .v10-project-dialog .auth-close-btn {top:16px!important;right:15px!important;width:31px!important;height:31px!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;font-size:21px!important;color:var(--muted,#64748b)!important}
+/* Join modal is the same compact width and typography as Create. */
+#collabOverlay.collab-dashboard-join-mode .collab-card-head {align-items:flex-start!important;gap:10px!important;margin:0 28px 13px 0!important}
+#collabOverlay.collab-dashboard-join-mode .collab-icon {width:37px!important;height:37px!important;flex:none!important;font-size:19px!important;border-radius:10px!important;background:color-mix(in srgb,var(--v10-modal-accent) 12%,transparent)!important;box-shadow:none!important}
+#collabOverlay.collab-dashboard-join-mode .collab-card-head h2 {font-size:19px!important;letter-spacing:-.02em;margin:0!important;line-height:1.25;color:var(--text,#1e293b)!important}
+#collabOverlay.collab-dashboard-join-mode .collab-card-head .section-kicker {font-size:10px!important;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px!important;color:var(--muted,#64748b)!important}
+#collabOverlay.collab-dashboard-join-mode .collab-card-head .muted-text {font-size:12px!important;line-height:1.45!important;margin:6px 0 0!important;color:var(--muted,#64748b)!important}
+#collabOverlay.collab-dashboard-join-mode .collab-tabs,
+#collabOverlay.collab-dashboard-join-mode #collabJoinPanel .collab-info-box {display:none!important}
+#collabOverlay.collab-dashboard-join-mode #collabJoinPanel {display:grid!important;gap:10px!important;border-top:1px solid var(--line,rgba(148,163,184,.3));padding-top:15px}
+#collabOverlay.collab-dashboard-join-mode #collabJoinPanel label {margin:0!important;display:grid;gap:7px!important;font-size:12px!important;font-weight:700!important;color:var(--text,#1e293b)!important}
+#collabOverlay.collab-dashboard-join-mode #collabJoinCodeInput {width:100%!important;min-height:41px!important;box-sizing:border-box!important;margin:0!important;padding:9px 11px!important;border-radius:9px!important;border:1px solid var(--line-strong,rgba(148,163,184,.5))!important;background:var(--solid-card,#fff)!important;color:var(--text,#1e293b)!important;text-transform:uppercase;font-weight:650!important;letter-spacing:.12em;font-size:14px!important;box-shadow:none!important}
+#collabOverlay.collab-dashboard-join-mode #collabJoinCodeInput:focus {outline:2px solid var(--v10-modal-accent);outline-offset:1px}
+#collabOverlay.collab-dashboard-join-mode #collabJoinBtn {min-height:38px!important;padding:8px 16px!important;justify-self:end!important;min-width:128px;width:auto!important;margin:10px 0 0!important;border-radius:9px!important;background:var(--v10-modal-accent)!important;color:#fff!important;font-size:12px!important;font-weight:700!important;box-shadow:none!important}
+#collabOverlay.collab-dashboard-join-mode #collabStatus {font-size:11px!important;line-height:1.4!important;min-height:0!important;padding:6px 0 0!important;margin:5px 0 0!important;color:var(--muted,#64748b)!important;background:transparent!important;border:0!important}
+#collabOverlay.collab-dashboard-join-mode .collab-close-btn {top:15px!important;right:15px!important;width:31px!important;height:31px!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;font-size:21px!important;color:var(--muted,#64748b)!important}
+#collabOverlay.collab-dashboard-join-mode .collab-status.error {color:#bd3244!important}
+html[data-theme="dark"],body[data-student-app-appearance="dark"]{--v10-modal-accent:#4068cf}
+@media(max-width:500px){#projectNameOverlay .v10-project-dialog,#collabOverlay.collab-dashboard-join-mode .collab-card{padding:18px!important;border-radius:14px!important}#projectNameOverlay .v10-dialog-actions{display:grid;grid-template-columns:1fr 1fr}#projectNameOverlay .v10-dialog-actions button{width:100%!important}#collabOverlay.collab-dashboard-join-mode #collabJoinBtn{width:100%!important;justify-self:stretch!important}}

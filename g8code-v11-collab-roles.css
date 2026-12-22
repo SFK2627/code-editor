@@ -1,0 +1,48 @@
+/* G8Code V11 — consistent, nonintrusive identity and save ownership cues. */
+.g8v11-role-badge {
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;
+ width:max-content;max-width:100%;white-space:nowrap;border-radius:999px;
+ padding:4px 9px;font:750 11px/1.25 Inter,system-ui,sans-serif;
+ letter-spacing:.015em;border:1px solid transparent;
+}
+.g8v11-role-badge[hidden]{display:none!important}
+.g8v11-role-badge.is-host{color:#166534;background:#dcfce7;border-color:#a7e7bf}
+.g8v11-role-badge.is-joined{color:#1d4ed8;background:#dbeafe;border-color:#aac7ff}
+body[data-appearance=dark] .g8v11-role-badge.is-host,
+body[data-student-app-appearance=dark] .g8v11-role-badge.is-host,
+body.dark-mode .g8v11-role-badge.is-host{background:#153d2a;color:#b1f1c5;border-color:#367755}
+body[data-appearance=dark] .g8v11-role-badge.is-joined,
+body[data-student-app-appearance=dark] .g8v11-role-badge.is-joined,
+body.dark-mode .g8v11-role-badge.is-joined{background:#1a345c;color:#d2e4ff;border-color:#446b9c}
+/* Code Editor: role sits next to the project name, with a real click target for Save explanation. */
+.topbar-center .g8v11-role-badge{flex:0 0 auto;font-size:10px;padding:5px 9px}
+.topbar .top-save.g8v11-save-locked{background:#d8e1ed!important;color:#56667e!important;box-shadow:none!important;border:1px solid #b6c5d9!important;cursor:help!important;opacity:1!important}
+.mobile-actionbar #mobileSaveAction.g8v11-save-locked{color:var(--muted)!important;opacity:.8;cursor:help!important}
+.g8v11-code-joined .topbar-center input[disabled]{opacity:.76;cursor:default}
+.g8v11-code-joined .save-state{color:#c8d9ec}
+@media(max-width:800px){.topbar-center .g8v11-role-badge{padding:3px 6px;font-size:9px}}
+@media(max-width:540px){.topbar-center .g8v11-role-badge{font-size:9px}.topbar-center .save-state{display:none}}
+/* Wireframe: compact identity next to project title. */
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left #wfV11Role{flex:0 0 auto;padding:4px 7px;font-size:10px}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left #wfV11Role[hidden]{display:none!important}
+#wireframeMakerScreen.wf-refined #wireframeSaveBtn.g8v11-save-locked,
+#wireframeMakerScreen.wf-refined .wf-mobile-proxy.g8v11-save-locked{
+ color:#8a96a7!important;opacity:.78!important;cursor:help!important;
+}
+/* Count is attached to the existing icon, never to a new toolbar button. */
+#wireframeMakerScreen.wf-refined #wfCollabOpen[data-online-count],
+#wireframeMakerScreen.wf-refined #wfV11MobileCollab[data-online-count]{position:relative!important;overflow:visible!important;isolation:isolate}
+#wireframeMakerScreen.wf-refined #wfCollabOpen[data-online-count]::before,
+#wireframeMakerScreen.wf-refined #wfV11MobileCollab[data-online-count]::before{
+ content:attr(data-online-count);display:grid;place-items:center;position:absolute;
+ top:-1px;right:-4px;min-width:17px;height:17px;padding:0 3px;
+ background:#2563eb;color:#fff;border:2px solid var(--wf-surface,#fff);border-radius:999px;
+ font:750 10px/1 system-ui,sans-serif;z-index:4;pointer-events:none;
+}
+#wireframeMakerScreen.wf-refined #wfV11MobileCollab[data-online-count]::before{top:0;right:clamp(5px,16%,14px)}
+#wfCollab #wfV11ModalRole{margin:6px 0 0;font-size:11px}
+@media(max-width:980px){#wireframeMakerScreen.wf-refined .wireframe-topbar-left #wfV11Role{font-size:10px;padding:3px 6px}}
+@media(max-width:375px){#wireframeMakerScreen.wf-refined .wireframe-topbar-left #wfV11Role{font-size:9px;padding:2px 5px}}
+
+html[data-student-app-appearance=dark] .g8v11-role-badge.is-host,html[data-appearance=dark] .g8v11-role-badge.is-host{background:#153d2a;color:#b1f1c5;border-color:#367755}
+html[data-student-app-appearance=dark] .g8v11-role-badge.is-joined,html[data-appearance=dark] .g8v11-role-badge.is-joined{background:#1a345c;color:#d2e4ff;border-color:#446b9c}

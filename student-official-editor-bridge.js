@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const KEY = 'g8code.officialStudio.return.v1';
-  const ROUTES = new Set(['home', 'projects', 'activities', 'lessons', 'explorer', 'logout', 'admin']);
+  const ROUTES = new Set(['home', 'projects', 'activities', 'lessons', 'explorer', 'logout', 'admin', 'wireframe']);
   const loadingClass = 'studio-return-pending';
   const stopLoading = () => document.documentElement.classList.remove(loadingClass, 'studio-admin-return-pending');
   let pending;
@@ -20,11 +20,69 @@
     try { sessionStorage.removeItem(KEY); } catch (_) {}
     stopLoading();
   };
+  const bounded = (promise, timeoutMs, label) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label)), timeoutMs);
+    Promise.resolve(promise).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+  const showRecovery = message => {
+    if (document.getElementById('studioReturnRecovery')) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'studioReturnRecovery';
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'My Projects could not finish opening');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(9,16,31,.78);display:flex;align-items:center;justify-content:center;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#18243a';
+    const card = document.createElement('div');
+    card.style.cssText = 'max-width:410px;width:100%;border-radius:16px;padding:24px;background:#fff;box-shadow:0 16px 45px #0004';
+    const title = document.createElement('h2');
+    title.textContent = 'My Projects did not finish loading';
+    title.style.cssText = 'font-size:19px;line-height:1.35;margin:0 0 10px';
+    const details = document.createElement('p');
+    details.textContent = message || 'The student session could not be restored. Your saved projects have not been deleted.';
+    details.style.cssText = 'margin:0 0 18px;overflow-wrap:anywhere';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px';
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.textContent = 'Retry My Projects';
+    retry.style.cssText = 'background:#375fe0;color:#fff;border:0;border-radius:9px;padding:11px 15px;font:inherit;cursor:pointer';
+    retry.onclick = () => {
+      try { sessionStorage.setItem(KEY, JSON.stringify({route:'projects',uid:String(pending.uid || ''),at:Date.now()})); } catch (_) {}
+      window.location.replace('index.html');
+    };
+    const login = document.createElement('button');
+    login.type = 'button'; login.textContent = 'Student Login';
+    login.style.cssText = 'background:#eef1f7;color:#1c2f51;border:0;border-radius:9px;padding:11px 15px;font:inherit;cursor:pointer';
+    login.onclick = () => {
+      overlay.remove();
+      try { if (typeof showEntryGate === 'function') showEntryGate(); } catch (_) {}
+    };
+    actions.append(retry, login); card.append(title, details, actions); overlay.append(card);
+    document.body.append(overlay);
+  };
   const fail = message => {
     console.warn('[Studio navigation] ' + message);
+    if (window.G8WireframeStandalone) window.G8WFShowLaunchError?.(message);
     finish();
-    // The app's ordinary login screen is a safe fallback if the signed-in
-    // identity has expired, changed, or cannot be verified.
+    // V8: before this fix, a failure after activateStudentSession() left the
+    // body signed-in but with NO visible destination (endless loading). When
+    // the authenticated in-memory profile is verified, show My Projects.
+    if (!window.G8WireframeStandalone && pending.route === 'projects') {
+      try {
+        if (appSession?.mode === 'student' && appSession.student?.uid === pending.uid &&
+            getFirebaseActiveUser?.()?.uid === pending.uid) {
+          Promise.resolve(showStudentDashboard({suppressStatusReminder:true, deferRefresh:true, skipProjectFlush:true}))
+            .then(() => { document.getElementById('studioReturnRecovery')?.remove(); })
+            .catch(error => showRecovery(error?.message || message));
+          return;
+        }
+      } catch (_) {}
+      try { if (typeof showEntryGate === 'function') showEntryGate(); } catch (_) {}
+      showRecovery(message);
+      return;
+    }
     if (typeof showEntryGate === 'function' &&
         !document.body.classList.contains('student-session-active')) showEntryGate();
   };
@@ -91,12 +149,15 @@
   };
 
   const getRestoredUser = async () => {
-    if (typeof initFirebaseSync !== 'function' || !await initFirebaseSync()) {
+    if (typeof initFirebaseSync !== 'function' || !await bounded(initFirebaseSync(), 17500, 'Firebase connection took too long. Check your connection and retry.')) {
       throw new Error('Firebase authentication is unavailable');
     }
     const authInstance = firebaseSync?.auth;
     const observeAuth = firebaseSync?.authModule?.onAuthStateChanged;
     if (!authInstance || typeof observeAuth !== 'function') throw new Error('Auth is not ready');
+    // Reuse Firebase's already-restored signed-in identity. The UID and cloud
+    // student profile are still checked by openStudentDestination below.
+    if (authInstance.currentUser?.uid) return authInstance.currentUser;
     // currentUser is often null before Firebase has restored its persisted
     // identity. Wait for the FIRST authoritative auth-state notification.
     return await new Promise((resolve, reject) => {
@@ -108,7 +169,7 @@
         try { unsubscribe?.(); } catch (_) {}
         if (error) reject(error); else resolve(user || null);
       };
-      timeout = setTimeout(() => done(new Error('Auth restoration timed out')), 16000);
+      timeout = setTimeout(() => done(new Error('Auth restoration timed out')), 10000);
       try {
         unsubscribe = observeAuth(authInstance, user => done(null, user), error => done(error));
         if (ended) unsubscribe?.(); // handles synchronous observer implementations
@@ -123,7 +184,7 @@
         (typeof isTeacherUser === 'function' && isTeacherUser(user))) {
       throw new Error('Saved student session is missing or belongs to another user');
     }
-    const profile = await loadStudentProfile(user.uid);
+    const profile = await bounded(loadStudentProfile(user.uid), 10000, 'Student profile verification took too long. Check your connection and retry.');
     if (!profile || profile.accountStatus === 'disabled' ||
         getFirebaseActiveUser()?.uid !== user.uid) {
       throw new Error('Saved student profile could not be verified');
@@ -145,8 +206,45 @@
       throw new Error('Student session changed during return navigation');
     }
     switch (pending.route) {
+      case 'wireframe': {
+        if (!window.G8WireframeStandalone) throw new Error('Invalid Wireframe route');
+        if (pending.joinCode) {
+          const code = String(pending.joinCode).trim().toUpperCase();
+          if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('Invalid room code');
+          if (!isStudentAssistanceFeatureEnabled('collaboration')) throw new Error('Collaboration is disabled by your teacher');
+          const { doc, getDoc } = firebaseSync.modules;
+          const roomRef = doc(firebaseSync.db, firebaseSync.collectionName, firebaseSync.documentId, 'sharedSessions', code);
+          const snap = await bounded(getDoc(roomRef), 10000, 'Could not check the room. Retry when your connection is stable.');
+          const data = snap.exists() ? snap.data() : null;
+          if (!data || data.type !== 'wireframe' || data.active !== true || data.status === 'closed' ||
+              (Number(data.expiresAtMs) > 0 && Number(data.expiresAtMs) < Date.now())) {
+            throw new Error('This Wireframe room does not exist or has ended');
+          }
+          if (!data.hostUid || data.hostUid === user.uid) throw new Error('You cannot join your own room here');
+          if (data.blockedUids?.[user.uid]) throw new Error('You do not have access to this Wireframe session');
+          // A remote room has no student-owned project ID. The host's snapshot
+          // arrives over the authenticated peer channel, never as a new project.
+          window.G8WFJoinOnly = true;
+          const temporary = {id:'',name:String(data.projectName||'Shared Wireframe').slice(0,100),projectType:'wireframe',liveCollaboration:true};
+          appSession.currentProjectId = '';
+          appSession.currentProject = temporary;
+          await openWireframeMaker(temporary);
+          // The bridge runs before the bottom-of-page UI scripts. DOM ready
+          // guarantees the Join adapter and P2P layer are installed.
+          if (document.readyState === 'loading') await bounded(new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true})), 10000, 'Studio interface did not finish loading');
+          if (typeof window.G8WFStartJoinFromProjects !== 'function') throw new Error('Wireframe collaboration is not ready');
+          await bounded(window.G8WFStartJoinFromProjects(code), 18000, 'Unable to connect to this session');
+        } else {
+          if (!pending.projectId) throw new Error('Wireframe project is missing');
+          const project = await getStudentProject(pending.projectId);
+          if (!project || String(project.projectType).toLowerCase() !== 'wireframe') throw new Error('Wireframe not found');
+          await openStudentProject(pending.projectId);
+        }
+        if (document.getElementById('wireframeMakerScreen')?.classList.contains('hidden')) throw new Error('Wireframe could not open');
+        break;
+      }
       case 'home': await showStudentHome({ suppressStatusReminder: true, deferRefresh: true }); break;
-      case 'projects': await showStudentDashboard({ suppressStatusReminder: true, deferRefresh: true }); break;
+      case 'projects': await showStudentDashboard({ suppressStatusReminder: true, deferRefresh: true, skipProjectFlush: true }); break;
       case 'activities': await openGivenActivitiesLibrary('home'); break;
       case 'lessons': await openLessonLibrary('home'); break;
       case 'explorer':

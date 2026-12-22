@@ -1,0 +1,718 @@
+/* G8Code Wireframe Studio — dedicated V6 workspace. Never skin the user's
+   canvas elements: only toolbar, surrounding stage, and properties chrome. */
+#wireframeMakerScreen,#wfCollab {
+ --wf-shell:#f6f7fa;--wf-surface:#fff;--wf-side:#fff;--wf-stage:#e9ecf2;
+ --wf-ink:#1c2739;--wf-sub:#5c697a;--wf-line:#e1e5ee;
+ --wf-hover:#edf1fa;--wf-active:#dfe7ff;--wf-accent:#425fc6;
+ --wf-shadow:0 12px 35px #0e1c3a18;
+ font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:var(--wf-ink);color-scheme:light;
+}
+html[data-theme="dark"] body:not([data-student-app-appearance="light"]) #wireframeMakerScreen,
+html[data-theme="dark"] body:not([data-student-app-appearance="light"]) #wfCollab,
+body[data-student-app-appearance="dark"] #wireframeMakerScreen,
+body[data-student-app-appearance="dark"] #wfCollab {
+ --wf-shell:#161b25;--wf-surface:#1e2531;--wf-side:#1b222d;--wf-stage:#282f3c;
+ --wf-ink:#f0f3f9;--wf-sub:#aebad0;--wf-line:#323e50;
+ --wf-hover:#2b3749;--wf-active:#36466f;--wf-accent:#b1c1ff;
+ --wf-shadow:0 12px 35px #0005;
+ color-scheme:dark;
+}
+#wireframeMakerScreen.wf-refined {
+ position:fixed!important;inset:0!important;height:100dvh!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ background:var(--wf-shell)!important; color:var(--wf-ink)!important;
+ --card:var(--wf-surface);--solid-card:var(--wf-surface);
+ --text:var(--wf-ink);--muted:var(--wf-sub);--line:var(--wf-line);
+ --bg:var(--wf-shell);--bg-2:var(--wf-shell);
+}
+#wireframeMakerScreen.wf-refined.hidden { display:none!important; }
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar,.wireframe-palette,.wireframe-properties,.wireframe-stage-toolbar){
+ background:var(--wf-surface)!important;color:var(--wf-ink)!important;
+ border-color:var(--wf-line)!important;box-shadow:none!important;border-radius:0!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-maker-topbar {
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ gap:14px!important;height:62px!important;min-height:62px!important;
+ padding:8px 14px!important;z-index:10!important;
+ border-bottom:1px solid var(--wf-line)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left {
+ display:flex!important;align-items:center!important;min-width:0!important;
+ flex:0 1 270px!important;gap:9px!important;width:auto!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left > div {min-width:0;display:flex;flex-direction:column;gap:1px}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left .section-kicker {display:none!important;}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left h1 {
+ margin:0!important;font-size:15px!important;line-height:1.2!important;font-weight:750!important;
+ max-width:205px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--wf-ink)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-left .muted-text {display:none!important}
+#wireframeMakerScreen.wf-refined .wf-save-indicator {
+ display:block;font-size:10px!important;line-height:1.3;color:var(--wf-sub)!important;
+ white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis;
+}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-actions {
+ flex:1 1 auto!important;min-width:0!important;width:auto!important;
+ display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+ justify-content:flex-end!important;gap:3px!important;overflow:visible!important;
+ padding:0!important;scrollbar-width:none!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-topbar-actions > * {flex-shrink:0!important}
+#wireframeMakerScreen.wf-refined :is(.wireframe-device-toggle,.wireframe-history-actions,.wireframe-panel-restore-actions){
+ display:flex!important;align-items:center;gap:2px!important;border:0!important;
+ background:none!important;box-shadow:none!important;padding:0!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-panel-restore-actions:empty {display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-device-toggle {margin-right:12px!important;padding-right:12px!important;border-right:1px solid var(--wf-line)!important}
+#wireframeMakerScreen.wf-refined .wireframe-history-actions {margin-right:10px!important;padding-right:10px!important;border-right:1px solid var(--wf-line)!important}
+#wireframeMakerScreen.wf-refined button.wf-icon-btn,
+#wireframeMakerScreen.wf-refined button.wf-rail-add {
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important;
+ padding:0!important;margin:0!important;border:none!important;
+ border-radius:9px!important;background:transparent!important;
+ color:var(--wf-sub)!important;box-shadow:none!important;
+ text-indent:0!important;line-height:1!important;font-size:0!important;
+ position:relative!important;cursor:pointer;transition:background .13s,color .13s!important;
+ flex-shrink:0!important;
+}
+#wireframeMakerScreen.wf-refined button.wf-icon-btn .wf-svg,
+#wireframeMakerScreen.wf-refined button.wf-rail-add .wf-svg {display:block;flex-shrink:0;pointer-events:none}
+#wireframeMakerScreen.wf-refined :is(button.wf-icon-btn,button.wf-rail-add):hover {
+ background:var(--wf-hover)!important;color:var(--wf-ink)!important;
+}
+#wireframeMakerScreen.wf-refined :is(button.wf-icon-btn.active,button.wf-icon-btn[aria-pressed="true"],button.wf-rail-add.active) {
+ background:var(--wf-active)!important;color:var(--wf-accent)!important;
+}
+#wireframeMakerScreen.wf-refined #wireframeSaveBtn,
+#wireframeMakerScreen.wf-refined #wfCollabOpen {color:var(--wf-accent)!important}
+#wireframeMakerScreen.wf-refined :is(button:disabled,button.wf-icon-btn:disabled) {opacity:.34!important;cursor:not-allowed!important}
+#wireframeMakerScreen.wf-refined :is(button,input,select,textarea):focus-visible,
+#wfCollab :is(button,input,select):focus-visible{outline:2px solid var(--wf-accent)!important;outline-offset:2px}
+/* Small true tooltips, without permanent buttons boxes. */
+#wireframeMakerScreen.wf-refined .wireframe-maker-topbar button.wf-icon-btn:not(:disabled):hover::after,
+#wireframeMakerScreen.wf-refined .wireframe-pagebar button.wf-icon-btn:not(:disabled):hover::after {
+ bottom:auto;top:calc(100% + 8px);
+}
+
+#wireframeMakerScreen.wf-refined button.wf-icon-btn:not(:disabled):hover::after,
+#wireframeMakerScreen.wf-refined button.wf-rail-add:not(:disabled):hover::after,
+#wireframeMakerScreen.wf-refined button.wf-icon-btn:focus-visible::after {
+ content:attr(data-tip);position:absolute;z-index:60;left:50%;bottom:calc(100% + 8px);
+ transform:translateX(-50%);background:#182130;color:#fff;white-space:nowrap;
+ font:500 11px/1.35 system-ui,sans-serif;padding:6px 9px;border-radius:7px;
+ box-shadow:0 8px 22px #0003;pointer-events:none;text-indent:0;
+}
+#wireframeMakerScreen.wf-refined .wf-tool-rail button:hover::after {left:calc(100% + 11px);bottom:50%;transform:translateY(50%)}
+#wireframeMakerScreen.wf-refined .wireframe-pagebar {
+ flex:0 0 auto!important;display:flex!important;align-items:center!important;
+ height:45px!important;min-height:45px!important;padding:5px 16px!important;
+ gap:8px!important;border-bottom:1px solid var(--wf-line)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-pagebar-main {flex:1 1 auto!important;min-width:0;overflow:hidden}
+#wireframeMakerScreen.wf-refined .wireframe-pagebar-label {font-size:10px!important;letter-spacing:.11em;text-transform:uppercase;font-weight:750;color:var(--wf-sub)}
+#wireframeMakerScreen.wf-refined .wireframe-page-tabs {gap:3px!important;min-width:0;overflow-x:auto;scrollbar-width:thin}
+#wireframeMakerScreen.wf-refined .wireframe-page-tab {
+ min-height:30px!important;padding:5px 11px!important;white-space:nowrap;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ border-radius:7px!important;color:var(--wf-sub)!important;
+ font-size:12px!important;font-weight:600!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-page-tab.active {background:var(--wf-active)!important;color:var(--wf-accent)!important}
+#wireframeMakerScreen.wf-refined .wireframe-pagebar-actions {flex:0 0 auto!important;display:flex;gap:3px!important;overflow:visible!important}
+#wireframeMakerScreen.wf-refined .wireframe-maker-workspace {
+ --wf-left-col:228px;--wf-right-col:276px;
+ flex:1 1 auto!important;min-height:0!important;min-width:0!important;
+ display:grid!important;position:relative!important;overflow:hidden!important;
+ grid-template-columns:52px var(--wf-left-col) minmax(0,1fr) var(--wf-right-col)!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ background:var(--wf-stage)!important;
+}
+#wireframeMakerScreen.wf-refined.palette-collapsed .wireframe-maker-workspace {--wf-left-col:0px}
+#wireframeMakerScreen.wf-refined.properties-collapsed .wireframe-maker-workspace {--wf-right-col:0px}
+#wireframeMakerScreen.wf-refined .wf-tool-rail {
+ z-index:6;grid-column:1;grid-row:1;min-height:0;display:flex;flex-direction:column;
+ align-items:center;gap:5px;padding:9px 6px;
+ background:var(--wf-side);border-right:1px solid var(--wf-line);
+ overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+}
+#wireframeMakerScreen.wf-refined .wf-rail-mark {
+ flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;
+ background:var(--wf-accent);color:var(--wf-surface);border-radius:11px;
+ font-weight:900;font-size:17px;margin-bottom:7px;user-select:none;
+}
+#wireframeMakerScreen.wf-refined .wf-rail-actions {display:flex;flex-direction:column;gap:3px}
+#wireframeMakerScreen.wf-refined .wf-rail-divider {height:1px;width:26px;background:var(--wf-line);margin:5px 0 6px}
+#wireframeMakerScreen.wf-refined .wireframe-palette {
+ grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;
+ padding:16px 13px!important;border-right:1px solid var(--wf-line)!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-properties {
+ grid-column:4!important;grid-row:1!important;min-width:0!important;width:100%!important;
+ padding:16px!important;border-left:1px solid var(--wf-line)!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+}
+#wireframeMakerScreen.wf-refined:is(.palette-collapsed) .wireframe-palette,
+#wireframeMakerScreen.wf-refined:is(.properties-collapsed) .wireframe-properties {display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-panel-heading {
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ margin:0 0 16px!important;gap:8px!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-panel-heading > div {flex:1;min-width:0}
+#wireframeMakerScreen.wf-refined .wireframe-panel-heading strong {display:block;font-size:14px!important;line-height:1.5;color:var(--wf-ink)!important}
+#wireframeMakerScreen.wf-refined .wireframe-panel-kicker {font-size:10px!important;letter-spacing:.12em;text-transform:uppercase;color:var(--wf-sub)!important}
+#wireframeMakerScreen.wf-refined .wireframe-panel-heading > small {display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-component-grid {
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;
+ overflow:visible!important;padding:0!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-component-grid .wf-element-tool {
+ width:100%!important;height:47px!important;min-width:0!important;min-height:47px!important;
+ color:var(--wf-sub)!important;background:var(--wf-shell)!important;border:0!important;
+ border-radius:9px!important;box-shadow:none!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-component-grid .wf-element-tool:hover {background:var(--wf-active)!important;color:var(--wf-accent)!important}
+#wireframeMakerScreen.wf-refined .wireframe-palette-tip {
+ display:none!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layers-section {
+ margin-top:20px!important;padding-top:16px!important;
+ border-top:1px solid var(--wf-line)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layers-heading {margin-bottom:10px!important}
+#wireframeMakerScreen.wf-refined .wireframe-layers-list {gap:4px!important}
+#wireframeMakerScreen.wf-refined .wireframe-layers-help {font-size:11px;color:var(--wf-sub)!important;line-height:1.5}
+#wireframeMakerScreen.wf-refined .wireframe-stage-section {
+ grid-column:3!important;grid-row:1!important;min-width:0!important;
+ min-height:0!important;width:100%!important;position:relative!important;
+ display:flex!important;flex-direction:column!important;
+ background:var(--wf-stage)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-stage-toolbar {
+ min-height:52px!important;flex:0 0 auto!important;display:flex!important;
+ align-items:center!important;gap:10px!important;justify-content:space-between!important;
+ padding:8px 13px!important;background:var(--wf-stage)!important;
+ border:0!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-stage-toolbar > div:first-child {flex:1 1 auto;min-width:0}
+#wireframeMakerScreen.wf-refined #wireframeDeviceLabel {font-size:11px!important;letter-spacing:.02em;font-weight:650;color:var(--wf-sub)!important}
+#wireframeMakerScreen.wf-refined #wireframeStageHint {display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-stage-actions {
+ display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+ flex:0 0 auto!important;gap:1px!important;min-width:0!important;
+ overflow:visible!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-viewport {
+ flex:1 1 auto!important;min-width:0!important;min-height:0!important;
+ width:100%!important;overflow:auto!important;padding:18px!important;
+ background-color:var(--wf-stage)!important;
+ background-image:radial-gradient(circle,var(--wf-line) .9px,transparent .9px)!important;
+ background-size:18px 18px!important;
+ scrollbar-color:var(--wf-line) transparent;
+}
+#wireframeMakerScreen.wf-refined .wireframe-canvas-scaler {box-shadow:var(--wf-shadow)!important}
+#wireframeMakerScreen.wf-refined .wf-zoom-control {
+ display:flex!important;align-items:center!important;gap:6px!important;
+ font:600 11px/1.1 system-ui;color:var(--wf-sub)!important;
+ border-left:1px solid var(--wf-line)!important;margin-left:7px!important;padding-left:9px!important;
+}
+#wireframeMakerScreen.wf-refined .wf-zoom-control select {
+ min-height:31px!important;padding:4px 7px!important;border:0!important;border-radius:7px!important;
+ color:var(--wf-ink)!important;background:var(--wf-surface)!important;font-size:12px!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-property-group {border-color:var(--wf-line)!important}
+#wireframeMakerScreen.wf-refined :is(.wireframe-palette,.wireframe-properties) :is(input:not([type=color]),select,textarea) {
+ background:var(--wf-shell)!important;color:var(--wf-ink)!important;
+ border:1px solid var(--wf-line)!important;border-radius:8px!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-properties :is(label,small,.wireframe-property-label) {color:var(--wf-sub)!important;font-size:11px!important;line-height:1.5}
+#wireframeMakerScreen.wf-refined .wireframe-properties input[type=color] {border:1px solid var(--wf-line)!important;border-radius:7px!important}
+#wireframeMakerScreen.wf-refined .wireframe-layout-align-grid button,
+#wireframeMakerScreen.wf-refined .wireframe-align-buttons button,
+#wireframeMakerScreen.wf-refined .wireframe-layer-controls button {
+ border:0!important;box-shadow:none!important;border-radius:7px!important;
+ background:transparent!important;color:var(--wf-ink)!important;
+}
+#wireframeMakerScreen.wf-refined :is(.wireframe-layout-align-grid,.wireframe-align-buttons) button:hover {background:var(--wf-hover)!important}
+#wireframeMakerScreen.wf-refined .wireframe-properties .wireframe-property-actions {gap:8px}
+#wireframeMakerScreen.wf-refined .wf-local-reset {border:0!important;background:none!important;color:var(--wf-sub)!important;cursor:pointer;font-size:11px;padding:6px 0}
+#wireframeMakerScreen.wf-refined .wf-local-reset:hover {color:var(--wf-accent)!important}
+#wireframeMakerScreen.wf-refined .wf-test-badge {font-size:9px;letter-spacing:.09em;font-weight:800;color:var(--wf-accent)}
+#wireframeMakerScreen.wf-refined .wf-autosave-indicator {display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-focus-exit-btn {display:none!important}
+#wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-focus-exit-btn {display:inline-flex!important}
+#wireframeMakerScreen.wf-refined.is-preview .wf-tool-rail {display:none!important}
+#wireframeMakerScreen.wf-refined.is-preview .wireframe-maker-workspace {grid-template-columns:minmax(0,1fr)!important}
+#wireframeMakerScreen.wf-refined.is-preview .wireframe-stage-section {grid-column:1!important}
+#wireframeMakerScreen.wf-refined.is-focus-mode .wf-tool-rail {display:none!important}
+#wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-maker-workspace {grid-template-columns:minmax(0,1fr)!important}
+#wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-stage-section {grid-column:1!important}
+/* Collaboration dialog: polished, actual room actions deliberately disabled. */
+#wfCollab {width:min(455px,calc(100vw - 22px));max-height:calc(100dvh - 22px);overflow:auto;
+ border:1px solid var(--wf-line);border-radius:17px;background:var(--wf-surface);padding:23px;
+ box-shadow:0 28px 80px #0006;font:14px/1.55 system-ui;color:var(--wf-ink)}
+#wfCollab::backdrop {background:#0e1523b5;backdrop-filter:blur(4px)}
+#wfCollab,#wfCollab * {box-sizing:border-box}
+#wfCollab header {display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#wfCollab h2,#wfCollab h3 {margin:0 0 4px;color:var(--wf-ink)}
+#wfCollab h2 {font-size:22px;letter-spacing:-.03em}
+#wfCollab h3 {font-size:15px}
+#wfCollab p {color:var(--wf-sub);margin:4px 0 13px}
+#wfCollab .wf-note {font-size:11px;font-weight:650;color:var(--wf-accent);background:var(--wf-active);padding:8px 10px;border-radius:8px;margin:7px 0 12px}
+#wfCollab button {border:0;background:transparent;color:var(--wf-ink);padding:10px 13px;border-radius:9px;cursor:pointer;font:inherit}
+#wfCollab button:hover {background:var(--wf-hover)}
+#wfCollab button[aria-pressed=true],#wfCollab button.wf-primary {background:var(--wf-active);color:var(--wf-accent);font-weight:700}
+#wfCollab button:disabled {opacity:.4;cursor:not-allowed}
+#wfCollab .wf-tabs {display:flex;gap:5px;margin:12px 0 21px;padding:3px;background:var(--wf-shell);border-radius:11px}
+#wfCollab .wf-tabs button {flex:1}
+#wfCollab label {display:block;margin:14px 0 8px;font-size:12px;color:var(--wf-sub)}
+#wfCollab :is(input,select) {display:block;width:100%;padding:11px;border:1px solid var(--wf-line);border-radius:8px;background:var(--wf-shell);color:var(--wf-ink);font:inherit;margin:6px 0 14px}
+#wfCollab .wf-primary {width:100%}
+#wfCode {display:block;font-size:32px;font-weight:800;letter-spacing:5px;text-align:center;padding:18px 0;color:var(--wf-ink);user-select:all}
+#wfCollab [hidden] {display:none!important}
+#wfCollabStatus:not(:empty) {font-size:12px;padding:9px;color:var(--wf-accent);background:var(--wf-active);border-radius:8px}
+.wf-test-error {position:fixed;inset:auto 20px 20px;z-index:999999;background:#fff1f0;color:#a11919;padding:16px;border-radius:10px}
+@media(max-width:1260px){
+ #wireframeMakerScreen.wf-refined .wireframe-maker-workspace {--wf-left-col:188px;--wf-right-col:232px}
+ #wireframeMakerScreen.wf-refined .wireframe-component-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left {flex-basis:205px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left h1 {font-size:13px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-actions {gap:1px!important}
+ #wireframeMakerScreen.wf-refined button.wf-icon-btn {width:33px!important;min-width:33px!important}
+}
+@media(max-width:980px){
+ #wireframeMakerScreen.wf-refined .wireframe-maker-workspace {--wf-left-col:0px;--wf-right-col:0px}
+ #wireframeMakerScreen.wf-refined .wireframe-maker-workspace {grid-template-columns:48px minmax(0,1fr)!important}
+ #wireframeMakerScreen.wf-refined .wireframe-stage-section {grid-column:2!important;min-height:0!important}
+ #wireframeMakerScreen.wf-refined .wf-tool-rail {grid-column:1!important}
+ #wireframeMakerScreen.wf-refined .wireframe-palette,
+ #wireframeMakerScreen.wf-refined .wireframe-properties {
+   position:absolute!important;z-index:9!important;left:48px!important;top:0!important;bottom:0!important;
+   width:min(308px,calc(100vw - 56px))!important;box-shadow:var(--wf-shadow)!important;
+   border-right:1px solid var(--wf-line)!important;border-left:0!important;
+ }
+ #wireframeMakerScreen.wf-refined .wireframe-properties {left:auto!important;right:0!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left {flex-basis:auto!important;min-width:0!important}
+ #wireframeMakerScreen.wf-refined .wireframe-maker-topbar {height:56px!important;min-height:56px!important;padding:6px 10px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-actions {overflow-x:auto!important;scrollbar-width:none!important;justify-content:flex-end!important}
+ #wireframeMakerScreen.wf-refined .wireframe-pagebar {padding:4px 8px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-component-grid {grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #wireframeMakerScreen.wf-refined.is-preview .wireframe-maker-workspace,
+ #wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-maker-workspace {grid-template-columns:minmax(0,1fr)!important}
+ #wireframeMakerScreen.wf-refined.is-preview .wireframe-stage-section,
+ #wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-stage-section {grid-column:1!important}
+}
+@media(max-width:650px){
+ #wireframeMakerScreen.wf-refined .wireframe-maker-topbar {height:54px!important;min-height:54px!important;gap:4px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left {flex:0 0 auto!important;max-width:114px}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left h1 {font-size:12px!important;max-width:75px!important}
+ #wireframeMakerScreen.wf-refined .wf-save-indicator {display:none!important}
+ #wireframeMakerScreen.wf-refined .wf-test-badge {display:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-actions {flex:1!important;justify-content:flex-end!important;overflow-x:auto!important}
+ #wireframeMakerScreen.wf-refined .wireframe-device-toggle {margin-right:3px!important;padding-right:4px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-history-actions {margin-right:3px!important;padding-right:4px!important}
+ #wireframeMakerScreen.wf-refined :is(#wireframeConvertBtn,#wireframeFocusBtn) {display:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-pagebar-label {display:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-pagebar-actions {max-width:160px;overflow-x:auto!important;scrollbar-width:none}
+ #wireframeMakerScreen.wf-refined .wireframe-maker-workspace {grid-template-columns:44px minmax(0,1fr)!important}
+ #wireframeMakerScreen.wf-refined .wf-tool-rail {width:44px!important;padding:8px 4px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-palette {left:44px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-stage-toolbar {padding:7px 8px!important;gap:2px!important;min-height:45px!important}
+ #wireframeMakerScreen.wf-refined #wireframeDeviceLabel {font-size:10px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-stage-actions {overflow-x:auto!important;max-width:64vw!important;scrollbar-width:none}
+ #wireframeMakerScreen.wf-refined .wireframe-viewport {padding:10px!important}
+ #wireframeMakerScreen.wf-refined button.wf-icon-btn {min-width:34px!important;width:34px!important;min-height:34px!important;height:34px!important}
+ #wireframeMakerScreen.wf-refined button.wf-icon-btn:hover::after,
+ #wireframeMakerScreen.wf-refined button.wf-rail-add:hover::after {display:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-layers-help {display:none!important}
+}
+@media(prefers-reduced-motion:reduce){#wireframeMakerScreen.wf-refined *{transition:none!important}}
+
+
+/* Wireframe Studio V4 — true floating tips, plain header icons, outlined hand cursor */
+/* Fixed cursor art: fill, dark border, and outer white keyline are identical
+   in light/dark mode and do not depend on OS cursor appearance. */
+:root {
+  --wf-hand-open: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%2248%22%20viewBox%3D%220%200%2040%2048%22%3E%3Cpath%20d%3D%22M12%2029%208%2025c-2.4-2.8-6.1.1-3.8%203.5l8.2%2012.1c1.3%202.1%203.8%203.4%206.3%203.4H25c7%200%2010.5-4.8%2010.5-11.7V19.3c0-4.2-5.6-4.5-6.5-1V14c0-4.3-5.8-4.7-6.7-1V10c0-4.4-6-4.4-6%200v5.3c-.7-3.9-6.3-3.7-6.3.5v15Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M12%2029%208%2025c-2.4-2.8-6.1.1-3.8%203.5l8.2%2012.1c1.3%202.1%203.8%203.4%206.3%203.4H25c7%200%2010.5-4.8%2010.5-11.7V19.3c0-4.2-5.6-4.5-6.5-1V14c0-4.3-5.8-4.7-6.7-1V10c0-4.4-6-4.4-6%200v5.3c-.7-3.9-6.3-3.7-6.3.5v15Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23111827%22%20stroke-width%3D%222.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M16.3%2015v9m6-11v11m6.7-6v7%22%20fill%3D%22none%22%20stroke%3D%22%23111827%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") 17 15, grab;
+  --wf-hand-closed: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%2248%22%20viewBox%3D%220%200%2040%2048%22%3E%3Cpath%20d%3D%22M10%2028v-7c0-4.5%205.8-5%207.2-1.4V17c0-4.5%205.8-4.8%207.1-1%202.2-3.4%207.3-1.4%207.3%202.5%204.2%200%206.1%204.2%205.1%208.1l-2%209.9C32.5%2040.8%2028%2044%2022%2044h-3.3c-4.7%200-7.8-3.3-10.4-7.3l-4.8-7.2C1%2025.6%206.3%2023%2010%2028Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M10%2028v-7c0-4.5%205.8-5%207.2-1.4V17c0-4.5%205.8-4.8%207.1-1%202.2-3.4%207.3-1.4%207.3%202.5%204.2%200%206.1%204.2%205.1%208.1l-2%209.9C32.5%2040.8%2028%2044%2022%2044h-3.3c-4.7%200-7.8-3.3-10.4-7.3l-4.8-7.2C1%2025.6%206.3%2023%2010%2028Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23111827%22%20stroke-width%3D%222.7%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M17.2%2019.6v8m7.1-11.6v10m7.3-7.6v9%22%20fill%3D%22none%22%20stroke%3D%22%23111827%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") 18 21, grabbing;
+}
+#wireframeMakerScreen.wf-refined:not(.is-preview) .wireframe-canvas .wireframe-element:not(.is-locked),
+#wireframeMakerScreen.wf-refined:not(.is-preview) .wireframe-canvas .wireframe-element:not(.is-locked) .wireframe-element-content {
+  cursor:var(--wf-hand-open)!important;
+}
+#wireframeMakerScreen.wf-refined:not(.is-preview) .wireframe-canvas .wireframe-element.dragging:not(.is-locked),
+#wireframeMakerScreen.wf-refined:not(.is-preview) .wireframe-canvas .wireframe-element.dragging:not(.is-locked) .wireframe-element-content {
+  cursor:var(--wf-hand-closed)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-element.is-locked {cursor:not-allowed!important}
+/* Resizing must retain its diagonal resize pointer, not the hand. */
+#wireframeMakerScreen.wf-refined .wireframe-canvas .wireframe-element .wireframe-resize-handle {cursor:nwse-resize!important}
+/* The engine recreates canvas nodes when a drag starts. Keep the cursor
+   consistent even while the pointer is over a freshly rendered node. */
+body.wf-wireframe-grabbing,
+body.wf-wireframe-grabbing * { cursor:var(--wf-hand-closed)!important; }
+
+/* Header and pagebar actions are literally bare icons in every state. */
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar) button.wf-icon-btn,
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar) button.wf-icon-btn:hover,
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar) button.wf-icon-btn:active,
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar) button.wf-icon-btn.active,
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar) button.wf-icon-btn[aria-pressed="true"] {
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;text-shadow:none!important;
+}
+#wireframeMakerScreen.wf-refined :is(.wireframe-maker-topbar,.wireframe-pagebar) button.wf-icon-btn:hover {
+ color:var(--wf-accent)!important;
+}
+/* Browser-generated ::after tooltips are clipped by overflow containers;
+   the accessible portal tooltip below is positioned in document.body instead. */
+#wireframeMakerScreen.wf-refined button.wf-icon-btn::after,
+#wireframeMakerScreen.wf-refined button.wf-rail-add::after {content:none!important;display:none!important}
+#wfFloatingTooltip {
+ position:fixed!important;z-index:2147483647!important;pointer-events:none!important;
+ max-width:min(280px,calc(100vw - 16px));width:max-content;
+ white-space:normal;overflow-wrap:break-word;text-align:center;
+ padding:7px 10px;border-radius:7px;
+ color:#fff!important;background:#172234!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.3);
+ font:600 12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
+ transition:none!important;
+}
+#wfFloatingTooltip[hidden] {display:none!important}
+
+
+/* V5 — screen-width-aware workspace; no horizontally clipped essential actions. */
+#wireframeMakerScreen.wf-refined .wf-mobile-header-actions,
+#wireframeMakerScreen.wf-refined .wf-mobile-dock {display:none}
+#wireframeMakerScreen.wf-refined .wf-mobile-panel-backdrop {display:none}
+#wireframeMakerScreen.wf-refined .wf-mobile-overlay[hidden],
+#wireframeMakerScreen.wf-refined .wf-chat-panel[hidden] {display:none!important}
+#wireframeMakerScreen.wf-refined .wf-visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wireframeMakerScreen.wf-refined .wf-mobile-overlay {
+ position:absolute;inset:0;z-index:120;background:#09101dbb;
+ display:flex;align-items:flex-end;justify-content:center;
+}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet {
+ width:min(520px,100%);max-height:82dvh;overflow:auto;overscroll-behavior:contain;
+ background:var(--wf-surface);color:var(--wf-ink);border-radius:20px 20px 0 0;
+ box-shadow:0 -12px 40px #0003;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));
+}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet header {position:sticky;top:-14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ background:var(--wf-surface);padding:4px 0 10px;z-index:1;border-bottom:1px solid var(--wf-line)}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet h2 {font-size:16px;margin:0;font-weight:750;color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined #wfSheetClose {display:grid;place-items:center;width:42px;height:42px;background:none!important;border:0!important;color:var(--wf-ink);cursor:pointer}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet-body {padding:5px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet-body h3 {font-size:11px;font-weight:750;color:var(--wf-sub);margin:16px 0 5px;text-transform:uppercase;letter-spacing:.06em}
+#wireframeMakerScreen.wf-refined .wf-mobile-menu-item {display:flex!important;align-items:center;justify-content:flex-start;gap:13px;padding:11px 10px;background:none;border:0;border-radius:8px;
+ color:var(--wf-ink);font-size:14px;font-weight:600;min-height:46px;text-align:left}
+#wireframeMakerScreen.wf-refined .wf-mobile-menu-item:disabled {opacity:.35}
+#wireframeMakerScreen.wf-refined .wf-mobile-menu-item:hover {background:var(--wf-hover)}
+#wireframeMakerScreen.wf-refined .wf-sheet-description {color:var(--wf-sub);font-size:13px;margin:10px 0}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet .wf-zoom-control {display:flex!important;margin:8px 0 13px!important;padding:10px 0!important;border:0!important;justify-content:space-between;font-size:14px}
+#wireframeMakerScreen.wf-refined .wf-mobile-sheet .wf-zoom-control select {display:block;min-width:150px;min-height:44px;max-width:100%;border:1px solid var(--wf-line)!important;border-radius:9px;background:var(--wf-shell);color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined .wf-zoom-shortcuts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#wireframeMakerScreen.wf-refined .wf-zoom-shortcuts button {min-height:43px;background:var(--wf-hover);color:var(--wf-ink);border:0;border-radius:9px;font-size:13px;font-weight:650}
+#wireframeMakerScreen.wf-refined .wf-chat-panel {
+ position:fixed!important;z-index:31;top:70px;bottom:14px;right:14px;
+ width:min(344px,calc(100vw - 28px));max-height:calc(100dvh - 82px);
+ display:flex;flex-direction:column;min-height:0;background:var(--wf-surface);color:var(--wf-ink);
+ box-shadow:0 15px 45px #0003;border:1px solid var(--wf-line);border-radius:14px;overflow:hidden;
+}
+#wireframeMakerScreen.wf-refined .wf-chat-heading {padding:13px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--wf-line);gap:10px}
+#wireframeMakerScreen.wf-refined .wf-chat-heading h2 {margin:0;font-size:15px;font-weight:750;color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined .wf-chat-heading p {margin:2px 0 0;color:var(--wf-sub);font-size:11px;overflow-wrap:anywhere}
+#wireframeMakerScreen.wf-refined .wf-chat-heading button {border:0;background:transparent;color:var(--wf-ink);height:42px;width:42px;display:grid;place-items:center;flex-shrink:0}
+#wireframeMakerScreen.wf-refined .wf-chat-notice {padding:8px 13px;font-size:11px;line-height:1.4;font-weight:650;background:var(--wf-active);color:var(--wf-accent)}
+#wireframeMakerScreen.wf-refined .wf-chat-messages {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:15px 12px;display:flex;flex-direction:column;gap:12px}
+#wireframeMakerScreen.wf-refined .wf-chat-empty {margin:auto;text-align:center;color:var(--wf-sub);font-size:13px;line-height:1.5;max-width:250px}
+#wireframeMakerScreen.wf-refined .wf-chat-message {margin-left:24px;padding:9px 11px;background:var(--wf-hover);border-radius:13px 13px 3px 13px;overflow-wrap:anywhere}
+#wireframeMakerScreen.wf-refined .wf-chat-message-meta {display:flex;gap:8px;align-items:center;color:var(--wf-sub);font-size:10px}
+#wireframeMakerScreen.wf-refined .wf-chat-message-meta strong {color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined .wf-chat-message p {margin:5px 0 0;font-size:13px;white-space:pre-wrap;color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined .wf-chat-form {display:flex;gap:7px;padding:11px;align-items:center;border-top:1px solid var(--wf-line);background:var(--wf-surface)}
+#wireframeMakerScreen.wf-refined .wf-chat-form input {flex:1;min-width:0;min-height:43px;border:1px solid var(--wf-line);border-radius:9px;background:var(--wf-shell);color:var(--wf-ink);padding:10px 12px;font:inherit;font-size:13px}
+#wireframeMakerScreen.wf-refined .wf-chat-form button {flex:0 0 42px;height:42px;display:grid;place-items:center;background:var(--wf-accent);border:0;border-radius:10px;color:var(--wf-surface)}
+#wireframeMakerScreen.wf-refined .wf-chat-form button:disabled {opacity:.35}
+#wireframeMakerScreen.wf-refined.wf-chat-open .wireframe-maker-workspace {margin-right:0!important}
+/* Header actions remain bare icons, including Chat. */
+#wireframeMakerScreen.wf-refined .wireframe-maker-topbar button.wf-icon-btn,
+#wireframeMakerScreen.wf-refined .wireframe-maker-topbar button.wf-icon-btn:hover {background:transparent!important;border:0!important;border-radius:0!important}
+@media(max-width:980px){
+ #wireframeMakerScreen.wf-refined .wireframe-maker-topbar {height:56px!important;min-height:56px!important;gap:8px!important;padding:6px 12px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left {flex:1 1 auto!important;min-width:0!important;max-width:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left h1 {max-width:clamp(95px,24vw,250px)!important;font-size:14px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-actions {display:none!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-header-actions {display:flex!important;align-items:center;gap:2px;flex:0 0 auto}
+ #wireframeMakerScreen.wf-refined .wf-mobile-proxy {display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ min-width:42px;min-height:44px;padding:6px 4px;border:0!important;background:transparent!important;box-shadow:none!important;
+ color:var(--wf-sub)!important;border-radius:0!important;cursor:pointer}
+ #wireframeMakerScreen.wf-refined .wf-mobile-proxy:hover {color:var(--wf-accent)!important;background:transparent!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-proxy:disabled {opacity:.32!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-proxy .wf-svg {width:21px;height:21px;pointer-events:none}
+ #wireframeMakerScreen.wf-refined .wf-mobile-proxy span {font-size:10px;line-height:1.1;font-weight:600;pointer-events:none}
+ #wireframeMakerScreen.wf-refined .wireframe-pagebar {height:42px!important;min-height:42px!important;padding:4px 9px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-pagebar-actions {display:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-maker-workspace,
+ #wireframeMakerScreen.wf-refined.is-preview .wireframe-maker-workspace,
+ #wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-maker-workspace {grid-template-columns:minmax(0,1fr)!important;min-height:0!important;margin-right:0!important}
+ #wireframeMakerScreen.wf-refined .wf-tool-rail {display:none!important}
+ #wireframeMakerScreen.wf-refined .wireframe-stage-section,
+ #wireframeMakerScreen.wf-refined.is-preview .wireframe-stage-section,
+ #wireframeMakerScreen.wf-refined.is-focus-mode .wireframe-stage-section {grid-column:1!important;grid-row:1!important;min-width:0!important}
+ #wireframeMakerScreen.wf-refined .wireframe-stage-toolbar {min-height:39px!important;padding:4px 11px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-stage-actions {display:none!important}
+ #wireframeMakerScreen.wf-refined #wireframeDeviceLabel {font-size:11px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-viewport {padding:12px!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-dock {display:flex!important;justify-content:space-around;align-items:center;gap:1px;min-height:62px;
+ flex:0 0 auto;background:var(--wf-surface);border-top:1px solid var(--wf-line);padding:4px 5px calc(4px + env(safe-area-inset-bottom,0px));z-index:14}
+ #wireframeMakerScreen.wf-refined .wf-mobile-dock .wf-mobile-proxy {flex:1 1 0;min-width:0;min-height:50px}
+ #wireframeMakerScreen.wf-refined .wireframe-palette,
+ #wireframeMakerScreen.wf-refined .wireframe-properties {position:absolute!important;grid-column:auto!important;grid-row:auto!important;
+ top:auto!important;bottom:0!important;left:0!important;right:0!important;width:100%!important;max-width:none!important;
+ height:min(68dvh,570px)!important;overflow-y:auto!important;border-radius:18px 18px 0 0!important;
+ padding:14px 16px calc(22px + env(safe-area-inset-bottom,0px))!important;z-index:12!important;
+ border:0!important;box-shadow:0 -12px 35px #0003!important;background:var(--wf-surface)!important}
+ #wireframeMakerScreen.wf-refined .wireframe-component-grid {grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-panel-backdrop {position:absolute;inset:0;z-index:10;width:100%;height:100%;border:0;background:#09101d80;cursor:pointer}
+ #wireframeMakerScreen.wf-refined:not(.palette-collapsed) .wf-mobile-panel-backdrop,
+ #wireframeMakerScreen.wf-refined:not(.properties-collapsed) .wf-mobile-panel-backdrop {display:block!important}
+ #wireframeMakerScreen.wf-refined.wf-chat-open .wireframe-maker-workspace {margin-right:0!important}
+ #wireframeMakerScreen.wf-refined .wf-chat-panel {top:64px;bottom:calc(70px + env(safe-area-inset-bottom,0px));right:10px;max-height:none;width:min(360px,calc(100vw - 20px))}
+}
+@media(max-width:700px){
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left {gap:4px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left h1 {max-width:clamp(80px,28vw,170px)!important;font-size:12px!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-header-actions {gap:0!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-header-actions .wf-mobile-proxy {min-width:37px;min-height:44px;padding:4px}
+ #wireframeMakerScreen.wf-refined .wireframe-viewport {padding:8px!important}
+ #wireframeMakerScreen.wf-refined .wireframe-component-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #wireframeMakerScreen.wf-refined .wf-chat-panel {top:auto!important;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:0;right:0;width:100%;
+ height:min(64dvh,570px);max-height:calc(100dvh - 128px);border-radius:18px 18px 0 0;box-shadow:0 -12px 50px #0004}
+ #wireframeMakerScreen.wf-refined .wf-chat-heading {padding:9px 13px}
+ #wireframeMakerScreen.wf-refined .wf-chat-form {padding:9px}
+ #wfCollab {width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:15px!important;border-radius:15px}
+}
+@media(max-width:355px){
+ #wireframeMakerScreen.wf-refined .wireframe-maker-topbar {padding:4px 6px!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-header-actions .wf-mobile-proxy {min-width:34px;padding:2px}
+ #wireframeMakerScreen.wf-refined .wireframe-topbar-left h1 {max-width:77px!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-dock .wf-mobile-proxy span {font-size:9px}
+}
+
+/* V6 — Chat never reflows any editor surface. Float above canvas and panels. */
+#wireframeMakerScreen.wf-refined.wf-chat-open .wireframe-maker-workspace {margin-right:0!important}
+#wireframeMakerScreen.wf-refined .wf-chat-panel {
+ position:fixed!important;z-index:950!important;
+ top:90px;right:16px;left:auto;bottom:auto;
+ width:344px;height:430px;min-width:290px;min-height:230px;
+ max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);
+ display:flex!important;flex-direction:column;border-radius:15px!important;
+ box-shadow:0 22px 60px #0005!important;overflow:hidden!important;
+ contain:layout style;
+}
+#wireframeMakerScreen.wf-refined .wf-chat-panel[hidden] {display:none!important}
+#wireframeMakerScreen.wf-refined .wf-chat-heading {cursor:grab;touch-action:none;user-select:none;flex:none;padding:11px 12px!important;gap:5px}
+#wireframeMakerScreen.wf-refined .wf-chat-heading:active {cursor:grabbing}
+#wireframeMakerScreen.wf-refined .wf-chat-heading > div:first-child {flex:1;min-width:0}
+#wireframeMakerScreen.wf-refined .wf-chat-heading button {width:35px!important;height:35px!important;min-width:35px!important;border:0!important;background:transparent!important;border-radius:0!important;padding:7px!important}
+#wireframeMakerScreen.wf-refined .wf-chat-heading button:hover {color:var(--wf-accent)!important;background:transparent!important}
+#wireframeMakerScreen.wf-refined .wf-chat-resize-grip {
+ position:absolute;right:0;bottom:0;width:22px;height:22px;z-index:3;cursor:nwse-resize;
+ touch-action:none;background:linear-gradient(135deg,transparent 60%,var(--wf-sub) 61%,var(--wf-sub) 68%,transparent 69%);opacity:.7;
+}
+#wireframeMakerScreen.wf-refined .wf-chat-resize-grip:hover {opacity:1}
+#wireframeMakerScreen.wf-refined .wf-chat-minimized {min-height:48px!important;height:54px!important;width:220px!important;max-width:calc(100vw - 16px)!important}
+#wireframeMakerScreen.wf-refined .wf-chat-minimized .wf-chat-heading {height:54px;padding-block:5px!important;border-bottom:0}
+#wireframeMakerScreen.wf-refined .wf-chat-minimized :is(.wf-chat-notice,.wf-chat-messages,.wf-chat-form,.wf-chat-resize-grip) {display:none!important}
+/* V7: no reserved upper lane. Tooltips float beside icons when at the top. */
+@media (hover:hover) and (min-width:981px) {
+ #wireframeMakerScreen.wf-refined .wireframe-maker-topbar {
+  height:56px!important;min-height:56px!important;padding:6px 12px!important;
+ }
+}
+@media (min-width:701px) and (max-width:980px) and (hover:hover) {
+ #wireframeMakerScreen.wf-refined .wireframe-maker-topbar {
+  height:56px!important;min-height:56px!important;padding:6px 10px!important;
+ }
+}
+@media(max-width:700px){
+ #wireframeMakerScreen.wf-refined .wf-chat-panel,
+ #wireframeMakerScreen.wf-refined .wf-chat-panel[style] {
+  inset:auto 8px calc(70px + env(safe-area-inset-bottom,0px)) 8px!important;
+  top:auto!important;left:8px!important;right:8px!important;bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
+  width:auto!important;height:min(57dvh,470px)!important;
+  min-width:0!important;min-height:180px!important;
+  max-width:none!important;max-height:calc(100dvh - 160px)!important;
+  border-radius:15px!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-chat-heading{cursor:default;touch-action:auto}
+ #wireframeMakerScreen.wf-refined .wf-chat-resize-grip {display:none!important}
+ #wireframeMakerScreen.wf-refined .wf-chat-minimized,
+ #wireframeMakerScreen.wf-refined .wf-chat-minimized[style] {
+  height:54px!important;min-height:54px!important;
+  width:min(240px,calc(100vw - 16px))!important;
+  left:auto!important;right:8px!important;bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
+ }
+}
+
+/* V6 WebRTC remote collaborators: drawn above the canvas, never clickable. */
+#wireframeMakerScreen.wf-refined .wf-remote-presence {position:absolute;inset:0;pointer-events:none!important;z-index:1002}
+#wireframeMakerScreen.wf-refined .wf-remote-cursor {position:absolute;pointer-events:none;display:flex;align-items:flex-start;gap:2px;color:var(--wf-peer);font-size:22px;filter:drop-shadow(0 1px #fff)}
+#wireframeMakerScreen.wf-refined .wf-remote-cursor > span:first-child {display:block;transform:rotate(-25deg);line-height:1}
+#wireframeMakerScreen.wf-refined .wf-remote-name {display:block;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.3;filter:none;background:var(--wf-peer);color:white;padding:4px 7px;border-radius:4px;transform:translateY(16px);font-weight:700}
+#wireframeMakerScreen.wf-refined .wf-remote-selected {position:absolute;border:2px solid var(--wf-peer);box-sizing:border-box;border-radius:2px;pointer-events:none;min-width:1px;min-height:1px}
+#wireframeMakerScreen.wf-refined .wf-remote-selected > span {position:absolute;top:-20px;left:0;background:var(--wf-peer);color:#fff;font-size:11px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 5px;border-radius:3px;line-height:1.2}
+#wireframeMakerScreen.wf-refined .wf-live-member {display:flex;align-items:center;gap:9px;padding:7px 0;color:var(--wf-ink);font-size:13px}
+#wireframeMakerScreen.wf-refined .wf-live-avatar {width:27px;height:27px;display:grid;place-items:center;flex:0 0 27px;border-radius:50%;color:#fff;font-size:12px;font-weight:700}
+#wireframeMakerScreen.wf-refined .wf-chat-panel .wf-chat-message:not(.wf-chat-mine){margin-right:24px;margin-left:0;border-radius:13px 13px 13px 3px}
+#wireframeMakerScreen.wf-refined .wf-chat-panel .wf-chat-mine{margin-left:24px;margin-right:0;background:var(--wf-active)}
+#wireframeMakerScreen.wf-refined #wfChatToggle.wf-has-unread::before {content:attr(data-unread);position:absolute;top:-2px;right:-2px;display:grid;place-items:center;width:17px;height:17px;background:#c83f5d;color:white;border-radius:50%;font-size:10px;line-height:1;font-weight:700;pointer-events:none}
+#wireframeMakerScreen.wf-refined.wf-live-viewonly .wireframe-palette,
+#wireframeMakerScreen.wf-refined.wf-live-viewonly .wireframe-properties {opacity:.85}
+
+/* V9 — collaboration dialog is a top-layer dialog OUTSIDE the editor screen.
+   All participant, button, and state rules must therefore be scoped to
+   #wfCollab, not descendants of #wireframeMakerScreen. */
+#wfCollab {
+ width:min(480px,calc(100vw - 28px));max-height:min(92dvh,690px);
+ padding:24px;border:1px solid var(--wf-line);border-radius:20px;
+ background:var(--wf-surface);color:var(--wf-ink);
+ box-shadow:0 30px 90px #080f273b;overflow-y:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;
+}
+#wfCollab::backdrop {background:#141b30a1;backdrop-filter:blur(4px)}
+#wfCollab .wf-collab-header {display:flex;align-items:flex-start;gap:18px;justify-content:space-between;margin-bottom:17px}
+#wfCollab .wf-collab-header h2 {font-size:23px;line-height:1.25;letter-spacing:-.035em;font-weight:800;margin:0 0 4px}
+#wfCollab .wf-collab-header p {font-size:13px;line-height:1.45;margin:0;color:var(--wf-sub)}
+#wfCollab #wfCollabClose {display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;padding:0;border-radius:9px!important;background:var(--wf-shell);border:1px solid var(--wf-line);font-size:25px;line-height:1;color:var(--wf-sub)}
+#wfCollab #wfCollabClose:hover {color:var(--wf-ink);background:var(--wf-hover)}
+#wfCollab .wf-tabs {display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 21px;padding:4px;background:var(--wf-shell);border:1px solid var(--wf-line);border-radius:12px}
+#wfCollab .wf-tabs button {font-size:13px;font-weight:650;border-radius:9px;padding:11px 8px;min-height:42px;color:var(--wf-sub)}
+#wfCollab .wf-tabs button[aria-pressed="true"] {background:var(--wf-active);color:var(--wf-accent);box-shadow:0 1px 3px #0001}
+#wfCollab .wf-collab-section {min-width:0}
+#wfCollab .wf-collab-intro {display:flex;align-items:center;gap:12px;padding:12px;margin:0 0 17px;border-radius:12px;background:var(--wf-shell);border:1px solid var(--wf-line)}
+#wfCollab .wf-collab-intro-icon {flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;background:var(--wf-active);color:var(--wf-accent);font-size:20px;border-radius:11px}
+#wfCollab .wf-collab-intro strong {display:block;font-size:14px;line-height:1.4;color:var(--wf-ink)}
+#wfCollab .wf-collab-intro p {margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--wf-sub)}
+#wfCollab .wf-collab-section > label {margin:0 0 6px;font-size:12px;font-weight:700;color:var(--wf-ink)}
+#wfCollab :is(#wfAccess,#wfJoinCode) {width:100%;height:46px;padding:10px 13px;border:1px solid var(--wf-line);border-radius:10px;background:var(--wf-surface);color:var(--wf-ink);margin:0 0 16px;font-size:14px}
+#wfCollab #wfJoinCode {font-size:21px;letter-spacing:.22em;font-weight:800;text-align:center;text-transform:uppercase;font-variant-numeric:tabular-nums}
+#wfCollab #wfJoinCode::placeholder {font-size:18px;letter-spacing:.16em;color:var(--wf-sub);opacity:.6}
+#wfCollab .wf-primary,
+#wfCollab .wf-copy-btn,
+#wfCollab .wf-secondary,
+#wfCollab .wf-danger {display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:45px;padding:11px 14px;border:1px solid transparent;border-radius:10px;font-size:13px;line-height:1.3;font-weight:750;text-align:center;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+#wfCollab .wf-primary {background:var(--wf-accent);color:var(--wf-surface);border-color:var(--wf-accent)}
+#wfCollab .wf-primary:hover {filter:brightness(.94);background:var(--wf-accent);color:var(--wf-surface)}
+#wfCollab .wf-copy-btn {background:var(--wf-active);color:var(--wf-accent);border-color:var(--wf-active);margin:0 0 18px}
+#wfCollab .wf-copy-btn:hover {background:var(--wf-hover);color:var(--wf-accent);border-color:var(--wf-line)}
+#wfCollab .wf-danger {background:#fff0f1;color:#ac243a;border-color:#f4ced4}
+#wfCollab .wf-danger:hover {background:#fee1e4;color:#912038}
+#wfCollab .wf-secondary {background:var(--wf-shell);color:var(--wf-ink);border-color:var(--wf-line)}
+#wfCollab .wf-secondary:hover {background:var(--wf-hover)}
+#wfCollab .wf-collab-actions {display:grid;gap:9px;margin-top:12px}
+#wfCollab .wf-session-status {display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin:0 0 15px;padding:11px 12px;background:#e8f7ef;border:1px solid #bbebd1;color:#136645;border-radius:11px;font-size:12px;line-height:1.35}
+#wfCollab .wf-session-status strong {font-weight:800}
+#wfCollab .wf-session-status > span:last-child {color:#397c60}
+#wfCollab .wf-status-dot {width:8px;height:8px;flex:0 0 8px;background:#1a9b6d;border-radius:50%;box-shadow:0 0 0 3px #1a9b6d23}
+#wfCollab .wf-session-status.wf-connecting {background:var(--wf-shell);border-color:var(--wf-line);color:var(--wf-sub)}
+#wfCollab .wf-session-status.wf-connecting .wf-status-dot {background:#d79a32;box-shadow:0 0 0 3px #d79a3224}
+#wfCollab .wf-session-status.wf-connecting > span:last-child {color:var(--wf-sub)}
+#wfCollab .wf-room-label {font-size:12px;color:var(--wf-sub);margin:0 0 5px}
+#wfCollab .wf-room-code-box {padding:11px 8px;margin:0 0 10px;border:1px dashed var(--wf-line);border-radius:12px;background:var(--wf-shell)}
+#wfCollab #wfCode {display:block;text-align:center;font-size:35px;line-height:1.35;font-weight:850;letter-spacing:.17em;padding:8px 0;color:var(--wf-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#wfCollab .wf-participants-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 0 8px}
+#wfCollab .wf-participants-heading h3 {margin:0;font-size:14px;font-weight:800;color:var(--wf-ink)}
+#wfCollab .wf-participants-heading > span {font-size:11px;font-weight:700;color:var(--wf-sub);padding:4px 9px;background:var(--wf-shell);border-radius:999px;white-space:nowrap}
+#wfCollab :is(#wfParticipantsList,#wfJoinedParticipants) {display:flex;flex-direction:column;gap:3px;max-height:155px;overflow-y:auto;margin-bottom:12px}
+#wfCollab .wf-live-member {display:flex;align-items:center;gap:10px;padding:8px 9px;min-height:46px;border-radius:9px;background:var(--wf-shell);color:var(--wf-ink)}
+#wfCollab .wf-live-avatar {width:33px;height:33px;min-width:33px;display:grid;place-items:center;flex:none;border-radius:50%;font-size:14px;line-height:1;font-weight:750;color:white;box-shadow:inset 0 0 0 1px #ffffff55}
+#wfCollab .wf-live-member-details {min-width:0;display:flex;flex-direction:column;gap:1px;flex:1}
+#wfCollab .wf-live-member-details strong {font-size:12px;font-weight:750;overflow-wrap:anywhere}
+#wfCollab .wf-live-member-details small {font-size:11px;color:var(--wf-sub)}
+#wfCollab .wf-members-empty {font-size:12px;color:var(--wf-sub);margin:8px 2px}
+#wfCollab #wfStaticParticipants:not([hidden]) {font-size:12px;color:var(--wf-sub);padding:9px 11px;background:var(--wf-shell);border-radius:9px;margin:0 0 10px}
+#wfCollab #wfStaticParticipants p {margin:0}
+#wfCollab #wfJoinedPanel > h3 {font-size:13px;margin:8px 0 5px}
+#wfCollab #wfJoinPreviewCode {font-size:15px;font-weight:800;letter-spacing:.08em;color:var(--wf-ink);margin:0 0 5px}
+#wfCollab #wfJoinedNote {font-size:12px;color:var(--wf-sub);margin:0 0 13px}
+#wfCollab #wfCollabStatus {margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--wf-accent);overflow-wrap:anywhere}
+#wfCollab #wfCollabStatus:empty {display:none}
+#wfCollab #wfCollabStatus:not(:empty) {padding:10px 12px;border-radius:9px;background:var(--wf-active)}
+#wfCollab button:disabled {opacity:.45;cursor:not-allowed;filter:none}
+body[data-student-app-appearance="dark"] #wfCollab .wf-session-status:not(.wf-connecting),
+html[data-theme="dark"] #wfCollab .wf-session-status:not(.wf-connecting) {background:#173b32;border-color:#28634e;color:#c5f7df}
+body[data-student-app-appearance="dark"] #wfCollab .wf-session-status:not(.wf-connecting) > span:last-child,
+html[data-theme="dark"] #wfCollab .wf-session-status:not(.wf-connecting) > span:last-child {color:#a5ddc1}
+body[data-student-app-appearance="dark"] #wfCollab .wf-danger,
+html[data-theme="dark"] #wfCollab .wf-danger {background:#46252f;border-color:#663542;color:#ffc1cb}
+/* Chat must never affect grid dimensions. Hidden state must beat flex display. */
+#wireframeMakerScreen.wf-refined.wf-chat-open .wireframe-maker-workspace {margin-right:0!important;transform:none!important}
+#wireframeMakerScreen.wf-refined .wf-chat-panel[hidden] {display:none!important}
+#wireframeMakerScreen.wf-refined .wf-chat-panel {resize:none;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
+#wireframeMakerScreen.wf-refined .wf-chat-drag-handle {cursor:grab;touch-action:none;user-select:none}
+#wireframeMakerScreen.wf-refined .wf-chat-drag-handle:active {cursor:grabbing}
+#wireframeMakerScreen.wf-refined .wf-chat-heading > div:first-child {flex:1;min-width:0}
+#wireframeMakerScreen.wf-refined .wf-chat-heading :is(#wfChatMin,#wfChatClose) {width:32px;height:32px;flex:0 0 32px;cursor:pointer}
+#wireframeMakerScreen.wf-refined .wf-chat-heading :is(#wfChatMin,#wfChatClose):hover {background:var(--wf-hover);border-radius:7px}
+#wireframeMakerScreen.wf-refined .wf-chat-resize-grip {position:absolute;bottom:0;right:0;width:21px;height:21px;cursor:nwse-resize;touch-action:none;z-index:2}
+#wireframeMakerScreen.wf-refined .wf-chat-resize-grip::before {content:"";position:absolute;inset:6px 4px 4px 6px;border-right:2px solid var(--wf-sub);border-bottom:2px solid var(--wf-sub);opacity:.7}
+/* A single floating tooltip layer handles every toolbar icon; no pseudo overlays. */
+#wireframeMakerScreen.wf-refined :is(button.wf-icon-btn,button.wf-rail-add):hover::after,
+#wireframeMakerScreen.wf-refined :is(button.wf-icon-btn,button.wf-rail-add):focus-visible::after {content:none!important;display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-maker-topbar {margin-top:0!important}
+@media (max-width:700px) {
+ #wfCollab {width:calc(100vw - 16px);padding:18px;max-height:calc(100dvh - 16px);border-radius:16px}
+ #wfCollab #wfCode {font-size:29px;letter-spacing:.14em}
+ #wfCollab .wf-collab-header h2 {font-size:21px}
+ #wireframeMakerScreen.wf-refined .wf-chat-panel,
+ #wireframeMakerScreen.wf-refined .wf-chat-panel[style] {
+  bottom:calc(68px + var(--wf-chat-keyboard, 0px) + env(safe-area-inset-bottom,0px))!important;
+  max-height:max(180px,calc(100dvh - 160px - var(--wf-chat-keyboard,0px)))!important;
+  height:min(57dvh,calc(100dvh - 160px - var(--wf-chat-keyboard,0px)))!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-chat-minimized,
+ #wireframeMakerScreen.wf-refined .wf-chat-minimized[style] {height:54px!important}
+}
+/* Higher specificity than the original generic modal button rule. */
+#wfCollab button.wf-primary,
+#wfCollab button.wf-primary:hover {background:#405cc7;color:#fff;border-color:#405cc7;box-shadow:0 1px 3px #0d1a3819}
+body[data-student-app-appearance="dark"] #wfCollab button.wf-primary,
+html[data-theme="dark"] #wfCollab button.wf-primary {background:var(--wf-accent);border-color:var(--wf-accent);color:#111c36}
+
+/* V10: easy-to-understand Properties groups and member controls. */
+#wireframeMakerScreen.wf-refined .wireframe-element-content {padding:var(--wf-element-padding,10px 14px);box-sizing:border-box}
+#wireframeMakerScreen.wf-refined .wireframe-properties {scrollbar-gutter:stable}
+#wireframeMakerScreen.wf-refined .wf-property-section {padding:13px 13px 15px;border-bottom:1px solid var(--wf-line);display:grid;gap:9px}
+#wireframeMakerScreen.wf-refined .wf-property-section > h3 {font-size:12px;letter-spacing:.01em;font-weight:800;line-height:1.25;margin:0;color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined .wf-property-section > p {font-size:11px;margin:-4px 0 2px;line-height:1.35;color:var(--wf-sub)}
+#wireframeMakerScreen.wf-refined .wf-property-section label {display:grid;gap:5px;font-size:11px;font-weight:650;color:var(--wf-sub);margin:0;min-width:0}
+#wireframeMakerScreen.wf-refined .wf-property-section input:not([type=color]):not([type=range]),
+#wireframeMakerScreen.wf-refined .wf-property-section textarea,
+#wireframeMakerScreen.wf-refined .wf-property-section select {min-width:0;width:100%;min-height:34px;box-sizing:border-box;border-radius:7px;font-size:12px;padding:6px 8px;color:var(--wf-ink);background:var(--wf-shell);border:1px solid var(--wf-line)}
+#wireframeMakerScreen.wf-refined .wf-property-section textarea {min-height:61px;resize:vertical}
+#wireframeMakerScreen.wf-refined .wf-property-section :is(input,textarea,select):focus-visible {outline:2px solid var(--wf-accent);outline-offset:1px}
+#wireframeMakerScreen.wf-refined .wf-property-section input[type=color] {width:100%;height:32px;min-height:32px;padding:3px;border:1px solid var(--wf-line);border-radius:7px;background:var(--wf-shell);cursor:pointer}
+#wireframeMakerScreen.wf-refined .wf-properties-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 9px}
+#wireframeMakerScreen.wf-refined .wf-property-advanced {margin:0;padding:0 13px 8px;border-bottom:1px solid var(--wf-line);color:var(--wf-ink)}
+#wireframeMakerScreen.wf-refined .wf-property-advanced > summary {display:flex;align-items:center;gap:9px;justify-content:space-between;cursor:pointer;padding:12px 0;font-size:12px;font-weight:800;list-style:none}
+#wireframeMakerScreen.wf-refined .wf-property-advanced > summary::-webkit-details-marker {display:none}
+#wireframeMakerScreen.wf-refined .wf-property-advanced > summary::after {content:'⌄';font-size:18px;color:var(--wf-sub);line-height:1}
+#wireframeMakerScreen.wf-refined .wf-property-advanced[open] > summary::after {content:'⌃'}
+#wireframeMakerScreen.wf-refined .wf-property-advanced > summary span {font-size:10px;font-weight:500;margin-left:auto;color:var(--wf-sub)}
+#wireframeMakerScreen.wf-refined .wf-property-advanced .wireframe-property-group {padding:10px 0!important}
+#wireframeMakerScreen.wf-refined .wf-property-advanced .wireframe-property-actions {padding:10px 0}
+#wireframeMakerScreen.wf-refined .wf-property-section .wireframe-image-upload-actions {display:flex;flex-wrap:wrap;gap:5px}
+#wireframeMakerScreen.wf-refined .wf-property-section.wireframe-image-properties {display:grid}
+#wireframeMakerScreen.wf-refined .wf-property-section.wireframe-image-properties.hidden {display:none!important}
+#wireframeMakerScreen.wf-refined .wireframe-properties #wireframeElementProperties {padding:0!important}
+#wireframeMakerScreen.wf-refined .wireframe-properties .wireframe-selection-tools {margin:0}
+#wfCollab .wf-member-manage {flex:none!important;min-height:31px!important;padding:5px 9px!important;background:transparent!important;color:#c3384e!important;border:1px solid #c3384e66!important;border-radius:7px!important;font-size:11px!important;font-weight:700!important}
+#wfCollab .wf-member-manage:hover {background:#c3384e18!important}
+#wfCollab .wf-member-manage:focus-visible {outline:2px solid var(--wf-accent);outline-offset:2px}
+#wfCollab .wf-member-manage:disabled {opacity:.5!important}
+@media(max-width:390px){#wireframeMakerScreen.wf-refined .wf-properties-grid{gap:8px} #wireframeMakerScreen.wf-refined .wf-property-section{padding:12px 10px}}
+
+#wireframeMakerScreen.wf-refined .wf-el-image.has-real-image .wireframe-element-content {padding:0!important}

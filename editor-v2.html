@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="editor-v2.css?v=20261105-v245-brand-cycle">
   <link rel="stylesheet" href="g8code-theme-tokens.css?v=20261102-v241">
   <link rel="stylesheet" href="studio-v2-coding-tools.css?v=20261106-v28">
+  <link rel="stylesheet" href="g8code-v11-collab-roles.css?v=11">
   <script defer src="firebase-config.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -21,7 +22,7 @@
   <script defer src="studio-v2-diagnostics.js?v=20261106-v28"></script>
   <script defer src="studio-v2-find-learn.js?v=20261103-v243"></script>
   <script defer src="studio-v2-auto-css.js?v=20261106-v246"></script>
-  <script defer src="editor-v2.js?v=20261219-smooth-nav-v1"></script>
+  <script defer src="editor-v2.js?v=11-role-save-ownership"></script>
 </head>
 <body data-appearance="light" data-theme="classic">
   <div class="studio-shell" id="studioShell">
@@ -37,7 +38,7 @@
           </span>
         </span>
       </div>
-      <div class="topbar-center"><label class="sr-only" for="projectTitle">Project name</label><input id="projectTitle" maxlength="80" value="My First Webpage" aria-label="Project name"><span class="save-state" id="saveState" aria-live="polite">● Local draft</span></div>
+      <div class="topbar-center"><label class="sr-only" for="projectTitle">Project name</label><input id="projectTitle" maxlength="80" value="My First Webpage" aria-label="Project name"><span id="studioSessionRole" class="g8v11-role-badge hidden" aria-label="Your collaboration role"></span><span class="save-state" id="saveState" aria-live="polite">● Local draft</span></div>
       <div class="header-actions"><button type="button" class="auth-pill" id="authPill" title="Student account">Guest mode</button><button type="button" class="icon-button compact" id="toggleTheme" title="Switch light/dark appearance" aria-label="Toggle appearance">☾</button><button type="button" class="top-save" id="saveBtn" title="Save project">Save</button><button type="button" class="icon-button" id="menuBtn" aria-label="Open navigation menu" aria-expanded="false">☰</button></div>
     </header>
     <nav class="navigation hidden" id="navMenu" aria-label="G8Code navigation"><strong class="studio-signed-in-route">GO TO PAGE</strong><button type="button" id="guestLoginMenu" class="studio-guest-route">↪ Log in to Save</button>

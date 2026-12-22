@@ -9895,6 +9895,9 @@ async function g8mResumeStudentReturn(user, profile) {
 }
 
 async function handleStudentAuthObserver(user) {
+  // Dedicated local UI tester has no authenticated student and must never
+  // turn a local-only project into a Firebase session.
+  if (window.G8WireframeLocalTest) return;
   appSession.authReady = true;
   if (!user) {
     window.G8CodeInternalNav?.finish?.();
@@ -15189,8 +15192,10 @@ async function openStudentProject(projectId) {
     const cachedProject = (appSession.projects || []).find(item => String(item.id || '') === String(projectId));
     // Opening a cached coding project does not need a preliminary Firestore read.
     // Studio V2 revalidates its exact document after navigation.
-    const codeProjectInCache = cachedProject && String(cachedProject.projectType || 'code').toLowerCase() !== 'wireframe';
-    const project = codeProjectInCache ? cachedProject : await getStudentProject(projectId);
+    // Project cards already identify wireframes. Navigate immediately; the standalone
+    // route revalidates the exact cloud document after authentication.
+    const knownProjectInCache = cachedProject && ['code', 'wireframe'].includes(String(cachedProject.projectType || 'code').toLowerCase());
+    const project = knownProjectInCache ? cachedProject : await getStudentProject(projectId);
     if (!project) throw new Error('Project not found.');
     // The official Code Editor is Studio V2; Wireframe Maker remains a separate tool.
     if (String(project.projectType || 'code').toLowerCase() !== 'wireframe') {
@@ -15206,6 +15211,14 @@ async function openStudentProject(projectId) {
       } catch (cacheError) { console.info('Project handoff unavailable; Studio will load from cloud.', cacheError); }
       window.ICT8AppExitGuard?.allowNextUnload?.();
       window.location.assign('editor-v2.html?' + params.toString());
+      return;
+    }
+    if (String(project.projectType || '').toLowerCase() === 'wireframe' && !window.G8WireframeStandalone) {
+      // V7: never reveal the legacy embedded editor as a fallback. A navigation
+      // error must be reported, not silently render the old workspace first.
+      sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({uid: appSession.student.uid, projectId: String(projectId), from: 'index.html', at: Date.now()}));
+      window.ICT8AppExitGuard?.allowNextUnload?.();
+      window.location.assign('wireframe-v2.html?' + new URLSearchParams({project: String(projectId)}));
       return;
     }
     appSession.currentProjectId = projectId;
@@ -36393,7 +36406,7 @@ function persistWireframeWorkspacePrefs() {
 }
 
 function isCompactWireframeWorkspace() {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches;
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 980px)').matches;
 }
 
 function syncWireframeWorkspaceUi({ reflow = true } = {}) {
@@ -36619,6 +36632,7 @@ function normalizeWireframeElement(raw, index = 0) {
       borderWidth: clampWireframeNumber(style.borderWidth, 0, 8, defaults.borderWidth),
       radius: clampWireframeNumber(style.radius, 0, 80, defaults.radius),
       fontSize: clampWireframeNumber(style.fontSize, 10, 72, defaults.fontSize),
+      padding: style.padding == null ? null : clampWireframeNumber(style.padding, 0, 64, 12),
       textAlign: ['left', 'center', 'right'].includes(style.textAlign) ? style.textAlign : defaults.textAlign,
       fontWeight: clampWireframeNumber(style.fontWeight, 300, 900, defaults.fontWeight)
     },
@@ -37128,6 +37142,8 @@ function makeWireframeElementNode(element, { interactive = true, selected = fals
   node.style.borderWidth = `${element.style.borderWidth}px`;
   node.style.borderRadius = `${element.style.radius}px`;
   node.style.fontSize = `${element.style.fontSize}px`;
+  if (element.style.padding != null) node.style.setProperty('--wf-element-padding', `${element.style.padding}px`);
+  else node.style.removeProperty('--wf-element-padding');
   node.style.textAlign = element.style.textAlign;
   node.style.fontWeight = String(element.style.fontWeight || 400);
 
@@ -37184,6 +37200,8 @@ function updateWireframeElementNode(element) {
   node.style.borderWidth = `${element.style.borderWidth}px`;
   node.style.borderRadius = `${element.style.radius}px`;
   node.style.fontSize = `${element.style.fontSize}px`;
+  if (element.style.padding != null) node.style.setProperty('--wf-element-padding', `${element.style.padding}px`);
+  else node.style.removeProperty('--wf-element-padding');
   node.style.textAlign = element.style.textAlign;
   node.style.fontWeight = String(element.style.fontWeight || 400);
   node.classList.toggle('is-locked', Boolean(element.locked));
@@ -37311,18 +37329,22 @@ function syncWireframeProperties() {
         ? 'Use Quick Layout tools to align or distribute the selected elements.'
         : 'Choose an element to edit it.';
   }
+  const propertyHasFocus = input => input && document.activeElement === input;
+  // Do not reset a field the student is typing in. It causes caret jumps and
+  // lost intermediate values (particularly numeric and text properties).
+  const setPropertyValue = (input, value) => { if (input && !propertyHasFocus(input)) input.value = value; };
   syncWireframeLinkTargetOptions(element);
   if (!element) return;
   const layout = getWireframeLayout(element);
-  if (wireframeElementLayerName) wireframeElementLayerName.value = element.name || '';
-  if (wireframeElementText) wireframeElementText.value = element.text;
+  setPropertyValue(wireframeElementLayerName, element.name || '');
+  setPropertyValue(wireframeElementText, element.text);
   if (element.type === 'image') {
     const image = normalizeWireframeImage(element.image);
     element.image = image;
     const imageDisplay = image[wireframeMakerState.device === 'phone' ? 'phone' : 'desktop'];
-    if (wireframeImageFit) wireframeImageFit.value = imageDisplay.fit;
-    if (wireframeImagePositionX) wireframeImagePositionX.value = String(Math.round(imageDisplay.positionX));
-    if (wireframeImagePositionY) wireframeImagePositionY.value = String(Math.round(imageDisplay.positionY));
+    setPropertyValue(wireframeImageFit, imageDisplay.fit);
+    setPropertyValue(wireframeImagePositionX, String(Math.round(imageDisplay.positionX)));
+    setPropertyValue(wireframeImagePositionY, String(Math.round(imageDisplay.positionY)));
     if (wireframeImagePositionXValue) wireframeImagePositionXValue.textContent = `${Math.round(imageDisplay.positionX)}%`;
     if (wireframeImagePositionYValue) wireframeImagePositionYValue.textContent = `${Math.round(imageDisplay.positionY)}%`;
     if (wireframeImageRemoveBtn) wireframeImageRemoveBtn.disabled = !image.src;
@@ -37332,16 +37354,17 @@ function syncWireframeProperties() {
         : 'No image uploaded yet.';
     }
   }
-  if (wireframeElementBg) wireframeElementBg.value = element.style.background;
-  if (wireframeElementColor) wireframeElementColor.value = element.style.color;
-  if (wireframeElementBorder) wireframeElementBorder.value = element.style.borderColor;
-  if (wireframeElementFontSize) wireframeElementFontSize.value = String(element.style.fontSize);
-  if (wireframeElementRadius) wireframeElementRadius.value = String(element.style.radius);
-  if (wireframeElementBorderWidth) wireframeElementBorderWidth.value = String(element.style.borderWidth);
-  if (wireframeElementX) wireframeElementX.value = String(Math.round(layout.x));
-  if (wireframeElementY) wireframeElementY.value = String(Math.round(layout.y));
-  if (wireframeElementW) wireframeElementW.value = String(Math.round(layout.w));
-  if (wireframeElementH) wireframeElementH.value = String(Math.round(layout.h));
+  setPropertyValue(wireframeElementBg, element.style.background);
+  setPropertyValue(wireframeElementColor, element.style.color);
+  setPropertyValue(wireframeElementBorder, element.style.borderColor);
+  setPropertyValue(wireframeElementFontSize, String(element.style.fontSize));
+  setPropertyValue(wireframeElementRadius, String(element.style.radius));
+  setPropertyValue(wireframeElementBorderWidth, String(element.style.borderWidth));
+  setPropertyValue(wireframeElementX, String(Math.round(layout.x)));
+  setPropertyValue(wireframeElementY, String(Math.round(layout.y)));
+  setPropertyValue(wireframeElementW, String(Math.round(layout.w)));
+  setPropertyValue(wireframeElementH, String(Math.round(layout.h)));
+  setPropertyValue(document.getElementById('wireframeElementPadding'), String(element.style.padding ?? 12));
   document.querySelectorAll('[data-wireframe-align]').forEach(button => button.classList.toggle('active', button.dataset.wireframeAlign === element.style.textAlign));
 }
 
@@ -37943,6 +37966,21 @@ function scheduleWireframeCloudCheckpoint(reason = 'edit') {
 }
 
 function markWireframeDirty(reason = 'edit') {
+  if (window.G8WFJoinOnly && !window.G8WireframeLocalTest) return; // Temporary shared room, not a personal project.
+  if (window.G8WireframeLocalTest) {
+    wireframeMakerState.revision += 1;
+    wireframeMakerState.dirty = true;
+    try {
+      localStorage.setItem('g8code.wireframe.localTest.v1', JSON.stringify({
+        name: appSession.currentProject?.name || 'My Test Wireframe',
+        wireframeData: normalizeWireframeData(wireframeMakerState.data),
+        updatedAt: Date.now()
+      }));
+      wireframeMakerState.dirty = false;
+      setWireframeSaveState('Saved on this device', 'saved');
+    } catch (error) { setWireframeSaveState('Local storage unavailable', 'error'); }
+    return;
+  }
   const now = Date.now();
   wireframeMakerState.revision += 1;
   wireframeMakerState.dirty = true;
@@ -37969,6 +38007,22 @@ function markWireframeDirty(reason = 'edit') {
 }
 
 async function saveWireframeProject({ silent = false, immediate = false, reason = 'checkpoint' } = {}) {
+  if (window.G8WFJoinOnly && !window.G8WireframeLocalTest) return false; // Never create a project for a joiner.
+  if (window.G8WireframeLocalTest) {
+    try {
+      localStorage.setItem('g8code.wireframe.localTest.v1', JSON.stringify({
+        name: appSession.currentProject?.name || 'My Test Wireframe',
+        wireframeData: normalizeWireframeData(wireframeMakerState.data),
+        updatedAt: Date.now()
+      }));
+      wireframeMakerState.dirty = false;
+      setWireframeSaveState('Saved on this device', 'saved');
+      return true;
+    } catch (error) {
+      setWireframeSaveState('Local storage unavailable', 'error');
+      return false;
+    }
+  }
   if (!wireframeMakerState.projectId || !wireframeMakerState.data || !appSession.student?.uid) return false;
   // Normal autosave/checkpoint requests must never hit Firestore during drag/resize.
   // Explicit lifecycle/manual saves are allowed to bypass this guard.
@@ -38254,6 +38308,7 @@ function buildWireframeStarterCss(data) {
   border: ${Math.round(Number(style.borderWidth || 0))}px solid ${style.borderColor};
   border-radius: ${Math.round(Number(style.radius || 0))}px;
   font-size: ${Math.round(Number(style.fontSize || 16))}px;
+  padding: ${style.padding == null ? '12px' : Math.round(Number(style.padding)) + 'px'};
   font-weight: ${Math.round(Number(style.fontWeight || 400))};
   text-align: ${style.textAlign};
   justify-content: ${wireframeGeneratedJustify(style.textAlign)};
@@ -38522,8 +38577,8 @@ function drawWireframeExportText(ctx, element, layout) {
   const style = element.style || {};
   const fontSize = Math.max(10, Number(style.fontSize || 16));
   const fontWeight = Math.max(100, Math.min(900, Number(style.fontWeight || 400)));
-  const paddingX = 14;
-  const paddingY = 10;
+  const paddingX = style.padding == null ? 14 : Math.max(0, Number(style.padding));
+  const paddingY = style.padding == null ? 10 : Math.max(0, Number(style.padding));
   const maxWidth = Math.max(1, layout.w - paddingX * 2);
   const maxHeight = Math.max(1, layout.h - paddingY * 2);
   const lineHeight = fontSize * 1.3;
@@ -38853,6 +38908,10 @@ function getUniqueGeneratedCodeProjectName(baseName) {
 }
 
 async function convertCurrentWireframeToStarterCode() {
+  if (window.G8WireframeLocalTest) {
+    await appAlert('Starter Code needs a logged-in student project. This local tester never creates server projects.', { title:'Local test mode' });
+    return;
+  }
   if (!appSession.student?.uid || !wireframeMakerState.projectId || !wireframeMakerState.data) return;
   if (!isWireframeStarterCodeEnabled()) {
     syncWireframeStarterCodeUi();
@@ -38957,6 +39016,13 @@ async function convertCurrentWireframeToStarterCode() {
 
 async function openWireframeMaker(project) {
   if (!project) return;
+  if (!window.G8WireframeStandalone) {
+    if (!appSession.student?.uid || !project.id) throw new Error('Sign in to open a wireframe project.');
+    sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({uid: appSession.student.uid, projectId: String(project.id), from: 'index.html', at: Date.now()}));
+    window.ICT8AppExitGuard?.allowNextUnload?.();
+    window.location.assign('wireframe-v2.html?' + new URLSearchParams({project: String(project.id)}));
+    return;
+  }
   wireframeMakerState.projectId = project.id || appSession.currentProjectId;
   wireframeMakerState.device = 'desktop';
   clearWireframeSelection();
@@ -38980,7 +39046,7 @@ async function openWireframeMaker(project) {
   wireframeMakerState.clipboard = [];
   const workspacePrefs = readWireframeWorkspacePrefs();
   wireframeMakerState.paletteCollapsed = isCompactWireframeWorkspace() ? true : workspacePrefs.paletteCollapsed;
-  wireframeMakerState.propertiesCollapsed = isCompactWireframeWorkspace() ? true : workspacePrefs.propertiesCollapsed;
+  wireframeMakerState.propertiesCollapsed = isCompactWireframeWorkspace() ? true : false; // V7: default pinned on desktop each open
   wireframeMakerState.focusMode = false;
   wireframeMakerState.data = normalizeWireframeData(project.wireframeData);
   wireframeMakerState.lastSavedSignature = lightweightValueSignature(wireframeCloudPayload(wireframeMakerState.data));
@@ -39020,9 +39086,20 @@ async function openWireframeMaker(project) {
   renderWireframeCanvas();
   window.setTimeout(syncWireframeCanvasScale, 40);
   if (wireframeMakerState.dirty) markWireframeDirty();
+  // Both the shared engine and the V7 chrome must be ready before the standalone
+  // launch cover disappears. Prevents the legacy layout flashing for one frame.
+  if (window.G8WireframeStandalone) {
+    window.G8WFEditorStateReady = true;
+    window.G8WFRevealIfReady?.();
+  }
 }
 
 async function closeWireframeMakerToDashboard() {
+  if (window.G8WireframeLocalTest) {
+    await saveWireframeProject({ immediate: true, reason: 'manual' });
+    location.assign('wireframe-tester.html');
+    return;
+  }
   closeWireframePageDialog();
   if (wireframeMakerState.dirty) {
     if (isWireframeAutosaveEnabled()) {
@@ -39053,6 +39130,38 @@ async function closeWireframeMakerToDashboard() {
   wireframeMakerState.preview = false;
   wireframeMakerState.focusMode = false;
   resetWireframeHistory();
+  if (window.G8WireframeStandalone) {
+    // Standalone and My Projects are separate documents. History offsets are
+    // not stable: the unload guard can insert same-document history entries and
+    // BFCache may or may not restore the former document. Use one verified,
+    // one-time route ticket and a deterministic replace instead.
+    if (wireframeBackBtn?.dataset.returning === '1') return;
+    const uid = String(appSession.student?.uid || '');
+    const activeUid = String(getFirebaseActiveUser?.()?.uid || '');
+    if (!uid || uid !== activeUid) {
+      window.G8WFShowLaunchError?.('Your student session changed. Sign in to G8Code again before opening your projects.');
+      return;
+    }
+    if (wireframeBackBtn) {
+      wireframeBackBtn.dataset.returning = '1';
+      wireframeBackBtn.disabled = true;
+    }
+    try {
+      sessionStorage.setItem('g8code.officialStudio.return.v1', JSON.stringify({
+        route: 'projects', uid, at: Date.now()
+      }));
+      sessionStorage.removeItem('g8code.wireframe.route.v1');
+      window.ICT8AppExitGuard?.allowNextUnload?.();
+      window.location.replace('index.html');
+    } catch (error) {
+      if (wireframeBackBtn) {
+        wireframeBackBtn.disabled = false;
+        delete wireframeBackBtn.dataset.returning;
+      }
+      window.G8WFShowLaunchError?.('Unable to return to My Projects: ' + (error?.message || error));
+    }
+    return;
+  }
   await showStudentDashboard();
 }
 
@@ -39360,6 +39469,7 @@ function updateSelectedWireframeFromProperties(source) {
   else if (source === wireframeElementFontSize) element.style.fontSize = clampWireframeNumber(source.value, 10, 72, element.style.fontSize);
   else if (source === wireframeElementRadius) element.style.radius = clampWireframeNumber(source.value, 0, 80, element.style.radius);
   else if (source === wireframeElementBorderWidth) element.style.borderWidth = clampWireframeNumber(source.value, 0, 8, element.style.borderWidth);
+  else if (source?.id === 'wireframeElementPadding') element.style.padding = clampWireframeNumber(source.value, 0, 64, element.style.padding ?? 12);
   else if (source === wireframeElementLinkTarget) element.linkPageId = wireframeMakerState.data?.pages?.some(page => page.id === source.value) ? source.value : '';
   else if (source === wireframeImageFit && element.type === 'image') {
     element.image = normalizeWireframeImage(element.image);
@@ -39622,6 +39732,11 @@ function installWireframeMakerEvents() {
   wireframeBringFrontBtn?.addEventListener('click', () => changeSelectedWireframeZ('front'));
   wireframeSendBackBtn?.addEventListener('click', () => changeSelectedWireframeZ('back'));
   wireframeCanvas?.addEventListener('pointerdown', beginWireframePointerInteraction);
+  // A canvas element is replaced during selection redraw. Retarget the pointer
+  // to its stable canvas parent so move/up cannot accidentally deselect it.
+  wireframeCanvas?.addEventListener('pointerdown', event => {
+    if (wireframeMakerState.drag) try { wireframeCanvas.setPointerCapture(event.pointerId); } catch (_) {}
+  });
   wireframeCanvas?.addEventListener('click', handleWireframePreviewNavigation);
   wireframeCanvas?.addEventListener('keydown', event => {
     if (!wireframeMakerState.preview || !['Enter', ' '].includes(event.key)) return;
@@ -39643,6 +39758,13 @@ function installWireframeMakerEvents() {
   wireframeImageUploadBtn?.addEventListener('click', () => wireframeImageFileInput?.click());
   wireframeImageFileInput?.addEventListener('change', event => uploadSelectedWireframeImage(event.target.files?.[0] || null));
   wireframeImageRemoveBtn?.addEventListener('click', removeSelectedWireframeImage);
+  document.getElementById('wireframeElementPadding')?.addEventListener('input', event => updateSelectedWireframeFromProperties(event.currentTarget));
+  // Normalize values only when editing finishes, not on every keystroke.
+  wireframeElementProperties?.addEventListener('focusout', event => {
+    if (event.target.matches('input,textarea,select')) queueMicrotask(() => {
+      if (!wireframeMakerState.drag) syncWireframeProperties();
+    });
+  });
   wireframeImageFit?.addEventListener('change', () => updateSelectedWireframeFromProperties(wireframeImageFit));
   wireframeImagePositionX?.addEventListener('input', () => updateSelectedWireframeFromProperties(wireframeImagePositionX));
   wireframeImagePositionY?.addEventListener('input', () => updateSelectedWireframeFromProperties(wireframeImagePositionY));
@@ -43682,7 +43804,11 @@ document.addEventListener('webkitfullscreenchange', () => scheduleDesktopMonitor
     const closeBtnEl = overlay.querySelector('#collabCloseBtn');
 
     if (titleEl) titleEl.textContent = dashboardJoinMode ? 'Join a Project' : 'Share or Join';
-    if (subtitleEl) subtitleEl.textContent = 'Use a short code so students can view or edit one project together.';
+    if (subtitleEl) subtitleEl.textContent = dashboardJoinMode ? 'Enter your classmate’s 6-character room code.' : 'Use a short code to work together on one project.';
+    const roomInput = overlay.querySelector('#collabJoinCodeInput');
+    if(roomInput) roomInput.placeholder = 'e.g. ABC234';
+    const roomLabel = roomInput?.closest('label');
+    if(roomLabel?.firstChild?.nodeType===Node.TEXT_NODE && dashboardJoinMode)roomLabel.firstChild.textContent='Room code';
     if (closeBtnEl) closeBtnEl.setAttribute('aria-label', dashboardJoinMode ? 'Close Join a Project' : 'Close Share Project');
 
     if (tabsEl) {
@@ -43723,7 +43849,7 @@ document.addEventListener('webkitfullscreenchange', () => scheduleDesktopMonitor
       document.getElementById('collabCopyBtn')?.classList.add('hidden');
       setCollabTab(options.tab === 'join' || dashboardJoinMode ? 'join' : 'share');
       setCollabStatus(dashboardJoinMode
-        ? 'Enter a live project code to join. To host/share, open one of your projects first.'
+        ? 'Works with Code Editor and Wireframe Studio.'
         : 'Ready to share or join.', dashboardJoinMode ? 'warning' : '');
       const input = document.getElementById('collabJoinCodeInput');
       if (dashboardJoinMode && input) window.setTimeout(() => input.focus({ preventScroll: true }), 80);
@@ -43943,11 +44069,52 @@ document.addEventListener('webkitfullscreenchange', () => scheduleDesktopMonitor
       setCollabStatus('Log in as a student before joining.', 'error');
       return;
     }
-    const target = new URL('editor-v2.html', window.location.href);
-    target.searchParams.set('join', code);
-    closeCollabOverlay();
-    window.ICT8AppExitGuard?.allowNextUnload?.();
-    window.location.assign(target.href);
+    const button = document.getElementById('collabJoinBtn');
+    if (button?.dataset.joinPending === '1') return;
+    if (button) { button.dataset.joinPending = '1'; button.disabled = true; }
+    try {
+      const ready = await initFirebaseSync();
+      if (!ready || getFirebaseActiveUser()?.uid !== appSession.student?.uid) {
+        throw new Error('Your student session is unavailable. Sign in again and retry.');
+      }
+      // Both existing Code Editors use codeByActivity and/or transport, but
+      // neither sets type:"wireframe". Wireframe V6+ explicitly sets that type.
+      // An unknown schema is an error, never a silent redirect to Code Editor.
+      const { getDoc } = firebaseSync.modules;
+      const snap = await getDoc(getSharedSessionDocRef(code));
+      if (!snapshotExists(snap)) throw new Error('Room code not found. Check the six characters.');
+      const room = snapshotData(snap) || {};
+      if (room.active !== true || room.status === 'closed' ||
+          (Number(room.expiresAtMs) > 0 && Number(room.expiresAtMs) < Date.now())) {
+        throw new Error('This session has ended or expired. Ask the host for a new code.');
+      }
+      if (room.blockedUids?.[appSession.student.uid]) {
+        throw new Error('You cannot join this session. Please ask the host.');
+      }
+      const isWireframe = room.type === 'wireframe';
+      const isCode = !isWireframe && !room.type &&
+        (room.codeByActivity && typeof room.codeByActivity === 'object' ||
+         room.transport === 'webrtc-p2p');
+      if (!isWireframe && !isCode) throw new Error('This room uses an unsupported project type.');
+      if (isWireframe && (!isStudentAssistanceFeatureEnabled('collaboration') ||
+          typeof room.hostUid !== 'string' || !room.hostUid)) {
+        throw new Error('This Wireframe session is unavailable.');
+      }
+      const target = new URL(isWireframe ? 'wireframe-v2.html' : 'editor-v2.html', window.location.href);
+      target.searchParams.set('join', code);
+      if (isWireframe) {
+        sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({
+          uid: appSession.student.uid, joinCode: code, from: 'index.html', at: Date.now()
+        }));
+      }
+      closeCollabOverlay();
+      window.ICT8AppExitGuard?.allowNextUnload?.();
+      window.location.assign(target.href);
+    } catch (error) {
+      setCollabStatus(error?.message || 'Could not open this live session.', 'error');
+    } finally {
+      if (button) { button.disabled = false; delete button.dataset.joinPending; }
+    }
   }
 
   async function joinCollaborationSession(code, options = {}) {

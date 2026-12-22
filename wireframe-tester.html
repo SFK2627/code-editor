@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wireframe Studio • Local Tester</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141821;color:#f5f7fb;font:15px/1.6 system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:24px}.box{max-width:520px;width:100%;text-align:center}.mark{width:60px;height:60px;display:grid;place-items:center;background:#5269cc;border-radius:18px;font-size:30px;margin:0 auto 20px}h1{font-size:30px;margin:0 0 8px;letter-spacing:-.04em}p{color:#b8c2d5;margin:0 0 23px}a{display:inline-block;background:#9fb1ff;color:#171c2b;padding:12px 22px;border-radius:11px;font-weight:750;text-decoration:none}.note{font-size:12px;margin-top:22px}strong{color:#fff}
+</style>
+<script>
+(function(){
+ const local=location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+ const destination='wireframe-v2.html?localTest=1';
+ if(local)location.replace(destination);
+ else document.addEventListener('DOMContentLoaded',()=>{
+   document.getElementById('launch').hidden=true;
+   document.getElementById('note').textContent='Local test mode is restricted to file:// and localhost. Use the regular G8Code sign-in for the published website.';
+ });
+})();
+</script>
+</head>
+<body><main class="box"><div class="mark">▦</div><h1>Wireframe Studio</h1><p>Direct local preview — no login needed. Your test project stays in this browser, not in Firebase.</p><a id="launch" href="wireframe-v2.html?localTest=1">Open Wireframe Tester</a><p class="note" id="note">If the automatic redirect is blocked, use the button above.</p></main></body>
+</html>
