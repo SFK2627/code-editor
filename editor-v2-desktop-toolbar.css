@@ -1,0 +1,141 @@
+/* G8Code Studio — ONE compact desktop action row.
+ * Everything is scoped to min-width:921px + the JS-ready class.
+ * No phone / tablet selectors or rules are changed. */
+@media (min-width:921px) {
+  body:not([data-immersive]).studio-desktop-toolbar-ready #studioShell > .context-bar {
+    min-height:45px!important;
+    height:45px!important;
+    padding:0 clamp(8px,1.15vw,16px)!important;
+    margin:0!important;
+    display:flex!important;
+    align-items:center!important;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    overflow:hidden;
+  }
+  body:not([data-immersive]).studio-desktop-toolbar-ready #studioShell > .context-bar .context-copy {
+    display:none!important;
+  }
+  body:not([data-immersive]).studio-desktop-toolbar-ready #workspace > .workspace-toolbar {
+    display:none!important;
+    height:0!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:clamp(7px,1vw,15px);
+    width:100%;
+    min-width:0;
+    height:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions::-webkit-scrollbar {display:none;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .layout-picker,
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .context-actions,
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .workspace-controls {
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(1px,.25vw,4px);
+    width:auto;
+    margin:0;
+    padding:0;
+    min-height:0;
+    max-width:none;
+    overflow:visible;
+    white-space:nowrap;
+    background:transparent;
+    border:0;
+    box-shadow:none;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .context-actions,
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .workspace-controls {
+    padding-left:clamp(7px,1vw,15px);
+    border-left:1px solid var(--border);
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    flex:none;
+    min-width:0;
+    width:auto;
+    height:34px;
+    min-height:34px;
+    padding:5px clamp(5px,.65vw,10px);
+    margin:0;
+    color:var(--ink);
+    background:transparent!important;
+    border:0!important;
+    border-radius:7px;
+    box-shadow:none!important;
+    font-size:12px;
+    font-weight:720;
+    line-height:1.2;
+    letter-spacing:0;
+    white-space:nowrap;
+    transition:color .14s ease,background .14s ease;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions button:hover:not(:disabled) {
+    color:var(--brand-2);
+    background:color-mix(in srgb,var(--brand-2) 9%,transparent)!important;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions button:focus-visible {
+    outline:2px solid var(--brand-2)!important;
+    outline-offset:-2px;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions button:disabled {
+    opacity:.36;
+    cursor:not-allowed;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .layout-picker button.active {
+    color:var(--brand-2)!important;
+    background:color-mix(in srgb,var(--brand-2) 15%,var(--surface))!important;
+    box-shadow:none!important;
+    font-weight:850;
+  }
+  /* The existing context button labels were hidden by a previous 1190px rule. */
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .context-actions button span {
+    display:inline!important;
+  }
+  /* Every toolbar action keeps its readable label, including utility tools. */
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .layout-picker [data-layout="split"]::before {content:"◫";font-size:15px;font-weight:500;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .layout-picker [data-layout="stacked"]::before {content:"☷";font-size:15px;font-weight:500;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .layout-picker [data-layout="preview"]::before {content:"▣";font-size:14px;font-weight:500;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #checkCurrentBtn::before {content:"✓";font-size:15px;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #focusBtn::before {content:"⌨";font-size:15px;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #fullscreenPreviewBtn::before {content:"⛶";font-size:15px;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #filesBtn::after {content:"Files";font-size:11px;font-weight:720;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #resetLayout::after {content:"Reset";font-size:11px;font-weight:720;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #filesBtn {
+    display:inline-flex!important;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions #stackedRunBtn {
+    display:none!important;
+  }
+  body:not([data-immersive]).studio-desktop-toolbar-ready:has(#workspace[data-layout="stacked"]) .studio-desktop-unified-actions #stackedRunBtn {
+    display:inline-flex!important;
+  }
+}
+@media (min-width:921px) and (max-width:1140px) {
+  /* Still ONE row on narrow laptops; no hidden labels or line wrapping. */
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions {gap:5px;justify-content:flex-start;}
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions button {
+    font-size:11px;
+    gap:4px;
+    padding-inline:5px;
+  }
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .context-actions,
+  .studio-desktop-toolbar-ready .studio-desktop-unified-actions .workspace-controls {padding-left:6px;}
+}

@@ -389,7 +389,7 @@ function renderStudioConsole(){
  studioConsole.errors=combined.filter(e=>e.level==='error').length;
  const warnings=combined.filter(e=>e.level==='warn').length;
  $('studioConsoleSummary').textContent=[studioConsole.errors?studioConsole.errors+' error'+(studioConsole.errors===1?'':'s'):'',warnings?warnings+' warning'+(warnings===1?'':'s'):'',combined.length&&!studioConsole.errors&&!warnings?combined.length+' message'+(combined.length===1?'':'s'):''].filter(Boolean).join(' · ')||'No messages';
- for(const id of ['studioConsoleBadge','studioPreviewErrorCount']){const b=$(id);if(b){b.textContent=String(studioConsole.errors);b.hidden=!studioConsole.errors}}
+ for(const id of ['studioConsoleBadge']){const b=$(id);if(b){b.textContent=String(studioConsole.errors);b.hidden=!studioConsole.errors}}
  $('studioConsoleToggle')?.classList.toggle('has-errors',studioConsole.errors>0);
 }
 function scheduleStudioConsolePaint(){if(!studioConsole.raf)studioConsole.raf=requestAnimationFrame(renderStudioConsole)}
@@ -448,7 +448,6 @@ function installStudioConsole(){
  $('studioConsoleFilter')?.addEventListener('change',e=>{studioConsole.filter=e.target.value;studioConsole.visible=120;scheduleStudioConsolePaint()});
  $('studioConsoleCheckAll')?.addEventListener('click',checkAllStudioIssues);
  $('studioConsoleToggle')?.addEventListener('click',()=>setStudioConsoleOpen(!studioConsole.open));
- $('studioPreviewConsoleToggle')?.addEventListener('click',()=>setStudioConsoleOpen(true));
  $('studioConsoleClose')?.addEventListener('click',()=>setStudioConsoleOpen(false));
  $('studioConsoleClear')?.addEventListener('click',clearStudioConsole);
  $('studioConsoleLog')?.addEventListener('click',e=>{
@@ -1315,89 +1314,123 @@ function openTools(tab='tools'){const downloadMarkup=Object.entries(getProjectFi
 }
 async function clearTab(){if(state.collab&&!liveCollab?.canEdit()){toast('This session is view-only.','error');return;}if(!await confirmAction(`Clear all code in ${fileName()}?`,'Clear file'))return;input.value='';changeCode();runPreview();toast('File cleared')}
 async function openRubrics(){
- const current=state.project&&typeof state.project==='object'?{...state.project,id:state.projectId||state.project.id||'current'}:null;
- const projects=new Map();
- if(current)projects.set(String(current.id),current);
- for(const p of state.projects){if(p?.id&&p.projectType!=='wireframe'&&p.lastResult)projects.set(String(p.id),p)}
- openDialog('Check Current Code · Rubric Results',`<div class="current-score-intro"><strong>Check the code you are editing now</strong><p>Select a published rubric and get an automatic numerical score for every criterion using your current HTML, CSS, and JS. Saving a signed-in result updates the same G8Code project.</p></div><label class="current-rubric-label">Rubric for current code<select id="rubricSelect"><option value="">Select a rubric</option></select></label><button type="button" class="current-check-btn" id="runCurrentRubric">▶ Run & Check Current Code</button><div id="currentRubricResult" role="status"><p class="subtext">Choose a rubric and click Check Current Code. Your present unsaved edits are included.</p>${state.lastPracticeCheck?`<p class="subtext">Last automatic check: ${escapeHTML(state.lastPracticeCheck.rubricTitle||'Selected rubric')} · ${escapeHTML(state.lastPracticeCheck.checkedAt||'')}</p>`:''}</div><details class="recorded-results"><summary>Previously recorded results</summary><label>Saved project result<select id="resultProjectSelect"><option value="">Select a saved project result</option></select></label><div id="officialResult" role="status"></div></details><h3>Selected rubric criteria</h3><div id="rubricDetails"></div>`,[{label:'Close',action:closeDialog}]);
- const resultSelect=$('resultProjectSelect'),rubricSelect=$('rubricSelect'),details=$('rubricDetails'),resultNode=$('officialResult');
- if(!resultSelect||!rubricSelect)return;
- // Activity records can be published by term. Never mutate official rubrics.
+ // Only the current project's result is shown. Older Firestore records remain untouched.
+ // The authenticated profile (never the project title or another student's score)
+ // supplies the student identity in the grading view.
+ const profile=state.profile||{};
+ const studentName=String(profile.name||profile.fullName||profile.studentName||[profile.firstName,profile.middleName,profile.lastName].filter(Boolean).join(' ')||(state.guest?'Guest / Practice Mode':'Student')).trim();
+ const studentSection=String(profile.section||profile.gradeSection||profile.sectionName||'').trim();
+ const current=state.project&&typeof state.project==='object'?state.project:null;
+ let displayedResult=current?.lastResult||null;
+ openDialog('Check Results',`<div class="v17-results-shell">
+  <section class="v17-score-summary" aria-live="polite" aria-atomic="true">
+   <div class="v17-student"><span class="v17-avatar" aria-hidden="true">♙</span><div class="v17-student-text"><strong id="v17StudentName">${escapeHTML(studentName)}</strong><span id="v17StudentSection">${escapeHTML(studentSection||(state.guest?'Not signed in':'Section unavailable'))}</span></div></div>
+   <div class="v17-grade" id="v17Grade"><span class="v17-grade-kicker" id="v17GradeLabel">CURRENT RESULT</span><div class="v17-grade-numbers"><strong id="v17Score">—</strong><span id="v17Percent">No score yet</span></div><span id="v17RubricName" class="v17-grade-rubric">No assessment yet</span></div>
+  </section>
+  <section class="v17-check-controls" aria-label="Check current code">
+   <label for="rubricSelect">Rubric</label>
+   <div class="v17-check-row"><select id="rubricSelect" title="Choose a current-term rubric" aria-label="Choose a current-term rubric"><option value="">Select a rubric</option></select><button type="button" class="current-check-btn" id="runCurrentRubric">▶ <span>Run &amp; Check Current Code</span></button></div>
+  </section>
+  <section class="v17-result-details" aria-label="Assessment feedback"><div id="officialResult" role="status"></div><details class="v17-criteria-info" id="v17RubricDisclosure"><summary>View full rubric criteria &amp; scoring guide</summary><div id="rubricDetails"></div></details></section>
+ </div>`,[{label:'Close',action:closeDialog}]);
+ // Resize/Compact is for other dialogs, not the student grading dialog.
+ const rubricSelect=$('rubricSelect'),details=$('rubricDetails'),resultNode=$('officialResult'),checkButton=$('runCurrentRubric');
  const activeTerm=studioAcademicTerm();
- const section=String(state.profile?.section||state.profile?.gradeSection||'').trim().toLowerCase();
+ const section=studentSection.toLowerCase();
  const options=state.activities.filter(a=>{
   if(!a||!a.id||!Array.isArray(a.criteria)||!a.criteria.length||a.published===false||a.enabled===false||['draft','hidden','unpublished'].includes(String(a.visibility||'').toLowerCase()))return false;
   const value=String(a.term||a.academicTerm||'TERM_1').trim().toLowerCase().replace(/[\s-]+/g,'_');
   const t=/^(term_?1|1|first|first_term|term1)$/.test(value)?'TERM_1':/^(term_?2|2|second|second_term|term2)$/.test(value)?'TERM_2':/^(term_?3|3|third|third_term|term3)$/.test(value)?'TERM_3':null;
   if(t!==activeTerm.term)return false;
   const audience=Array.isArray(a.sections)?a.sections:a.targetSections;
-  if(section&&Array.isArray(audience)&&audience.length&&!audience.some(x=>String(x).trim().toLowerCase()===section||String(x).toLowerCase()==='all'))return false;
+  if(section&&Array.isArray(audience)&&audience.length&&!audience.some(x=>String(x).trim().toLowerCase()===section||String(x).trim().toLowerCase()==='all'))return false;
   return true;
  });
- rubricSelect.innerHTML='<option value="">Select a current-term rubric</option>'+options.map(a=>`<option value="${escapeHTML(a.id)}">${escapeHTML(activeTerm.label)} · ${escapeHTML(a.title||'Untitled rubric')}</option>`).join('');
- let selectedId=current?.lastResult?String(current.id):'';
- function fillProjects(){
-  const rows=[...projects.values()].filter(p=>p.lastResult);
-  resultSelect.innerHTML='<option value="">Choose recorded score</option>'+rows.map(p=>`<option value="${escapeHTML(p.id)}">${escapeHTML(p.name||'Untitled Project')} · ${escapeHTML(p.lastResult.score??'—')}/${escapeHTML(p.lastResult.possible??'—')}</option>`).join('');
-  if(selectedId&&projects.has(selectedId)&&projects.get(selectedId).lastResult)resultSelect.value=selectedId;
-  else if(rows.length){selectedId=String(rows[0].id);resultSelect.value=selectedId}
-  else{selectedId='';resultSelect.value=''}
+ rubricSelect.innerHTML='<option value="">Select a current-term rubric</option>'+options.map(a=>`<option value="${escapeHTML(a.id)}">${escapeHTML(a.title||'Untitled rubric')}</option>`).join('');
+ const currentRubric=String(displayedResult?.activityId||current?.selectedActivityId||'');
+ if(options.some(a=>String(a.id)===currentRubric))rubricSelect.value=currentRubric;
+ function renderResult(record){
+  const rawScore=record?.score,rawMax=record?.possible;
+  const score=rawScore==null?NaN:Number(rawScore),max=rawMax==null?NaN:Number(rawMax);
+  const valid=Boolean(record)&&Number.isFinite(score)&&Number.isFinite(max)&&max>=0;
+  $('v17GradeLabel').textContent=valid?'LAST CHECKED':'CURRENT RESULT';
+  $('v17Score').textContent=valid?`${score} / ${max}`:'—';
+  $('v17Percent').textContent=valid&&max>0?`${Math.round(score/max*100)}%`:(valid&&max===0?'0%':'No score yet');
+  $('v17RubricName').textContent=valid?String(record.activityTitle||'Selected rubric'):'No assessment yet';
+  $('v17Grade').classList.toggle('v17-has-score',valid);
+  if(!valid){resultNode.innerHTML='<div class="v17-empty-state"><span aria-hidden="true">◇</span><strong>No results yet</strong><p>Select a rubric above, then run a check to view your score and feedback.</p></div>';return}
+  const results=Array.isArray(record.results)?record.results:[];
+  resultNode.innerHTML=`<div class="v17-feedback-head"><strong>Criteria scores &amp; feedback</strong><span>${results.length} ${results.length===1?'criterion':'criteria'}</span></div>
+   ${results.length?`<div class="v17-criterion-list">${results.map(item=>{
+    const earned=item.earned??item.score??'—',possible=item.points??item.possible??'—';
+    return `<article class="v17-criterion"><div class="v17-criterion-top"><strong>${escapeHTML(item.title||'Criterion')}</strong><b>${escapeHTML(earned)} <span>/ ${escapeHTML(possible)}</span></b></div>${item.levelLabel?`<span class="v17-level">${escapeHTML(item.levelLabel)}</span>`:''}${item.evidence?`<p>${escapeHTML(item.evidence)}</p>`:''}${item.levelDescription?`<p class="v18-scored-level"><strong>Teacher rubric (${escapeHTML(item.levelLabel||'selected level')}):</strong> ${escapeHTML(item.levelDescription)}</p>`:''}${item.improvement?`<p class="v17-improvement">${escapeHTML(item.improvement)}</p>`:''}${Array.isArray(item.checks)&&item.checks.length?`<details class="v17-code-checks"><summary>Code checks (${item.checks.filter(c=>c.passed).length}/${item.checks.length})</summary>${item.checks.map(c=>`<div>${c.passed?'✓':'!'} ${escapeHTML(c.label||'Check')}${c.filename?` — ${escapeHTML(c.filename)}:${escapeHTML(c.line||1)}`:''}</div>`).join('')}</details>`:''}</article>`}).join('')}</div>`:'<p class="v17-note">No criterion-level details are available for this result.</p>'}
+   ${record.feedback?`<p class="v17-overall-feedback">${escapeHTML(record.feedback)}</p>`:''}`;
  }
- function render(){
-  const p=projects.get(resultSelect.value),r=p?.lastResult||null;
-  const rubric=options.find(a=>String(a.id)===rubricSelect.value)||null;
-  const recordedActivity=String(r?.activityId||p?.selectedActivityId||'');
-  let selectedMatch=Boolean(rubric&&recordedActivity&&String(rubric.id)===recordedActivity);
-  let warning='';
-  if(rubric&&r&&!selectedMatch){warning=`<p class="score-warning">The selected rubric is different from the activity associated with this saved result. The score below belongs to <strong>${escapeHTML(r.activityTitle||p.activityTitle||recordedActivity||'the recorded activity')}</strong>, not the selected rubric. Choose Run & Check Current Code to calculate a new score.</p>`}
-  if(r){
-   const max=Number(r.possible),score=Number(r.score),percent=Number(r.percent);
-   const cleanScore=Number.isFinite(score)?score:'—',cleanMax=Number.isFinite(max)?max:'—';
-   const cleanPercent=Number.isFinite(percent)?percent:max>0?Math.round(score/max*100):'—';
-   resultNode.innerHTML=`<div class="score-result-card"><div class="score-caption">RECORDED RESULT · ${escapeHTML(p.name||'Saved project')}</div><div class="score-number">${escapeHTML(cleanScore)} / ${escapeHTML(cleanMax)} <small>· ${escapeHTML(cleanPercent)}%</small></div><div class="score-caption">${escapeHTML(r.activityTitle||p.activityTitle||'Project assessment')} · ${escapeHTML(r.passed===true?'Passed':r.passed===false?'Recorded':'Saved')}</div>${r.feedback?`<p>${escapeHTML(r.feedback)}</p>`:''}${Array.isArray(r.results)&&r.results.length?`<table class="rubric-table"><thead><tr><th>Scored criterion</th><th>Recorded points</th></tr></thead><tbody>${r.results.map(i=>`<tr><td><strong>${escapeHTML(i.title||'Criterion')}</strong><br><small>${escapeHTML(i.levelLabel||i.levelDescription||'')}</small></td><td>${escapeHTML(i.earned??i.score??'—')} / ${escapeHTML(i.points??i.possible??'—')}</td></tr>`).join('')}</tbody></table>`:''}</div>${warning}`;
-  }else resultNode.innerHTML='<div class="score-result-card"><strong>No recorded result selected</strong><p class="subtext">A saved project score will appear here once it has been saved. Running code does not grade your project.</p></div>';
-  if(rubric){
-   details.innerHTML=`<div class="score-result-card"><strong>${escapeHTML(rubric.title||'Teacher rubric')}</strong><p class="subtext">${escapeHTML(rubric.description||'Published assessment criteria')}</p><table class="rubric-table"><thead><tr><th>Criterion / Description</th><th>Max points</th></tr></thead><tbody>${rubric.criteria.map(c=>`<tr><td><strong>${escapeHTML(c.title||c.name||'Criterion')}</strong><br><small>${escapeHTML(c.description||c.levelDescription||'')}</small>${c.levels&&typeof c.levels==='object'?`<div class="rubric-levels">${Object.entries(c.levels).map(([key,value])=>`<div><b>${escapeHTML(value?.label||key.replace(/([A-Z])/g,' $1'))} · ${escapeHTML(value?.points??'—')} pts</b><span>${escapeHTML(value?.description||'')}</span></div>`).join('')}</div>`:''}</td><td>${escapeHTML(c.points??c.maxPoints??0)}</td></tr>`).join('')}</tbody></table></div>`;
-  }else if(r&&Array.isArray(r.results)&&r.results.length){
-   details.innerHTML='<p class="subtext">Select a published rubric to view its current criteria. The recorded score breakdown is shown above.</p>';
-  }else details.innerHTML='<p class="subtext">Choose a published rubric to see its criteria and point values.</p>';
+ // Render the exact rubric criteria saved by the teacher, including each
+ // performance-level description and its corresponding points. These are
+ // display-only fields: do not normalize or infer levels or change grading.
+ const rubricLevelsForDisplay=[
+  {key:'excellent',label:'Excellent'},
+  {key:'good',label:'Good'},
+  {key:'fair',label:'Fair'},
+  {key:'needsImprovement',label:'Needs Improvement'}
+ ];
+ function renderRubric(){
+  const rubric=options.find(a=>String(a.id)===rubricSelect.value);
+  const wrapper=$('v17RubricDisclosure');
+  if(!rubric){
+   details.innerHTML="<p class='v17-note'>Select a rubric to view the teacher’s full scoring guide.</p>";
+   if(wrapper)wrapper.open=false;
+   return;
+  }
+  const rubricCriteria=Array.isArray(rubric.criteria)?rubric.criteria:[];
+  details.innerHTML=`<div class="v18-rubric-head"><strong class="v17-selected-rubric">${escapeHTML(rubric.title||'Teacher rubric')}</strong><span>${rubricCriteria.length} ${rubricCriteria.length===1?'criterion':'criteria'}</span></div>
+   <div class="v18-rubric-list">${rubricCriteria.map((criterion,index)=>{
+    const levelMap=criterion.levels&&typeof criterion.levels==='object'?criterion.levels:{};
+    const levelValues=Object.values(levelMap).filter(level=>level&&typeof level==='object');
+    const maxPoints=criterion.points??criterion.maxPoints??(levelValues.length?Math.max(...levelValues.map(level=>Number(level.points)||0)):0);
+    const rows=rubricLevelsForDisplay.map(level=>{
+     const entry=levelMap[level.key];
+     if(!entry||typeof entry!=='object')return '';
+     const description=String(entry.description??'').trim();
+     const levelPoints=entry.points;
+     const hasPoints=levelPoints!==null&&levelPoints!==undefined&&levelPoints!=='';
+     return `<div class="v18-rubric-level"><div class="v18-rubric-level-heading"><strong>${escapeHTML(entry.label||level.label)}</strong>${hasPoints?`<span>${escapeHTML(levelPoints)} ${Number(levelPoints)===1?'pt':'pts'}</span>`:''}</div><p>${description?escapeHTML(description):'<em>No description supplied by the teacher.</em>'}</p></div>`;
+    }).filter(Boolean).join('');
+    return `<article class="v18-rubric-criterion"><div class="v18-criterion-heading"><div><span class="v18-criterion-index">${index+1}.</span><strong>${escapeHTML(criterion.title||criterion.name||'Criterion')}</strong></div><b>${escapeHTML(maxPoints)} ${Number(maxPoints)===1?'pt':'pts'} max</b></div>
+     ${criterion.description?`<p class="v18-criterion-description">${escapeHTML(criterion.description)}</p>`:''}
+     ${rows?`<div class="v18-level-title">SCORING LEVELS &amp; DESCRIPTIONS</div><div class="v18-rubric-level-grid">${rows}</div>`:'<p class="v18-no-levels">No performance-level descriptions were provided for this criterion.</p>'}</article>`;
+   }).join('')}</div>`;
  }
- fillProjects();
- const defaultRubric=String(current?.lastResult?.activityId||current?.selectedActivityId||'');
- if(options.some(a=>String(a.id)===defaultRubric))rubricSelect.value=defaultRubric;
- resultSelect.addEventListener('change',()=>{
-   const p=projects.get(resultSelect.value);
-   const id=String(p?.lastResult?.activityId||p?.selectedActivityId||'');
-   rubricSelect.value=options.some(a=>String(a.id)===id)?id:'';
-   render();
-  });rubricSelect.addEventListener('change',()=>{$('currentRubricResult').innerHTML='<p class="subtext">Rubric changed. Check Current Code to score your latest edits.</p>';render()});
- $('runCurrentRubric').addEventListener('click',async ()=>{
+ rubricSelect.addEventListener('change',()=>{
+  // A score earned with a different rubric is not presented as that rubric's grade.
+  if(String(displayedResult?.activityId||'')!==rubricSelect.value)displayedResult=null;
+  renderResult(displayedResult);renderRubric();
+  if(rubricSelect.value)$('v17RubricDisclosure').open=true;
+ });
+ checkButton.addEventListener('click',async()=>{
   const selected=options.find(a=>String(a.id)===rubricSelect.value);
-  if(!selected){toast('Select a rubric first.','error');rubricSelect.focus();return;}
+  if(!selected){toast('Select a rubric first.','error');rubricSelect.focus();return}
+  if(checkButton.disabled)return;
   runPreview();
-  const assessment=scoreCurrentProjectAgainstRubric(selected);
-  $('currentRubricResult').innerHTML=assessment.html;
+  const assessment=scoreCurrentProjectAgainstRubric(selected); // Original numerical grading algorithm.
+  displayedResult=assessment.record;
+  renderResult(displayedResult);renderRubric();
+  $('dialogContent').scrollTop=0; // Sticky grade is in view before cloud persistence.
   state.lastPracticeCheck=assessment.record;
   state.lastAutoResult=assessment.record;
-  // Link the selected rubric to the saved code snapshot using the original
-  // codeByActivity schema, using the OG lastResult format when the student requests Check Result.
   state.project={...(state.project||{}),selectedActivityId:String(selected.id),activityTitle:String(selected.title||'Rubric'),lastResult:assessment.record,status:assessment.record.passed?'passed':'checked'};
   setDirty();
-  if(!state.guest && state.auth && state.profile){
-   const saved=await saveProject({quiet:true});
-   if(saved){state.projects=state.projects.filter(p=>p.id!==state.projectId).concat([{...state.project,id:state.projectId}]);renderResultQuick();toast('Rubric result saved · My Projects updated');}
-   else toast('Automatic result is visible locally, but cloud save failed. Save again to sync My Projects.','error');
-  }else{safeLocalDraft();toast('Guest result calculated locally. Sign in to save the result to My Projects.');}
- });render();
- if(!state.guest&&state.profile&&db){
+  checkButton.disabled=true;
   try{
-   const snap=await projectsRef().limit(70).get();
-   // Dialog might have been closed or replaced while data was loading.
-   if($('resultProjectSelect')!==resultSelect)return;
-   for(const d of snap.docs){const project={id:d.id,...d.data()};if(project.projectType!=='wireframe'&&project.lastResult)projects.set(String(d.id),project)}
-   fillProjects();render();
-  }catch(err){if($('resultProjectSelect')===resultSelect)toast('Could not refresh saved scores. Showing available results.','error')}
- }
+   if(!state.guest&&state.auth&&state.profile){
+    const saved=await saveProject({quiet:true});
+    if(saved){state.projects=state.projects.filter(p=>p.id!==state.projectId).concat([{...state.project,id:state.projectId}]);renderResult(displayedResult);renderResultQuick();toast('Rubric result saved · My Projects updated')}
+    else toast('Score is visible locally, but cloud save failed. Save again to sync My Projects.','error');
+   }else{safeLocalDraft();toast('Guest result calculated locally. Sign in to save the result to My Projects.')}
+  }finally{if($('runCurrentRubric')===checkButton)checkButton.disabled=false}
+ });
+ renderResult(displayedResult);renderRubric();
 }
 
 function studioAcademicTerm(){

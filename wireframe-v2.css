@@ -990,3 +990,303 @@ body[data-student-app-appearance="dark"] #wireframePageDialogOverlay {
  }
  #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-hint[hidden]{display:none!important}
 }
+
+
+/* V13: Layers are always vertical, with readable titles and touch-safe reordering.
+   Overrides the legacy mobile horizontal-scroller media queries in style.css. */
+#wireframeMakerScreen.wf-refined .wireframe-layers-section {
+  min-width:0!important;
+  max-width:100%!important;
+  overflow:visible!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layers-list {
+  display:flex!important;
+  flex-direction:column!important;
+  gap:7px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  max-height:min(50vh,480px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  padding:4px 3px 8px!important;
+  scroll-behavior:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row {
+  flex:0 0 auto!important;
+  display:grid!important;
+  grid-template-columns:29px minmax(0,1fr) auto!important;
+  align-items:center!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:61px;
+  gap:5px!important;
+  padding:6px!important;
+  border-radius:11px!important;
+  background:var(--wf-shell,var(--bg-2))!important;
+  border:1px solid transparent!important;
+  box-sizing:border-box!important;
+  position:relative;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.selected {
+  background:var(--wf-active,var(--primary-soft))!important;
+  border-color:var(--wf-accent,var(--primary))!important;
+  box-shadow:inset 3px 0 0 var(--wf-accent,var(--primary));
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-layer-dragging {
+  opacity:.65!important;
+  border-style:dashed!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-drop-before::before,
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-drop-after::after {
+  content:'';
+  position:absolute;
+  left:3px;right:3px;
+  height:3px;
+  background:var(--wf-accent,var(--primary));
+  border-radius:999px;
+  pointer-events:none;
+  z-index:2;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-drop-before::before {top:-5px;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-drop-after::after {bottom:-5px;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-grip {
+  display:grid!important;
+  place-items:center!important;
+  width:28px!important;
+  height:40px!important;
+  min-width:28px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:7px!important;
+  background:transparent!important;
+  color:var(--wf-sub,var(--muted))!important;
+  font-size:23px!important;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-grip:active {cursor:grabbing;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-grip:hover,
+#wireframeMakerScreen.wf-refined .wireframe-layer-grip:focus-visible {
+  color:var(--wf-accent,var(--primary))!important;
+  background:var(--wf-active,var(--primary-soft))!important;
+  outline-offset:1px;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-main {
+  display:flex!important;
+  align-items:center!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:5px 2px!important;
+  text-align:left!important;
+  border:0!important;
+  background:transparent!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-glyph {
+  flex:0 0 26px;
+  display:grid;
+  place-items:center;
+  width:26px;height:28px;
+  border-radius:6px;
+  color:var(--wf-accent,var(--primary));
+  background:var(--wf-active,var(--primary-soft));
+  font-size:14px;
+  font-weight:800;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-meta {
+  flex:1;
+  display:grid!important;
+  gap:3px!important;
+  min-width:0!important;
+  width:100%!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-meta strong {
+  display:block!important;
+  font-size:12px!important;
+  font-weight:750!important;
+  line-height:1.32!important;
+  color:var(--wf-ink,var(--text))!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-meta small {
+  display:block!important;
+  font-size:10px!important;
+  line-height:1.4!important;
+  color:var(--wf-sub,var(--muted))!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-controls {
+  display:flex!important;
+  flex:0 0 auto;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:1px!important;
+  min-width:0!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-controls button {
+  width:25px!important;
+  min-width:25px!important;
+  height:34px!important;
+  min-height:34px!important;
+  border:0!important;
+  background:transparent!important;
+  padding:0!important;
+  font-size:17px!important;
+  color:var(--wf-sub,var(--muted))!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-controls button:not(:disabled):hover,
+#wireframeMakerScreen.wf-refined .wireframe-layer-controls button[aria-expanded="true"] {
+  color:var(--wf-accent,var(--primary))!important;
+  background:var(--wf-active,var(--primary-soft))!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-controls button:disabled,
+#wireframeMakerScreen.wf-refined .wireframe-layer-grip:disabled {opacity:.32!important;cursor:default!important;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-options {
+  display:flex!important;
+  flex-wrap:wrap!important;
+  grid-column:1 / -1!important;
+  gap:6px!important;
+  padding:6px 3px 3px!important;
+  border-top:1px solid var(--wf-line,var(--line));
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-options[hidden] {display:none!important;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-options button {
+  flex:1 1 auto;
+  width:auto!important;
+  min-width:63px!important;
+  min-height:35px!important;
+  padding:7px 10px!important;
+  border:0!important;
+  border-radius:8px!important;
+  background:var(--wf-active,var(--primary-soft))!important;
+  color:var(--wf-ink,var(--text))!important;
+  font-size:11px!important;
+  font-weight:700!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-options button:disabled {opacity:.4;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-edge {
+  flex:0 0 auto;
+  color:var(--wf-sub,var(--muted));
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.07em;
+  padding:4px 9px 1px;
+  text-transform:uppercase;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-renaming {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+#wireframeMakerScreen.wf-refined .wireframe-layer-row.is-renaming > :not(.wireframe-layer-rename-input) {display:none!important;}
+#wireframeMakerScreen.wf-refined .wireframe-layer-rename-input {grid-column:1!important;width:100%!important;}
+@media(max-width:980px) {
+  #wireframeMakerScreen.wf-refined .wireframe-layers-list {
+    max-height:min(44dvh,450px)!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-layers-section {
+    width:100%!important;
+    min-width:0!important;
+    flex:0 0 auto!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-layer-row {
+    grid-template-columns:27px minmax(0,1fr) auto!important;
+    flex:0 0 auto!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-layer-controls button {
+    width:27px!important;
+    min-width:27px!important;
+  }
+}
+@media(max-width:390px) {
+  #wireframeMakerScreen.wf-refined .wireframe-layer-row {gap:3px!important;padding:5px!important;}
+  #wireframeMakerScreen.wf-refined .wireframe-layer-glyph {flex-basis:23px;width:23px;}
+  #wireframeMakerScreen.wf-refined .wireframe-layer-grip {width:25px!important;min-width:25px!important;}
+}
+
+
+/* V13: Mobile Elements/Layers switch. No horizontal layer cards or secondary
+   scrolling container above the layer list. */
+#wireframeMakerScreen.wf-refined .wf-palette-tabs {display:none!important;}
+@media(max-width:980px) {
+  #wireframeMakerScreen.wf-refined .wf-palette-tabs {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    flex:0 0 auto!important;
+    gap:3px!important;
+    width:100%!important;
+    margin:0 0 10px!important;
+    padding:4px!important;
+    background:var(--wf-shell)!important;
+    border-radius:10px!important;
+  }
+  #wireframeMakerScreen.wf-refined .wf-palette-tab {
+    min-width:0!important;
+    min-height:39px!important;
+    border:0!important;
+    border-radius:8px!important;
+    color:var(--wf-sub)!important;
+    background:transparent!important;
+    font-size:13px!important;
+    font-weight:750!important;
+    cursor:pointer;
+  }
+  #wireframeMakerScreen.wf-refined .wf-palette-tab[aria-pressed="true"] {
+    color:var(--wf-accent)!important;
+    background:var(--wf-active)!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] {
+    display:flex!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    overflow-x:hidden!important;
+    overflow-y:hidden!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-panel-heading {flex:0 0 auto!important;}
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="elements"] .wireframe-layers-section {display:none!important;}
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-component-grid,
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-palette-tip {display:none!important;}
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-layers-section {
+    display:flex!important;
+    flex-direction:column!important;
+    flex:1 1 auto!important;
+    min-height:0!important;
+    width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    overflow:hidden!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-layers-heading {flex:0 0 auto!important;}
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-layers-list {
+    flex:1 1 auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    touch-action:pan-y!important;
+  }
+  #wireframeMakerScreen.wf-refined .wireframe-palette[data-wf-palette-tab="layers"] .wireframe-layers-help {
+    display:block!important;
+    flex:0 0 auto!important;
+    font-size:10px!important;
+    line-height:1.35!important;
+    margin:7px 0 0!important;
+  }
+}

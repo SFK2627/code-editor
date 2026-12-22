@@ -195,6 +195,39 @@
   // Device-specific action surfaces. The actual editor buttons remain the single
   // source of truth for enabled state and event handlers (admin restrictions too).
   const compact=window.matchMedia('(max-width:980px)');
+  // V13: keep Layers one tap away inside the mobile Elements panel.
+  // Desktop continues to display Components and Layers together.
+  const paletteTabs = document.createElement('div');
+  paletteTabs.className = 'wf-palette-tabs';
+  paletteTabs.setAttribute('role', 'group');
+  paletteTabs.setAttribute('aria-label', 'Elements or layers');
+  const paletteTabButtons = {};
+  for (const [value, title] of [['elements', 'Elements'], ['layers', 'Layers']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wf-palette-tab';
+    button.textContent = title;
+    button.setAttribute('aria-controls', value === 'layers' ? 'wireframeLayersList' : 'wireframePalette');
+    button.addEventListener('click', () => switchPaletteTab(value));
+    paletteTabButtons[value] = button;
+    paletteTabs.append(button);
+  }
+  palette?.querySelector('.wireframe-panel-heading')?.after(paletteTabs);
+  function switchPaletteTab(value) {
+    if (!palette) return;
+    const next = value === 'layers' ? 'layers' : 'elements';
+    palette.dataset.wfPaletteTab = next;
+    for (const [key, button] of Object.entries(paletteTabButtons)) {
+      button.setAttribute('aria-pressed', String(key === next));
+      button.classList.toggle('active', key === next);
+    }
+    if (next === 'layers') {
+      const list = $('wireframeLayersList');
+      if (list) list.scrollTop = 0;
+    }
+    palette.scrollTop = 0;
+  }
+  switchPaletteTab('elements');
   const mobileHeader=document.createElement('div');mobileHeader.className='wf-mobile-header-actions';
   screen.querySelector('.wireframe-maker-topbar')?.append(mobileHeader);
   const mobileDock=document.createElement('nav');mobileDock.className='wf-mobile-dock';
@@ -367,13 +400,14 @@
   });
   deviceToggle.id='wfV121DeviceToggle';deviceToggle.classList.add('wf-v121-header-toggle');
   makeProxy(null,'more','More actions',mobileHeader,{immediate:()=>mobilePopup('More',menuItems)});
-  makeProxy(null,'add','Elements',mobileDock,{caption:true,immediate:()=>mobileOpenPanel('wireframePaletteToggleBtn','properties-collapsed')});
+  makeProxy(null,'add','Elements',mobileDock,{caption:true,immediate:()=>{switchPaletteTab('elements');mobileOpenPanel('wireframePaletteToggleBtn','properties-collapsed');}});
   makeProxy(null,'properties','Properties',mobileDock,{caption:true,immediate:()=>mobileOpenPanel('wireframePropertiesToggleBtn','palette-collapsed')});
   makeProxy('wireframeDeleteBtn','delete','Delete',mobileDock,{caption:true});
   makeProxy(null,'zoom','Zoom',mobileDock,{caption:true,immediate:mobileZoom});
   const mobileCollab=makeProxy('wfCollabOpen','collaborate','Collaborate',mobileDock,{caption:true});
   mobileCollab.id='wfV11MobileCollab';
   const mobileChatButton=makeProxy(null,'chat','Chat',mobileDock,{caption:true,immediate:()=>chatPanel.hidden?showChat():closeChat()});
+  mobileChatButton.id='wfV14MobileChat';
   // V12 permanent mobile Add Page: stays in the Pages bar, not in More Actions.
   const quickAdd=$('wfV12AddPage');
   if(quickAdd){
@@ -522,6 +556,8 @@
   const collab=$('wfCollab');
   const collaboration={role:'host',code:'',active:false,live:false,connected:false,messages:[],unread:0,members:[]};
   const liveApi=()=>window.G8WireframeLive;
+  const chatSessionReady=()=>collaboration.active && collaboration.connected; // Also covers local Host/Join preview.
+
   const localTester=()=>!!window.G8WireframeLocalTest;
   const chatPanel=document.createElement('aside');
   chatPanel.id='wfChatPanel';chatPanel.className='wf-chat-panel';chatPanel.hidden=true;
@@ -567,6 +603,7 @@
   };
   const defaultGeometry=()=>({x:Math.max(8,innerWidth-365),y:Math.min(90,innerHeight/6),w:344,h:430});
   const showChat=()=>{
+    if(!chatSessionReady())return;
     if(collab?.open)collab.close();closeSheet();chatPanel.hidden=false;
     screen.classList.add('wf-chat-open');
     if(chatPanel.classList.contains('wf-chat-minimized'))toggleMin();
@@ -640,8 +677,24 @@
     else if(chatPanel.classList.contains('wf-chat-minimized'))toggleMin();
     else closeChat();
   });
+  const syncChatAvailability=()=>{
+    const active=collaboration.active;
+    const ready=chatSessionReady();
+    // The floating chat is a session feature, not a general-purpose editor tool.
+    for(const button of [chatToggle,mobileChatButton]){
+      if(!button)continue;
+      button.hidden=!active;
+      button.disabled=!ready;
+      button.setAttribute('aria-disabled',String(!ready));
+      button.setAttribute('aria-label',!active?'Join or host a session to chat':ready?'Session chat':'Chat unavailable while connecting');
+      button.dataset.tip=ready?'Session chat':'Chat unavailable while connecting';
+    }
+    if(!ready && !chatPanel.hidden)closeChat();
+    if(!active)resetUnread();
+  };
   const resetUnread=()=>{collaboration.unread=0;chatToggle.classList.remove('wf-has-unread');delete chatToggle.dataset.unread;};
   const renderChat=()=>{
+    syncChatAvailability();
     const roomInfo=$('wfChatRoomInfo'),noticeEl=$('wfChatNotice');
     roomInfo.textContent=collaboration.active
       ? `${collaboration.role==='host'?'Host':'Joined'} · ${collaboration.code} · ${collaboration.live?(collaboration.connected?'Live session':'Connecting…'):'Local preview'}`
@@ -668,6 +721,7 @@
     }
     area.scrollTop=area.scrollHeight;
   };
+  syncChatAvailability();
   $('wfChatForm').addEventListener('submit',event=>{
     event.preventDefault();if(!collaboration.active)return;
     const input=$('wfChatInput');const value=input.value.trim();if(!value)return;
@@ -1069,6 +1123,47 @@
   window.addEventListener('mouseup',releaseHand,true);
   window.addEventListener('blur',()=>{releaseHand();hideFloatingTip();});
   window.addEventListener('keydown',event=>{if(event.key==='Escape'){releaseHand();hideFloatingTip();}});
+
+  // V14: clicking/tapping genuine empty editor space clears selection.
+  // Avoid altering control actions, inline text editing, canvas dragging,
+  // touch swipes, pinch zoom, dialogs, or layer drag handles.
+  let blankPointer=null;
+  const selectionExists=()=>{
+    try{return !!wireframeMakerState?.selectedId ||
+      (Array.isArray(wireframeMakerState?.selectedIds) && wireframeMakerState.selectedIds.length>0);}
+    catch(_){return false;}
+  };
+  const isEmptyEditorSpace=target=>{
+    if(!(target instanceof Element) || !screen.contains(target))return false;
+    // Interactive elements and their descendants must keep their normal actions.
+    if(target.closest('button, a, input, textarea, select, option, label, summary, '
+      +'[role="button"], [role="tab"], [contenteditable], [data-wireframe-element-id], '
+      +'[data-wireframe-layer-id], [data-wireframe-add], [data-wireframe-resize], '
+      +'.wf-context-float, .wf-context-sheet, .wf-chat-panel, .wf-mobile-overlay, '
+      +'.wf-mobile-sheet, dialog, [role="dialog"], .wireframe-layer-drag-handle'))return false;
+    return true;
+  };
+  screen.addEventListener('pointerdown',event=>{
+    blankPointer=null;
+    if((event.pointerType==='mouse' && event.button!==0) ||
+       screen.classList.contains('hidden') || wireframeMakerState?.preview ||
+       !selectionExists() || !isEmptyEditorSpace(event.target))return;
+    blankPointer={id:event.pointerId,x:event.clientX,y:event.clientY,maxMove:0};
+  },true);
+  window.addEventListener('pointermove',event=>{
+    if(!blankPointer || blankPointer.id!==event.pointerId)return;
+    const delta=Math.hypot(event.clientX-blankPointer.x,event.clientY-blankPointer.y);
+    blankPointer.maxMove=Math.max(blankPointer.maxMove,delta);
+  },true);
+  window.addEventListener('pointerup',event=>{
+    const p=blankPointer;blankPointer=null;
+    if(!p || p.id!==event.pointerId || p.maxMove>10 ||
+       Math.hypot(event.clientX-p.x,event.clientY-p.y)>10 ||
+       wireframeMakerState?.preview || !selectionExists())return;
+    if(typeof selectWireframeElement==='function')selectWireframeElement('');
+  },true);
+  window.addEventListener('pointercancel',()=>{blankPointer=null;},true);
+  window.addEventListener('blur',()=>{blankPointer=null;});
 
   // V7 startup barrier: legacy markup is never revealed while chrome is being
   // constructed. A delayed auth/project fetch cannot cause an old-layout flash.

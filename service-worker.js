@@ -1,10 +1,10 @@
-/* v772: updated public shell cache for Wireframe V12.1 compact toolbar and properties. This worker never caches Firebase API
+/* v780: retain Wireframe V14 cache assets and add the desktop-only Code Editor unified toolbar. Never cache Firebase API
  * responses, Firestore records, auth tokens, or any private message payload.
  * No new backend/paid services are required. */
-const CACHE_NAME = 'ict8-connect-v776-wireframe-inline-font-sliders';
+const CACHE_NAME = 'ict8-connect-v781-code-editor-header-results-v16';
 const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html','wireframe-v2.html'];
 const APP_SHELL = ['./','./index.html','./admin-v2.html','./messages.html','./announcements.html',
-  './admin-notifications.html','./editor-v2.html','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-mobile-context.css','./wireframe-mobile-context.js','./wireframe-editing-v11.css','./wireframe-editing-v11.js','./wireframe-live-collab.js','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css'];
+  './admin-notifications.html','./editor-v2.html','./editor-v2-desktop-toolbar.css','./editor-v2-desktop-toolbar.js','./editor-v2-refinements.css','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-mobile-context.css','./wireframe-mobile-context.js','./wireframe-editing-v11.css','./wireframe-editing-v11.js','./wireframe-live-collab.js','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css'];
 const STATIC_EXTENSIONS = ['html','js','css','webmanifest','json','csv','png','jpg','jpeg','webp','svg','gif','ico','mp3','wav','ogg','m4a','woff','woff2','ttf'];
 
 // Only a few high-value CSS/JS assets are warmed for likely next pages.
@@ -13,7 +13,7 @@ const WARM_ASSETS={
   'messages.html':['messages.css?v=526-watermark-only-v4c21a','messages-chat-styles.css?v=5-1-discord-actions-20261107','messages.js?v=20261219-instant-return-v4'],
   'announcements.html':['announcements.css?v=810-scheduled-publish','announcements-post-modal.css?v=837-mobile-comments-navigation','announcements.js?v=20261219-instant-return-v4'],
   'admin-notifications.html':['admin-notifications.css?v=20261108-v11','admin-notifications.js?v=20261219-instant-return-v4'],
-  'editor-v2.html':['editor-v2.css?v=20261105-v245-brand-cycle','editor-v2.js?v=20261219-smooth-nav-v1']
+  'editor-v2.html':['editor-v2.css?v=20261105-v245-brand-cycle','editor-v2-desktop-toolbar.css?v=20261222-unified-v2','editor-v2-desktop-toolbar.js?v=20261222-unified-v2','editor-v2-refinements.css?v=20261222-v16','editor-v2.js?v=20261222-v16-results']
 };
 
 function shellRequest(name){return new Request(new URL(name,self.registration.scope).href);}

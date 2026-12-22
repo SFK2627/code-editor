@@ -36954,7 +36954,7 @@ function wireframeLayerLabel(element) {
   const custom = String(element?.name || '').trim();
   if (custom) return custom;
   const text = String(element?.text || '').replace(/\s+/g, ' ').trim();
-  return text ? text.slice(0, 30) : wireframeTypeLabel(element?.type);
+  return text || wireframeTypeLabel(element?.type);
 }
 
 function cleanWireframeLayerName(value = '') {
@@ -37105,9 +37105,14 @@ function toggleWireframeSnap() {
   renderWireframeCanvas();
 }
 
+// V13 Layers: the displayed order is FRONT (top row) to BACK (bottom row).
+// A single open row keeps the list readable on narrow screens.
+let wireframeOpenLayerOptionsId = '';
+
 function renderWireframeLayers() {
   if (!wireframeLayersList) return;
   const page = getWireframePage();
+  const previousScrollTop = wireframeLayersList.scrollTop;
   wireframeLayersList.replaceChildren();
   if (!page) return;
   if (wireframeLayerCount) wireframeLayerCount.textContent = String(page.elements.length);
@@ -37116,50 +37121,174 @@ function renderWireframeLayers() {
   if (!sorted.length) {
     const empty = document.createElement('p');
     empty.className = 'wireframe-layers-empty';
-    empty.textContent = 'No layers yet.';
+    empty.textContent = 'No layers yet. Add an element to get started.';
     wireframeLayersList.appendChild(empty);
     return;
   }
-  sorted.forEach(element => {
+  const addEdgeLabel = (label, kind) => {
+    const note = document.createElement('div');
+    note.className = `wireframe-layer-edge wireframe-layer-edge-${kind}`;
+    note.textContent = label;
+    note.setAttribute('role', 'presentation');
+    wireframeLayersList.appendChild(note);
+  };
+  addEdgeLabel('TOP · In front', 'front');
+  const icons = { nav: '☰', section: '▭', heading: 'H', text: 'T', button: '▣',
+    link: '↗', image: '▧', card: '▤', input: '⌨', footer: '▔' };
+  sorted.forEach((element, index) => {
+    const layerName = wireframeLayerLabel(element);
     const row = document.createElement('div');
     row.className = `wireframe-layer-row${selected.has(element.id) ? ' selected' : ''}${element.hidden ? ' is-hidden' : ''}${element.locked ? ' is-locked' : ''}`;
     row.dataset.wireframeLayerId = element.id;
     row.setAttribute('role', 'listitem');
+    row.setAttribute('aria-label', `${layerName}, ${wireframeTypeLabel(element.type)}, layer ${index + 1} of ${sorted.length}`);
+
+    const grip = document.createElement('button');
+    grip.type = 'button';
+    grip.className = 'wireframe-layer-grip';
+    grip.dataset.wireframeLayerDrag = element.id;
+    grip.title = `Hold and drag to reorder ${layerName}`;
+    grip.setAttribute('aria-label', `Hold and drag to reorder ${layerName}`);
+    grip.textContent = '⠿';
+    grip.disabled = Boolean(wireframeMakerState.preview);
 
     const main = document.createElement('button');
     main.type = 'button';
     main.className = 'wireframe-layer-main';
     main.dataset.wireframeLayerAction = 'select';
-    main.title = wireframeLayerLabel(element);
+    main.title = layerName;
+    const glyph = document.createElement('span');
+    glyph.className = 'wireframe-layer-glyph';
+    glyph.textContent = icons[element.type] || '◇';
+    glyph.setAttribute('aria-hidden', 'true');
     const meta = document.createElement('span');
     meta.className = 'wireframe-layer-meta';
     const strong = document.createElement('strong');
-    strong.textContent = wireframeLayerLabel(element);
+    strong.textContent = layerName;
     const small = document.createElement('small');
-    small.textContent = `${wireframeTypeLabel(element.type)}${element.groupId ? ' · Grouped' : ''}`;
+    small.textContent = `${wireframeTypeLabel(element.type)}${element.groupId ? ' · Grouped' : ''}${element.hidden ? ' · Hidden' : ''}${element.locked ? ' · Locked' : ''}`;
     meta.append(strong, small);
-    main.appendChild(meta);
+    main.append(glyph, meta);
 
-    const controls = document.createElement('span');
+    const controls = document.createElement('div');
     controls.className = 'wireframe-layer-controls';
-    const buttons = [
-      ['rename', '✎', 'Rename layer'],
-      ['visibility', element.hidden ? '◌' : '◉', element.hidden ? 'Show layer' : 'Hide layer'],
-      ['lock', element.locked ? '🔒' : '🔓', element.locked ? 'Unlock layer' : 'Lock layer'],
-      ['up', '↑', 'Move layer forward'],
-      ['down', '↓', 'Move layer backward']
-    ];
-    buttons.forEach(([action, label, title]) => {
+    const makeButton = (action, label, title, disabled = false) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.wireframeLayerAction = action;
       button.title = title;
       button.setAttribute('aria-label', title);
       button.textContent = label;
-      controls.appendChild(button);
-    });
-    row.append(main, controls);
+      button.disabled = Boolean(disabled || wireframeMakerState.preview);
+      return button;
+    };
+    const showOptions = wireframeOpenLayerOptionsId === element.id;
+    const more = makeButton('options', '⋯', 'More layer actions');
+    more.disabled = false;
+    more.setAttribute('aria-expanded', showOptions ? 'true' : 'false');
+    controls.appendChild(more);
+
+    const options = document.createElement('div');
+    options.className = 'wireframe-layer-options';
+    options.hidden = !showOptions;
+    options.append(
+      makeButton('up', '↑ Bring forward', 'Move layer forward (towards top)', index === 0),
+      makeButton('down', '↓ Send backward', 'Move layer backward (towards bottom)', index === sorted.length - 1),
+      makeButton('rename', '✎ Rename', 'Rename layer'),
+      makeButton('visibility', element.hidden ? '◉ Show' : '◉ Hide', element.hidden ? 'Show layer' : 'Hide layer'),
+      makeButton('lock', element.locked ? '🔓 Unlock' : '🔒 Lock', element.locked ? 'Unlock layer' : 'Lock layer')
+    );
+    row.append(grip, main, controls, options);
     wireframeLayersList.appendChild(row);
+  });
+  addEdgeLabel('BOTTOM · Behind', 'back');
+  // Selection and saving redraw the list; keep the user's vertical scroll position.
+  wireframeLayersList.scrollTop = previousScrollTop;
+}
+
+// Single source of truth for pointer reordering AND accessible up/down buttons.
+// Canvas, Undo/Redo, save, and live collaboration all use the same z values.
+function placeWireframeLayer(id, targetId, insertAfter = false) {
+  const page = getWireframePage();
+  if (!page || wireframeMakerState.preview || !id || !targetId || id === targetId) return false;
+  const before = [...page.elements].sort((a, b) => Number(b.z || 0) - Number(a.z || 0));
+  const moved = before.find(item => item.id === id);
+  if (!moved || !before.some(item => item.id === targetId)) return false;
+  const after = before.filter(item => item.id !== id);
+  let index = after.findIndex(item => item.id === targetId);
+  if (index < 0) return false;
+  if (insertAfter) index += 1;
+  after.splice(index, 0, moved);
+  if (before.every((item, i) => item.id === after[i].id)) return false;
+  pushWireframeHistory('Reorder layer'); // Must happen BEFORE altering any z values.
+  after.forEach((item, i) => { item.z = after.length - i; });
+  renderWireframeCanvas();
+  markWireframeDirty();
+  setStatus(`${wireframeLayerLabel(moved)} moved in layer order`);
+  return true;
+}
+
+// Dedicated grip, not the whole row: finger scrolling the list remains natural.
+function enableWireframeLayerDragReorder() {
+  if (!wireframeLayersList || wireframeLayersList.dataset.layerDragReady === '1') return;
+  wireframeLayersList.dataset.layerDragReady = '1';
+  let drag = null;
+  const clearMarkers = () => {
+    wireframeLayersList.querySelectorAll('.is-layer-dragging,.is-drop-before,.is-drop-after').forEach(row =>
+      row.classList.remove('is-layer-dragging', 'is-drop-before', 'is-drop-after'));
+  };
+  const finish = (event, cancel = false) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const current = drag;
+    drag = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (current.timer) clearTimeout(current.timer);
+    try { current.handle.releasePointerCapture(current.pointerId); } catch (_) {}
+    clearMarkers();
+    if (!cancel && current.active && current.targetId && current.targetId !== current.id) {
+      placeWireframeLayer(current.id, current.targetId, current.after);
+    }
+  };
+  const onUp = event => finish(event);
+  const onCancel = event => finish(event, true);
+  const onMove = event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.active && Math.hypot(dx, dy) < 7) return;
+    if (!drag.active && drag.isTouch && Date.now() - drag.started < 160) return;
+    drag.active = true;
+    if (event.cancelable) event.preventDefault();
+    clearMarkers();
+    const source = wireframeLayersList.querySelector(`[data-wireframe-layer-id="${CSS.escape(drag.id)}"]`);
+    source?.classList.add('is-layer-dragging');
+    const bounds = wireframeLayersList.getBoundingClientRect();
+    // Small automatic scroll near the top/bottom when reordering long lists.
+    if (event.clientY < bounds.top + 38) wireframeLayersList.scrollTop -= 15;
+    if (event.clientY > bounds.bottom - 38) wireframeLayersList.scrollTop += 15;
+    const hovered = document.elementFromPoint(event.clientX, event.clientY)?.closest('.wireframe-layer-row');
+    if (!hovered || !wireframeLayersList.contains(hovered)) {
+      drag.targetId = '';
+      return;
+    }
+    drag.targetId = hovered.dataset.wireframeLayerId;
+    drag.after = event.clientY >= hovered.getBoundingClientRect().top + hovered.getBoundingClientRect().height / 2;
+    if (drag.targetId !== drag.id) hovered.classList.add(drag.after ? 'is-drop-after' : 'is-drop-before');
+  };
+  wireframeLayersList.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('[data-wireframe-layer-drag]');
+    if (!handle || event.button !== 0 || wireframeMakerState.preview || drag) return;
+    const row = handle.closest('[data-wireframe-layer-id]');
+    if (!row) return;
+    drag = { id: row.dataset.wireframeLayerId, handle, pointerId: event.pointerId,
+      x: event.clientX, y: event.clientY, started: Date.now(),
+      isTouch: event.pointerType === 'touch', active: false, targetId: '', after: false };
+    try { handle.setPointerCapture(event.pointerId); } catch (_) {}
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   });
 }
 
@@ -37739,20 +37868,12 @@ function normalizeWireframeZOrder(page = getWireframePage()) {
 
 function moveWireframeLayerOneStep(id, direction) {
   const page = getWireframePage();
-  const element = page?.elements?.find(item => item.id === id);
-  if (!page || !element) return;
-  normalizeWireframeZOrder(page);
-  const sorted = [...page.elements].sort((a, b) => Number(a.z || 0) - Number(b.z || 0));
-  const index = sorted.findIndex(item => item.id === id);
-  const targetIndex = direction === 'up' ? index + 1 : index - 1;
-  if (index < 0 || targetIndex < 0 || targetIndex >= sorted.length) return;
-  pushWireframeHistory('Reorder layer');
-  const other = sorted[targetIndex];
-  const z = element.z;
-  element.z = other.z;
-  other.z = z;
-  renderWireframeCanvas();
-  markWireframeDirty();
+  if (!page || wireframeMakerState.preview) return;
+  const frontFirst = [...page.elements].sort((a, b) => Number(b.z || 0) - Number(a.z || 0));
+  const index = frontFirst.findIndex(item => item.id === id);
+  const targetIndex = direction === 'up' ? index - 1 : index + 1;
+  if (index < 0 || targetIndex < 0 || targetIndex >= frontFirst.length) return;
+  placeWireframeLayer(id, frontFirst[targetIndex].id, direction === 'down');
 }
 
 function toggleWireframeLayerVisibility(id) {
@@ -39801,6 +39922,9 @@ function installWireframeMakerEvents() {
     const action = actionButton.dataset.wireframeLayerAction;
     if (action === 'select') {
       selectWireframeElement(id, { additive: event.shiftKey || event.ctrlKey || event.metaKey, preferGroup: false });
+    } else if (action === 'options') {
+      wireframeOpenLayerOptionsId = wireframeOpenLayerOptionsId === id ? '' : id;
+      renderWireframeLayers();
     } else if (action === 'rename') {
       beginWireframeLayerRename(id, row);
     } else if (action === 'visibility') {
@@ -39812,6 +39936,7 @@ function installWireframeMakerEvents() {
     }
   });
 
+  enableWireframeLayerDragReorder();
   wireframeLayersList?.addEventListener('dblclick', event => {
     const main = event.target.closest('[data-wireframe-layer-action="select"]');
     const row = event.target.closest('[data-wireframe-layer-id]');
