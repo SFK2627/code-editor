@@ -550,6 +550,7 @@ const wireframeElementBg = document.getElementById('wireframeElementBg');
 const wireframeElementColor = document.getElementById('wireframeElementColor');
 const wireframeElementBorder = document.getElementById('wireframeElementBorder');
 const wireframeElementFontSize = document.getElementById('wireframeElementFontSize');
+const wireframeElementFontFamily = document.getElementById('wireframeElementFontFamily');
 const wireframeElementRadius = document.getElementById('wireframeElementRadius');
 const wireframeElementBorderWidth = document.getElementById('wireframeElementBorderWidth');
 const wireframeElementLinkTarget = document.getElementById('wireframeElementLinkTarget');
@@ -2838,6 +2839,32 @@ window.addEventListener('pagehide', () => { persistStudentHomeMusicState(true); 
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
   studentHomeMusic.suppressPersistence = false;
+  // V12: a cross-document Back from standalone Studio restored this already
+  // authenticated SPA. Verify the one-time UID before showing My Projects.
+  // The normal Studio bridge handles non-BFCache reloads instead.
+  try {
+    const key = 'g8code.officialStudio.return.v1';
+    const ticket = JSON.parse(sessionStorage.getItem(key) || 'null');
+    const age = Date.now() - Number(ticket?.at || 0);
+    if (ticket?.route === 'projects' && age >= -10000 && age < 180000) {
+      sessionStorage.removeItem(key);
+      sessionStorage.removeItem('g8code.wireframe.route.v1');
+      const uid = String(ticket.uid || '');
+      if (uid && appSession.mode === 'student' && appSession.student?.uid === uid &&
+          getFirebaseActiveUser?.()?.uid === uid) {
+        // The Studio departure temporarily bypassed unload protection. On a
+        // restored page we must re-arm that protection for later real exits.
+        appExitGuardState.allowNextUnload = false;
+        appExitGuardState.armed = history.state?.__ict8ExitGuard === 1;
+        void showStudentDashboard({ suppressStatusReminder: true, deferRefresh: true, skipProjectFlush: true });
+      } else {
+        // Do not display a prior student's cached project records to someone else.
+        if (typeof hideAllStudentScreens === 'function') hideAllStudentScreens();
+        showEntryGate();
+      }
+      return;
+    }
+  } catch (error) { console.warn('Wireframe BFCache return validation failed', error); }
   // Never display a previous student's cached private Home if Auth changed
   // while visiting another page. A fresh login gate requires verified Auth.
   if (appSession.mode === 'student' && appSession.student?.uid &&
@@ -6063,6 +6090,9 @@ async function handleProtectedBackNavigation() {
     return;
   }
   if (!appExitGuardState.armed) return;
+  // V12: a history return into an already-armed entry (e.g. from Wireframe)
+  // must not be mistaken for Back out of the app. Real exit hits the base entry.
+  if (history.state?.__ict8ExitGuard === 1) return;
 
   if (!shouldProtectAppExit()) {
     appExitGuardState.armed = false;
@@ -7969,6 +7999,22 @@ function getStudentProjectDocRef(uid, projectId) {
   return doc(firebaseSync.db, firebaseSync.collectionName, firebaseSync.documentId, 'students', uid, 'projects', projectId);
 }
 
+// Project inventory safety: individual Firestore project documents are the source
+// of truth. Never treat the profile projectIndex or a standalone editor's
+// one-project memory snapshot as a complete project inventory.
+async function fetchCanonicalStudentProjectDocuments(uid) {
+  const reference = getStudentProjectsCollectionRef(uid);
+  const modules = firebaseSync.modules;
+  const request = typeof modules.getDocsFromServer === 'function'
+    ? modules.getDocsFromServer(reference)
+    : typeof reference.get === 'function'
+      ? reference.get({ source: 'server' })
+      : modules.getDocs(reference);
+  const snapshot = await withTimeout(request, APP_NETWORK_TIMEOUT_MS,
+    'Checking your saved projects is taking longer than expected. Retry when connected.');
+  return Array.from(snapshot?.docs || []).map(row => ({ id: row.id, ...snapshotData(row) }));
+}
+
 function getStudentComplianceDocRef(studentId) {
   const { doc } = firebaseSync.modules;
   return doc(firebaseSync.db, firebaseSync.collectionName, firebaseSync.documentId, 'subjectCompliance', normalizeStudentId(studentId));
@@ -8413,7 +8459,7 @@ function mergeCloudProjectIndexIntoLocal(cloudIndex = []) {
 
 async function revalidateStudentProjectIndexFromCloud(options = {}) {
   const uid = String(appSession.student?.uid || '');
-  if (!uid || appSession.mode !== 'student' || navigator.onLine === false) return false;
+  if (!uid || appSession.mode !== 'student' || navigator.onLine === false || window.G8WireframeStandalone) return false;
   const now = Date.now();
   const force = options.force === true;
   const lastRevalidatedAt = Math.max(0, Number(studentProjectIndexRevalidatedAt.get(uid) || 0));
@@ -8421,40 +8467,44 @@ async function revalidateStudentProjectIndexFromCloud(options = {}) {
   if (studentProjectIndexRevalidatePromise) return studentProjectIndexRevalidatePromise;
   studentProjectIndexRevalidatedAt.set(uid, now);
 
+  // Unlike the old index-to-index comparison, this checks the canonical
+  // collection once per refresh window. It repairs incomplete indexes caused
+  // by older standalone Wireframe versions without deleting project docs.
   studentProjectIndexRevalidatePromise = (async () => {
     try {
-      const ready = await initFirebaseSync();
-      if (!ready || !firebaseSync.modules?.getDoc) return false;
-      const getFreshDoc = firebaseSync.modules.getDocFromServer || firebaseSync.modules.getDoc;
-      const snapshot = await getFreshDoc(getStudentDocRef(uid));
-      if (!snapshotExists(snapshot)) return false;
-      const cloudProfile = snapshotData(snapshot) || {};
-      const cloudIndex = getUsableStudentProjectIndex(cloudProfile);
-      if (!cloudIndex) return false;
-
-      const localIndex = buildProjectIndex(appSession.projects || []);
-      const localSignature = lightweightValueSignature(localIndex);
-      const cloudSignature = lightweightValueSignature(cloudIndex);
-
-      // Refresh only the lightweight list. Project source is fetched only when
-      // that exact project is opened, keeping cross-device sync fast and cheap.
-      appSession.student.projectCount = Math.max(0, Number(cloudProfile.projectCount || cloudIndex.length));
-      appSession.student.projectIndexVersion = Number(cloudProfile.projectIndexVersion || PROJECT_INDEX_VERSION);
-      appSession.student.projectIndex = cloudIndex.map(item => ({ ...item }));
-      appSession.student.projectIndexUpdatedAt = cloudProfile.projectIndexUpdatedAt || appSession.student.projectIndexUpdatedAt;
-      appSession.student.projectIndexInvalidatedAtMs = Math.max(0, Number(cloudProfile.projectIndexInvalidatedAtMs || 0));
-
-      if (cloudSignature !== localSignature) {
-        appSession.projects = mergeCloudProjectIndexIntoLocal(cloudIndex);
-        persistStudentProjectsCache();
-        renderStudentProjects();
-        updateStudentDashboardSaveFeedbackPanel();
-        if (projectDashboardStatus) projectDashboardStatus.textContent = `${appSession.projects.length} project${appSession.projects.length === 1 ? '' : 's'} · synced`;
-        return true;
+      if (!await initFirebaseSync()) return false;
+      const canonicalProjects = await fetchCanonicalStudentProjectDocuments(uid);
+      if (appSession.mode !== 'student' || appSession.student?.uid !== uid) return false;
+      const cached = Array.isArray(appSession.projects) ? appSession.projects : [];
+      // If a transient empty query conflicts with the student's visible saved
+      // list, preserve that list and do not publish an empty projectIndex.
+      const knownProjectCount = Math.max(cached.length,
+        Number(appSession.student?.projectCount || 0),
+        Array.isArray(appSession.student?.projectIndex) ? appSession.student.projectIndex.length : 0);
+      if (!canonicalProjects.length && knownProjectCount > 0) {
+        if (projectDashboardStatus) projectDashboardStatus.textContent =
+          'Could not verify the cloud project list. Your existing project list is preserved; retry later.';
+        return false;
       }
-      return false;
+      const localSignature = lightweightValueSignature(buildProjectIndex(cached));
+      const cloudSignature = lightweightValueSignature(buildProjectIndex(canonicalProjects));
+      if (localSignature === cloudSignature) return false;
+      appSession.projects = canonicalProjects.sort((a, b) =>
+        (timestampToDate(b.updatedAt)?.getTime() || 0) - (timestampToDate(a.updatedAt)?.getTime() || 0));
+      persistStudentProjectsCache();
+      setLocalStudentProjectIndex(appSession.projects);
+      renderStudentProjects();
+      updateStudentDashboardSaveFeedbackPanel();
+      if (projectDashboardStatus) projectDashboardStatus.textContent =
+        `${appSession.projects.length} saved project${appSession.projects.length === 1 ? '' : 's'} verified from Firebase`;
+      // Repair only the lightweight profile index after checking ALL documents.
+      // No project document is created, modified or deleted by this operation.
+      void persistStudentProjectIndex({ critical: true }).catch(() => false);
+      return true;
     } catch (error) {
-      console.info('Cross-device project index refresh skipped.', error);
+      console.warn('Full project inventory verification skipped; local list preserved.', error);
+      if (projectDashboardStatus && !(appSession.projects || []).length)
+        projectDashboardStatus.textContent = 'Could not verify saved projects. Tap Check Firebase below to retry.';
       return false;
     } finally {
       studentProjectIndexRevalidatePromise = null;
@@ -10615,6 +10665,14 @@ async function loadStudentProjects(options = {}) {
   if (!student) return [];
   const ready = await initFirebaseSync();
   if (!ready) {
+    const offline = loadStudentProjectsCache();
+    if (offline.length) {
+      appSession.projects = offline;
+      renderStudentProjects();
+      if (projectDashboardStatus) projectDashboardStatus.textContent =
+        `Showing ${offline.length} cached project${offline.length === 1 ? '' : 's'}; Firebase connection unavailable.`;
+      return offline;
+    }
     if (projectDashboardStatus) projectDashboardStatus.textContent = 'Could not connect to saved projects.';
     return [];
   }
@@ -10651,18 +10709,20 @@ async function loadStudentProjects(options = {}) {
     }
 
     if (projectDashboardStatus) projectDashboardStatus.textContent = 'Loading projects...';
-    const { getDocs } = firebaseSync.modules;
-    const projectDocs = await withSelectiveFirestoreCache(`studentProjects:${student.uid}`, SELECTIVE_CACHE_SHORT_MS, async () => {
-      const snapshot = await withTimeout(
-        getDocs(getStudentProjectsCollectionRef(student.uid)),
-        APP_NETWORK_TIMEOUT_MS,
-        'Loading projects is taking too long. Please check the internet connection, then try again.'
-      );
-      return (snapshot.docs || []).map(docSnapshot => ({
-        id: docSnapshot.id,
-        ...snapshotData(docSnapshot)
-      }));
-    }, options);
+    const projectDocs = await withSelectiveFirestoreCache(`studentProjects:${student.uid}`,
+      SELECTIVE_CACHE_SHORT_MS, () => fetchCanonicalStudentProjectDocuments(student.uid), options);
+    // A session switch during the network request must not change another
+    // student's project list or local cache.
+    if (appSession.mode !== 'student' || appSession.student?.uid !== student.uid) return [];
+    const knownProjectCount = Math.max((appSession.projects || []).length,
+      Number(student.projectCount || 0),
+      Array.isArray(student.projectIndex) ? student.projectIndex.length : 0,
+      loadStudentProjectsCache().length);
+    if (!projectDocs.length && knownProjectCount > 0) {
+      if (projectDashboardStatus) projectDashboardStatus.textContent =
+        'Firebase returned no projects; existing project information is preserved for safety.';
+      return appSession.projects;
+    }
     appSession.projects = projectDocs.map(project => ({ ...project })).sort((a, b) => {
       const aTime = timestampToDate(a.updatedAt)?.getTime() || 0;
       const bTime = timestampToDate(b.updatedAt)?.getTime() || 0;
@@ -14000,7 +14060,7 @@ function renderStudentProjects() {
         <div class="student-auth-icon">💻</div>
         <h3>${appSession.projects.length ? 'No matching project' : 'Create your first project'}</h3>
         <p>${appSession.projects.length ? 'Try a different search or filter.' : 'Create a Code Project or plan a responsive website with the Wireframe Maker.'}</p>
-        ${appSession.projects.length ? '' : '<button class="primary-btn" type="button" data-project-action="new">+ New Project</button>'}
+        ${appSession.projects.length ? '' : '<button class="primary-btn" type="button" data-project-action="verify-cloud">Check Firebase for Saved Projects</button><button class="ghost-btn" type="button" data-project-action="new">+ New Project</button>'}
       </div>`;
     return;
   }
@@ -15166,16 +15226,18 @@ async function getStudentProject(projectId, options = {}) {
     markStudentProjectCloudFresh(id);
     if (!snapshotExists(snapshot)) {
       // Another device may have deleted the project. Remove the stale local card.
-      appSession.projects = (appSession.projects || []).filter(project => String(project.id || '') !== id);
-      persistStudentProjectsCache();
-      renderStudentProjects();
+      // One failed exact-document lookup is not proof that the entire
+      // student's inventory should be altered. Preserve the cached card.
+      console.warn('Saved project could not be verified. No project-list changes made.', id);
       return null;
     }
     const loaded = { id, ...snapshotData(snapshot) };
     const index = appSession.projects.findIndex(project => String(project.id || '') === id);
     if (index >= 0) appSession.projects[index] = { ...appSession.projects[index], ...loaded };
     else appSession.projects.unshift(loaded);
-    persistStudentProjectsCache();
+    // Standalone Wireframe loads ONE exact project. That is never a full list.
+    // Writing that partial array previously hid other Code/Wireframe projects.
+    if (!window.G8WireframeStandalone) persistStudentProjectsCache();
     return appSession.projects.find(project => String(project.id || '') === id) || loaded;
   } catch (error) {
     // Cross-device freshness must never make a previously cached project unusable
@@ -15216,7 +15278,7 @@ async function openStudentProject(projectId) {
     if (String(project.projectType || '').toLowerCase() === 'wireframe' && !window.G8WireframeStandalone) {
       // V7: never reveal the legacy embedded editor as a fallback. A navigation
       // error must be reported, not silently render the old workspace first.
-      sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({uid: appSession.student.uid, projectId: String(projectId), from: 'index.html', at: Date.now()}));
+      sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({uid: appSession.student.uid, projectId: String(projectId), from: 'index.html', historyLength: history.length, at: Date.now()}));
       window.ICT8AppExitGuard?.allowNextUnload?.();
       window.location.assign('wireframe-v2.html?' + new URLSearchParams({project: String(projectId)}));
       return;
@@ -36609,6 +36671,26 @@ function wireframeDataUrlApproxKb(src) {
   return Math.max(1, Math.round((base64Length * 0.75) / 1024));
 }
 
+// Allowed font names only: prevents arbitrary CSS injection in saved projects and exports.
+const WIREFRAME_FONT_STACKS = Object.freeze({
+  'System UI': 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  'Arial': 'Arial, Helvetica, sans-serif',
+  'Inter': 'Inter, Arial, sans-serif',
+  'Roboto': 'Roboto, Arial, sans-serif',
+  'Georgia': 'Georgia, serif',
+  'Times New Roman': '"Times New Roman", Times, serif',
+  'Verdana': 'Verdana, Geneva, sans-serif',
+  'Tahoma': 'Tahoma, Geneva, sans-serif',
+  'Trebuchet MS': '"Trebuchet MS", Arial, sans-serif',
+  'Courier New': '"Courier New", Courier, monospace'
+});
+function safeWireframeFontFamily(value) {
+  return Object.hasOwn(WIREFRAME_FONT_STACKS, String(value || '')) ? String(value) : 'System UI';
+}
+function wireframeFontStack(value) {
+  return WIREFRAME_FONT_STACKS[safeWireframeFontFamily(value)];
+}
+
 function normalizeWireframeElement(raw, index = 0) {
   const type = WIREFRAME_DEFAULT_STYLES[raw?.type] ? raw.type : 'text';
   const defaults = WIREFRAME_DEFAULT_STYLES[type];
@@ -36632,6 +36714,7 @@ function normalizeWireframeElement(raw, index = 0) {
       borderWidth: clampWireframeNumber(style.borderWidth, 0, 8, defaults.borderWidth),
       radius: clampWireframeNumber(style.radius, 0, 80, defaults.radius),
       fontSize: clampWireframeNumber(style.fontSize, 10, 72, defaults.fontSize),
+      fontFamily: safeWireframeFontFamily(style.fontFamily),
       padding: style.padding == null ? null : clampWireframeNumber(style.padding, 0, 64, 12),
       textAlign: ['left', 'center', 'right'].includes(style.textAlign) ? style.textAlign : defaults.textAlign,
       fontWeight: clampWireframeNumber(style.fontWeight, 300, 900, defaults.fontWeight)
@@ -37142,6 +37225,7 @@ function makeWireframeElementNode(element, { interactive = true, selected = fals
   node.style.borderWidth = `${element.style.borderWidth}px`;
   node.style.borderRadius = `${element.style.radius}px`;
   node.style.fontSize = `${element.style.fontSize}px`;
+  node.style.fontFamily = wireframeFontStack(element.style.fontFamily);
   if (element.style.padding != null) node.style.setProperty('--wf-element-padding', `${element.style.padding}px`);
   else node.style.removeProperty('--wf-element-padding');
   node.style.textAlign = element.style.textAlign;
@@ -37200,6 +37284,7 @@ function updateWireframeElementNode(element) {
   node.style.borderWidth = `${element.style.borderWidth}px`;
   node.style.borderRadius = `${element.style.radius}px`;
   node.style.fontSize = `${element.style.fontSize}px`;
+  node.style.fontFamily = wireframeFontStack(element.style.fontFamily);
   if (element.style.padding != null) node.style.setProperty('--wf-element-padding', `${element.style.padding}px`);
   else node.style.removeProperty('--wf-element-padding');
   node.style.textAlign = element.style.textAlign;
@@ -37358,6 +37443,7 @@ function syncWireframeProperties() {
   setPropertyValue(wireframeElementColor, element.style.color);
   setPropertyValue(wireframeElementBorder, element.style.borderColor);
   setPropertyValue(wireframeElementFontSize, String(element.style.fontSize));
+  setPropertyValue(wireframeElementFontFamily, safeWireframeFontFamily(element.style.fontFamily));
   setPropertyValue(wireframeElementRadius, String(element.style.radius));
   setPropertyValue(wireframeElementBorderWidth, String(element.style.borderWidth));
   setPropertyValue(wireframeElementX, String(Math.round(layout.x)));
@@ -37435,6 +37521,10 @@ function openWireframePageDialog(mode = 'add') {
   showWireframePageDialogError('');
   if (wireframePageDialogKicker) wireframePageDialogKicker.textContent = wireframeMakerState.pageDialogMode === 'rename' ? 'Current Page' : 'Wireframe Page';
   if (wireframePageDialogTitle) wireframePageDialogTitle.textContent = wireframeMakerState.pageDialogMode === 'rename' ? 'Rename Page' : 'Add Page';
+  const pageDialogSubtitle = document.getElementById('wireframePageDialogSubtitle');
+  if (pageDialogSubtitle) pageDialogSubtitle.textContent = wireframeMakerState.pageDialogMode === 'rename'
+    ? 'Update the name shown in your Pages bar.'
+    : 'Give your page a short, easy-to-recognize name.';
   if (saveWireframePageDialogBtn) saveWireframePageDialogBtn.textContent = wireframeMakerState.pageDialogMode === 'rename' ? 'Save Page Name' : 'Add Page';
   if (wireframePageNameInput) wireframePageNameInput.value = wireframeMakerState.pageDialogMode === 'rename' ? (page?.name || '') : '';
   wireframePageDialogOverlay?.classList.remove('hidden');
@@ -38106,12 +38196,17 @@ async function saveWireframeProject({ silent = false, immediate = false, reason 
         if (!changedDuringSave) cached.wireframeData = cleanData;
         cached.updatedAt = new Date();
       }
-      persistStudentProjectsCache();
-      setLocalStudentProjectIndex(appSession.projects);
-      invalidateAdminProjectsCache(uidBeingSaved);
-      if (isWireframeImmediateSaveReason(reason) && appSession.student?.uid === uidBeingSaved) {
-        void persistStudentProjectIndex({ force: true });
+      if (!window.G8WireframeStandalone) {
+        // The embedded editor has the full My Projects collection. A standalone
+        // editor knows only the opened project, so it MUST NOT replace the
+        // student's complete cache or publish a one-item projectIndex.
+        persistStudentProjectsCache();
+        setLocalStudentProjectIndex(appSession.projects);
+        if (isWireframeImmediateSaveReason(reason) && appSession.student?.uid === uidBeingSaved) {
+          void persistStudentProjectIndex({ force: true });
+        }
       }
+      invalidateAdminProjectsCache(uidBeingSaved);
       if (wireframeMakerState.dirty) {
         setWireframeSaveState('Local copy · cloud pending', 'unsaved');
       } else {
@@ -38308,6 +38403,7 @@ function buildWireframeStarterCss(data) {
   border: ${Math.round(Number(style.borderWidth || 0))}px solid ${style.borderColor};
   border-radius: ${Math.round(Number(style.radius || 0))}px;
   font-size: ${Math.round(Number(style.fontSize || 16))}px;
+  font-family: ${wireframeFontStack(style.fontFamily)};
   padding: ${style.padding == null ? '12px' : Math.round(Number(style.padding)) + 'px'};
   font-weight: ${Math.round(Number(style.fontWeight || 400))};
   text-align: ${style.textAlign};
@@ -38586,7 +38682,7 @@ function drawWireframeExportText(ctx, element, layout) {
   ctx.save();
   wireframeRoundedRectPath(ctx, layout.x, layout.y, layout.w, layout.h, style.radius || 0);
   ctx.clip();
-  ctx.font = `${fontWeight} ${fontSize}px Arial, Helvetica, sans-serif`;
+  ctx.font = `${fontWeight} ${fontSize}px ${wireframeFontStack(style.fontFamily)}`;
   ctx.fillStyle = style.color || '#0f172a';
   ctx.textBaseline = 'top';
   ctx.textAlign = ['center', 'right'].includes(style.textAlign) ? style.textAlign : 'left';
@@ -39018,7 +39114,7 @@ async function openWireframeMaker(project) {
   if (!project) return;
   if (!window.G8WireframeStandalone) {
     if (!appSession.student?.uid || !project.id) throw new Error('Sign in to open a wireframe project.');
-    sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({uid: appSession.student.uid, projectId: String(project.id), from: 'index.html', at: Date.now()}));
+    sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({uid: appSession.student.uid, projectId: String(project.id), from: 'index.html', historyLength: history.length, at: Date.now()}));
     window.ICT8AppExitGuard?.allowNextUnload?.();
     window.location.assign('wireframe-v2.html?' + new URLSearchParams({project: String(project.id)}));
     return;
@@ -39101,7 +39197,10 @@ async function closeWireframeMakerToDashboard() {
     return;
   }
   closeWireframePageDialog();
-  if (wireframeMakerState.dirty) {
+  // V12: join-only guests are editing the host's P2P snapshot, not their own
+  // Firestore project. Cloud Save is intentionally blocked for them, so the
+  // normal Save & Leave prompt would otherwise prevent returning at all.
+  if (wireframeMakerState.dirty && !window.G8WFJoinOnly) {
     if (isWireframeAutosaveEnabled()) {
       const saved = await saveWireframeProject({ silent: false, immediate: true, reason: 'manual' });
       if (!saved && navigator.onLine !== false) return;
@@ -39123,6 +39222,31 @@ async function closeWireframeMakerToDashboard() {
       }
     }
   }
+  if (window.G8WireframeStandalone) {
+    // V12: do not hide or dispose of the live editor until navigation is real.
+    // An authenticated same-tab history return can restore My Projects from
+    // BFCache instead of booting the entire Firebase SPA on every click.
+    if (wireframeBackBtn?.dataset.returning === '1') return;
+    if (wireframeBackBtn) {
+      wireframeBackBtn.dataset.returning = '1';
+      wireframeBackBtn.disabled = true;
+    }
+    try {
+      if (typeof window.G8WFReturnToProjects !== 'function' || !window.G8WFReturnToProjects()) {
+        throw new Error('The verified return route is unavailable.');
+      }
+    } catch (error) {
+      if (wireframeBackBtn) {
+        wireframeBackBtn.disabled = false;
+        delete wireframeBackBtn.dataset.returning;
+      }
+      // Never cover the editor with the launch-error screen on a return error.
+      await appAlert(error?.message || 'Could not return to My Projects. Please try again.', {
+        title: 'Return to My Projects', icon: '↩'
+      });
+    }
+    return;
+  }
   wireframeMakerScreen?.classList.add('hidden');
   wireframeMakerScreen?.classList.remove('is-focus-mode');
   document.body.classList.remove('wireframe-maker-active');
@@ -39130,38 +39254,6 @@ async function closeWireframeMakerToDashboard() {
   wireframeMakerState.preview = false;
   wireframeMakerState.focusMode = false;
   resetWireframeHistory();
-  if (window.G8WireframeStandalone) {
-    // Standalone and My Projects are separate documents. History offsets are
-    // not stable: the unload guard can insert same-document history entries and
-    // BFCache may or may not restore the former document. Use one verified,
-    // one-time route ticket and a deterministic replace instead.
-    if (wireframeBackBtn?.dataset.returning === '1') return;
-    const uid = String(appSession.student?.uid || '');
-    const activeUid = String(getFirebaseActiveUser?.()?.uid || '');
-    if (!uid || uid !== activeUid) {
-      window.G8WFShowLaunchError?.('Your student session changed. Sign in to G8Code again before opening your projects.');
-      return;
-    }
-    if (wireframeBackBtn) {
-      wireframeBackBtn.dataset.returning = '1';
-      wireframeBackBtn.disabled = true;
-    }
-    try {
-      sessionStorage.setItem('g8code.officialStudio.return.v1', JSON.stringify({
-        route: 'projects', uid, at: Date.now()
-      }));
-      sessionStorage.removeItem('g8code.wireframe.route.v1');
-      window.ICT8AppExitGuard?.allowNextUnload?.();
-      window.location.replace('index.html');
-    } catch (error) {
-      if (wireframeBackBtn) {
-        wireframeBackBtn.disabled = false;
-        delete wireframeBackBtn.dataset.returning;
-      }
-      window.G8WFShowLaunchError?.('Unable to return to My Projects: ' + (error?.message || error));
-    }
-    return;
-  }
   await showStudentDashboard();
 }
 
@@ -39467,6 +39559,7 @@ function updateSelectedWireframeFromProperties(source) {
   else if (source === wireframeElementColor) element.style.color = safeWireframeColor(source.value, element.style.color);
   else if (source === wireframeElementBorder) element.style.borderColor = safeWireframeColor(source.value, element.style.borderColor);
   else if (source === wireframeElementFontSize) element.style.fontSize = clampWireframeNumber(source.value, 10, 72, element.style.fontSize);
+  else if (source === wireframeElementFontFamily) element.style.fontFamily = safeWireframeFontFamily(source.value);
   else if (source === wireframeElementRadius) element.style.radius = clampWireframeNumber(source.value, 0, 80, element.style.radius);
   else if (source === wireframeElementBorderWidth) element.style.borderWidth = clampWireframeNumber(source.value, 0, 8, element.style.borderWidth);
   else if (source?.id === 'wireframeElementPadding') element.style.padding = clampWireframeNumber(source.value, 0, 64, element.style.padding ?? 12);
@@ -39750,7 +39843,7 @@ function installWireframeMakerEvents() {
   window.addEventListener('pointercancel', endWireframePointerInteraction);
 
   [wireframeElementLayerName, wireframeElementText, wireframeElementBg, wireframeElementColor, wireframeElementBorder,
-    wireframeElementFontSize, wireframeElementRadius, wireframeElementBorderWidth,
+    wireframeElementFontSize, wireframeElementFontFamily, wireframeElementRadius, wireframeElementBorderWidth,
     wireframeElementX, wireframeElementY, wireframeElementW, wireframeElementH]
     .filter(Boolean)
     .forEach(input => input.addEventListener('input', () => updateSelectedWireframeFromProperties(input)));
@@ -39928,8 +40021,8 @@ studentProjectsGrid?.addEventListener('click', async event => {
     openProjectTypeDialog();
     return;
   }
-  if (action === 'retry-load') {
-    await loadStudentProjects();
+  if (action === 'retry-load' || action === 'verify-cloud') {
+    await loadStudentProjects({ force: true });
     return;
   }
   const projectCard = actionButton.closest('[data-project-id]');
@@ -44104,7 +44197,7 @@ document.addEventListener('webkitfullscreenchange', () => scheduleDesktopMonitor
       target.searchParams.set('join', code);
       if (isWireframe) {
         sessionStorage.setItem('g8code.wireframe.route.v1', JSON.stringify({
-          uid: appSession.student.uid, joinCode: code, from: 'index.html', at: Date.now()
+          uid: appSession.student.uid, joinCode: code, from: 'index.html', historyLength: history.length, at: Date.now()
         }));
       }
       closeCollabOverlay();

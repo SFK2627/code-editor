@@ -5,6 +5,13 @@
   document.documentElement.classList.add('wf-standalone-booting');
   window.G8WFEditorStateReady = false;
   window.G8WFChromeReady = false;
+  window.G8WFLaunchStage = 'Preparing editor';
+  window.G8WFSetLaunchStage = stage => {
+    window.G8WFLaunchStage = String(stage || 'Preparing editor');
+    if (!document.documentElement.classList.contains('wf-standalone-booting')) return;
+    const status = document.getElementById('wfStandaloneBootStatus');
+    if (status) status.textContent = window.G8WFLaunchStage + '…';
+  };
   window.G8WFRevealIfReady = () => {
     if (!window.G8WFEditorStateReady || !window.G8WFChromeReady) return;
     document.documentElement.classList.remove('wf-standalone-booting');
@@ -19,9 +26,13 @@
   };
   window.G8WireframeStandalone = true;
   window.setTimeout(() => {
-    if (document.documentElement.classList.contains('wf-standalone-booting')) {
-      window.G8WFShowLaunchError?.('This wireframe is taking longer than expected to open. Check the connection, or return to G8Code and try again.');
-    }
+    if (!document.documentElement.classList.contains('wf-standalone-booting')) return;
+    // The engine can be awaiting the student's recovery confirmation.
+    // Keep that dialog usable rather than covering it with a generic timeout.
+    const dialog = document.getElementById('appDialogOverlay');
+    if (dialog && !dialog.classList.contains('hidden')) return;
+    const step = window.G8WFLaunchStage || 'Opening project';
+    window.G8WFShowLaunchError?.(`Still opening: ${step}. If this continues, return to My Projects and retry. Your saved work is not deleted.`);
   }, 25000);
   // Local test works only from file:// or a loopback server. It is never enabled
   // on the published site, even if somebody adds ?localTest=1 to its URL.
@@ -57,6 +68,13 @@
 html.wf-standalone-booting body > :not(#wfStandaloneBootCover):not(script):not(noscript) { visibility:hidden!important; }
 html.wf-standalone-booting body #wfStandaloneBootCover {
  display:flex!important;visibility:visible!important;
+}
+/* The engine may ask about a newer locally-recovered draft BEFORE opening the
+   canvas. The startup cover must not hide this REQUIRED confirmation dialog.
+   Otherwise openWireframeMaker() awaits a button the student cannot see. */
+html.wf-standalone-booting body > #appDialogOverlay:not(.hidden) {
+ visibility:visible!important;pointer-events:auto!important;
+ z-index:2147483550!important;
 }
 #wfStandaloneBootCover {display:none;position:fixed;inset:0;z-index:2147483000;
  align-items:center;justify-content:center;background:#f5f7fa;color:#223047;
@@ -678,7 +696,9 @@ html.wf-standalone-booting body #wfStandaloneBootCover {
 <link rel="stylesheet" href="student-modal-compact.css?v=532" />
 <link rel="stylesheet" href="mobile-student-nav-v39.css?v=20261106-v42-icon-text-color-sync" />
 <link rel="stylesheet" href="login-admin-shortcuts.css?v=20261108-v11" />
-<link rel="stylesheet" href="wireframe-v2.css?v=10">
+<link rel="stylesheet" href="wireframe-v2.css?v=122-mobile-tap-boot">
+<link rel="stylesheet" href="wireframe-mobile-context.css?v=1-canva-context">
+<link rel="stylesheet" href="wireframe-editing-v11.css?v=1">
 <link rel="stylesheet" href="g8code-v11-collab-roles.css?v=11">
 </head>
 <body class="entry-gate-active">
@@ -2109,6 +2129,7 @@ html.wf-standalone-booting body #wfStandaloneBootCover {
         <span class="wireframe-pagebar-label">Pages</span>
         <div id="wireframePageTabs" class="wireframe-page-tabs" role="tablist" aria-label="Website wireframe pages"></div>
       </div>
+      <button id="wfV12AddPage" class="wf-v12-quick-add" type="button" aria-label="Add a page" title="Add Page">＋</button>
       <div class="wireframe-pagebar-actions">
         <button id="wireframeAddPageBtn" class="ghost-btn" type="button">＋ Page</button>
         <button id="wireframeRenamePageBtn" class="ghost-btn" type="button">✏ Rename</button>
@@ -2229,6 +2250,15 @@ html.wf-standalone-booting body #wfStandaloneBootCover {
               <label>Background<input id="wireframeElementBg" type="color" value="#ffffff" /></label>
               <label>Text color<input id="wireframeElementColor" type="color" value="#111827" /></label>
               <label>Border color<input id="wireframeElementBorder" type="color" value="#94a3b8" /></label>
+              <label class="wf-font-family-field">Font family
+                <select id="wireframeElementFontFamily" aria-label="Font family">
+                  <option value="System UI">System UI</option><option value="Arial">Arial</option>
+                  <option value="Inter">Inter</option><option value="Roboto">Roboto</option>
+                  <option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option>
+                  <option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option>
+                  <option value="Trebuchet MS">Trebuchet MS</option><option value="Courier New">Courier New</option>
+                </select>
+              </label>
               <label>Text size<input id="wireframeElementFontSize" type="number" min="10" max="72" step="1" value="16" /></label>
               <label>Round corners<input id="wireframeElementRadius" type="number" min="0" max="80" step="1" value="8" /></label>
               <label>Border width<input id="wireframeElementBorderWidth" type="number" min="0" max="8" step="1" value="1" /></label>
@@ -2261,18 +2291,23 @@ html.wf-standalone-booting body #wfStandaloneBootCover {
     </main>
   </div>
 
-  <div id="wireframePageDialogOverlay" class="student-auth-overlay wireframe-page-dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wireframePageDialogTitle">
-    <div class="student-auth-card wireframe-page-dialog-card">
-      <button id="closeWireframePageDialogBtn" class="icon-btn auth-close-btn" type="button" aria-label="Close page dialog">×</button>
-      <div class="student-auth-icon">▦</div>
-      <p id="wireframePageDialogKicker" class="section-kicker">Wireframe Page</p>
-      <h2 id="wireframePageDialogTitle">Add Page</h2>
-      <label>Page Name
-        <input id="wireframePageNameInput" type="text" maxlength="32" autocomplete="off" placeholder="Example: About" />
-      </label>
-      <p id="wireframePageDialogError" class="login-error hidden" role="alert"></p>
-      <button id="saveWireframePageDialogBtn" class="primary-btn wide-btn" type="button">Add Page</button>
-      <button id="cancelWireframePageDialogBtn" class="ghost-btn wide-btn" type="button">Cancel</button>
+  <div id="wireframePageDialogOverlay" class="wireframe-page-dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wireframePageDialogTitle">
+    <div class="wireframe-page-dialog-card">
+      <header class="wf-page-dialog-head">
+        <div class="wf-page-dialog-heading"><span class="wf-page-dialog-icon" aria-hidden="true">▣</span><div>
+          <p id="wireframePageDialogKicker" class="wf-page-dialog-kicker">Wireframe page</p>
+          <h2 id="wireframePageDialogTitle">Add Page</h2>
+        </div></div>
+        <button id="closeWireframePageDialogBtn" class="wf-page-dialog-close" type="button" aria-label="Close page dialog">×</button>
+      </header>
+      <p id="wireframePageDialogSubtitle" class="wf-page-dialog-subtitle">Give your page a short, easy-to-recognize name.</p>
+      <label class="wf-page-dialog-label" for="wireframePageNameInput">Page name</label>
+      <input id="wireframePageNameInput" type="text" maxlength="32" autocomplete="off" placeholder="e.g. About Us" />
+      <p id="wireframePageDialogError" class="wf-page-dialog-error hidden" role="alert"></p>
+      <footer class="wf-page-dialog-actions">
+        <button id="cancelWireframePageDialogBtn" class="wf-page-dialog-cancel" type="button">Cancel</button>
+        <button id="saveWireframePageDialogBtn" class="wf-page-dialog-save" type="button">Add Page</button>
+      </footer>
     </div>
   </div>
 
@@ -5847,7 +5882,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=wireframe-v10-selection-session"></script>
+  <script src="script.js?v=wireframe-v12-project-inventory-safe"></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261102-v239-guest-theme-sync"></script>
   <script src="student-projects-unified.js?v=20261102-projects-header-home-v2"></script>
@@ -5868,7 +5903,7 @@ https://example.com/song3.mp3"></textarea>
     }, true);
   })();
   </script>
-  <script src="student-official-editor-bridge.js?v=wireframe-v10-return"></script>
+  <script src="student-official-editor-bridge.js?v=wireframe-v12-2-startup"></script>
   <script>
     // v410 fallback: keep the desktop editor settings popover working even if older cached
     // toolbar code fails before binding the click handler.
@@ -6253,6 +6288,8 @@ https://example.com/song3.mp3"></textarea>
   <p id="wfCollabStatus" role="status" aria-live="polite"></p>
 </dialog>
 <script src="wireframe-live-collab.js?v=11-role-save-ownership"></script>
-<script src="wireframe-v2.js?v=11-role-save-ownership"></script>
+<script src="wireframe-v2.js?v=122-mobile-tap-boot"></script>
+<script src="wireframe-mobile-context.js?v=1-canva-context"></script>
+<script src="wireframe-editing-v11.js?v=1"></script>
 </body>
 </html>

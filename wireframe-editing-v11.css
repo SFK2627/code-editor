@@ -1,0 +1,174 @@
+/* Wireframe V11: in-place text editing, numeric sliders and compact mobile tools. */
+#wireframeMakerScreen .wireframe-element.wf-inline-edit-active {
+ outline:2px solid #4f74dd!important;outline-offset:2px;cursor:text!important;
+ touch-action:auto!important;
+}
+#wireframeMakerScreen .wf-inline-edit-active .wireframe-element-content,
+#wireframeMakerScreen .wf-inline-edit-active .wireframe-element-text {
+ cursor:text!important;user-select:text!important;-webkit-user-select:text!important;
+ touch-action:auto!important;
+}
+#wireframeMakerScreen .wf-inline-edit-active .wireframe-element-text[contenteditable] {
+ display:block;min-width:10px;min-height:1em;white-space:pre-wrap;overflow-wrap:anywhere;
+ outline:none!important;caret-color:currentColor;
+}
+#wireframeMakerScreen .wf-inline-edit-active .wireframe-resize-handle,
+#wireframeMakerScreen .wf-inline-edit-active .wireframe-element-type-tag {pointer-events:none!important}
+#wireframeMakerScreen .wf-font-family-field {grid-column:1 / -1}
+#wireframeMakerScreen .wf-font-family-field select {width:100%;min-width:0}
+#wireframeMakerScreen .wf-slider-control {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(53px,64px) auto;
+ align-items:center;gap:8px;min-width:0;width:100%;box-sizing:border-box;
+}
+#wireframeMakerScreen .wf-slider-control .wf-slider-track {
+ appearance:auto!important;-webkit-appearance:auto!important;
+ width:100%!important;min-width:0!important;height:24px!important;
+ padding:0!important;margin:0!important;background:transparent!important;
+ border:0!important;box-shadow:none!important;accent-color:var(--wf-accent,#506dcc);
+ touch-action:pan-y;
+}
+#wireframeMakerScreen .wf-slider-control .wf-slider-number {
+ appearance:textfield;min-width:0!important;width:100%!important;
+ height:36px!important;min-height:36px!important;padding:5px 4px!important;
+ text-align:center;box-sizing:border-box;
+}
+#wireframeMakerScreen .wf-slider-control .wf-slider-unit {
+ font:600 11px/1 system-ui,sans-serif;color:var(--wf-sub,#687386);
+}
+#wireframeMakerScreen .wf-slider-control input::-webkit-inner-spin-button {opacity:1}
+/* Mobile property panels: no desktop min-widths, no clipped numeric controls. */
+@media(max-width:980px) {
+ #wireframeMakerScreen.wf-refined .wireframe-properties,
+ #wireframeMakerScreen.wf-refined .wireframe-element-properties,
+ #wireframeMakerScreen.wf-refined .wf-v121-property-panel {
+  min-width:0!important;max-width:100%!important;box-sizing:border-box;
+ }
+ #wireframeMakerScreen.wf-refined .wireframe-properties :is(.wf-properties-grid,.wireframe-property-two-col) {
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%;min-width:0;gap:11px;
+ }
+ #wireframeMakerScreen.wf-refined .wireframe-properties label,
+ #wireframeMakerScreen.wf-refined .wf-context-sheet-body label {
+  min-width:0!important;max-width:100%!important;box-sizing:border-box;
+ }
+ #wireframeMakerScreen.wf-refined .wireframe-properties :is(input,select,textarea) {
+  max-width:100%;box-sizing:border-box;
+ }
+}
+@media(max-width:700px){
+ /* Four touch targets, small and translucent, without visible labels. */
+ #wireframeMakerScreen.wf-refined .wf-context-float:not([hidden]) {
+  width:156px!important;min-height:38px!important;max-width:calc(100vw - 12px)!important;
+  padding:2px 4px!important;gap:0!important;
+  border:1px solid color-mix(in srgb,var(--wf-line) 70%,transparent)!important;
+  border-radius:10px!important;
+  background:color-mix(in srgb,var(--wf-surface) 78%,transparent)!important;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 4px 14px #0002!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-context-action {
+  height:34px!important;min-height:34px!important;min-width:34px!important;
+  gap:0!important;border-radius:7px!important;padding:2px!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-context-action span {display:none!important}
+ #wireframeMakerScreen.wf-refined .wf-context-action svg {width:17px!important;height:17px!important}
+ #wireframeMakerScreen.wf-refined .wf-context-action:focus-visible {outline:2px solid var(--wf-accent)!important}
+ #wireframeMakerScreen.wf-refined .wf-context-sheet:not([hidden]) {
+  width:min(410px,calc(100vw - 12px))!important;
+  max-height:min(62dvh,calc(100dvh - 106px - var(--wf-context-keyboard,0px)))!important;
+  left:50%!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-context-sheet-body {
+  min-width:0!important;padding:12px!important;gap:10px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-context-sheet-body .wf-slider-control {gap:6px}
+ #wireframeMakerScreen.wf-refined .wf-context-sheet-body .wf-slider-control .wf-slider-number {
+  width:100%!important;min-width:0!important;padding:4px!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-context-sheet-body label {width:100%!important;min-width:0!important}
+ #wireframeMakerScreen.wf-refined .wf-context-sheet-body :is(input,select,textarea) {min-width:0!important}
+}
+
+/* V13 mobile More Actions — one independently scrollable, centered icon rail.
+   Keep the shell and close control fixed, let only the action list scroll.
+   No permanent scrollbar gutter may shift icons away from the rail center. */
+@media(max-width:980px){
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"]{
+  position:fixed!important;inset:0!important;
+  width:100vw!important;height:100dvh!important;
+  display:flex!important;align-items:stretch!important;justify-content:flex-end!important;
+  padding:0!important;margin:0!important;overflow:hidden!important;
+  overscroll-behavior:contain!important;z-index:1200!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-mobile-sheet{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  box-sizing:border-box!important;flex:0 0 68px!important;
+  width:68px!important;min-width:68px!important;max-width:68px!important;
+  height:100%!important;height:100dvh!important;
+  min-height:0!important;max-height:100dvh!important;
+  margin:0!important;padding:0!important;
+  border-radius:13px 0 0 13px!important;overflow:hidden!important;
+  scrollbar-width:none!important;
+  box-shadow:-10px 0 32px #0003!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-mobile-sheet header{
+  position:relative!important;top:auto!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;flex:0 0 52px!important;
+  height:52px!important;min-height:52px!important;max-height:52px!important;
+  padding:4px!important;margin:0!important;border-bottom:1px solid var(--wf-line)!important;
+  background:var(--wf-surface)!important;z-index:2!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-mobile-sheet h2{display:none!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] #wfSheetClose{
+  display:grid!important;place-items:center!important;position:static!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  margin:0 auto!important;padding:11px!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-mobile-sheet-body{
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:flex-start!important;
+  box-sizing:border-box!important;position:relative!important;
+  flex:1 1 0px!important;min-height:0!important;min-width:0!important;
+  height:0!important;width:100%!important;max-width:100%!important;
+  padding:8px 0 calc(28px + env(safe-area-inset-bottom,0px))!important;
+  margin:0!important;gap:4px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  scrollbar-width:none!important;scrollbar-gutter:auto!important;
+  -ms-overflow-style:none!important;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;overscroll-behavior-y:contain!important;
+  overscroll-behavior-x:none!important;overflow-anchor:none!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-mobile-sheet-body::-webkit-scrollbar,
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-mobile-sheet::-webkit-scrollbar{
+  width:0!important;height:0!important;display:none!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-icon{
+  display:grid!important;place-items:center!important;position:relative!important;
+  flex:0 0 48px!important;width:48px!important;max-width:48px!important;min-width:48px!important;
+  height:48px!important;min-height:48px!important;max-height:48px!important;
+  padding:0!important;margin:0 auto!important;
+  border:0!important;border-radius:9px!important;background:transparent!important;
+  color:var(--wf-ink)!important;box-shadow:none!important;cursor:pointer;
+  touch-action:pan-y!important;-webkit-tap-highlight-color:transparent;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-icon:is(.is-identified,:hover){
+  color:var(--wf-accent)!important;background:var(--wf-active)!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-icon.is-unavailable{opacity:.35}
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-icon .wf-svg{width:21px!important;height:21px!important}
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-menu-separator{
+  flex:0 0 1px!important;width:35px!important;min-height:1px!important;
+  border-top:1px solid var(--wf-line)!important;margin:6px auto!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-hint{
+  position:fixed!important;right:76px!important;top:50%!important;transform:translateY(-50%)!important;
+  padding:9px 12px;max-width:min(200px,calc(100vw - 94px));min-width:0;
+  border-radius:9px;font-size:12px;line-height:1.35;text-align:center;font-weight:700;
+  color:#fff;background:#1b293e;box-shadow:0 5px 18px #0004;
+  pointer-events:none;z-index:1300!important;
+ }
+ #wireframeMakerScreen.wf-refined .wf-mobile-overlay[data-sheet-kind="actions"] .wf-v121-action-hint[hidden]{display:none!important}
+}

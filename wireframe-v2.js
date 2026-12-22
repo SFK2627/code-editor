@@ -6,6 +6,57 @@
   const screen = $('wireframeMakerScreen');
   if (!screen) return;
   screen.classList.add('wf-refined');
+  // V12: only a valid same-tab, same-student handoff may use history to return
+  // to the cached main app. Never guess arbitrary browser history destinations.
+  window.G8WFReturnToProjects = () => {
+    const uid = String(appSession?.student?.uid || '');
+    const authUid = String(getFirebaseActiveUser?.()?.uid || '');
+    if (!uid || uid !== authUid) throw Error('Your student session changed. Please sign in again.');
+    let handoff = null;
+    try { handoff = JSON.parse(sessionStorage.getItem('g8code.wireframe.route.v1') || 'null'); } catch (_) {}
+    const age = Date.now() - Number(handoff?.at || 0);
+    const verified = handoff?.uid === uid && handoff.from === 'index.html' &&
+      age >= -10000 && age < 24 * 60 * 60 * 1000;
+    const ticketKey = 'g8code.officialStudio.return.v1';
+    sessionStorage.setItem(ticketKey, JSON.stringify({route:'projects',uid,at:Date.now()}));
+    // We must allow a verified internal page transition through the exit guard.
+    window.ICT8AppExitGuard?.allowNextUnload?.();
+    if (verified) {
+      const current = new URL(location.href);
+      const appPath = new URL('index.html',current.href).pathname;
+      try {
+        const entries = window.navigation?.entries?.();
+        const currentEntry = window.navigation?.currentEntry;
+        const active = Array.isArray(entries)
+          ? entries.findIndex(item => item.key === currentEntry?.key) : -1;
+        if (active > 0) {
+          for (let i = active - 1; i >= 0; i--) {
+            const entryUrl = new URL(entries[i].url);
+            if (entryUrl.origin === current.origin && entryUrl.pathname === appPath) {
+              sessionStorage.removeItem('g8code.wireframe.route.v1');
+              history.go(i-active);
+              return true;
+            }
+          }
+        }
+      } catch (error) { console.info('Exact return history unavailable', error); }
+      // Browser without Navigation API: the originating page explicitly
+      // recorded its history length. No fixed -1/-2 guess is necessary.
+      const originLength = Number(handoff.historyLength);
+      const backSteps = history.length - originLength;
+      if (Number.isSafeInteger(originLength) && originLength > 0 &&
+          Number.isSafeInteger(backSteps) && backSteps >= 1 && backSteps <= 6) {
+        sessionStorage.removeItem('g8code.wireframe.route.v1');
+        history.go(-backSteps);
+        return true;
+      }
+    }
+    // Direct-open/reload/fresh-tab fallback: the bridge will verify Firebase
+    // identity and profile, then open My Projects without a login detour.
+    sessionStorage.removeItem('g8code.wireframe.route.v1');
+    location.replace('index.html');
+    return true;
+  };
   const svg = (d) => `<svg class="wf-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const paths = {
     back:'<path d="m15 18-6-6 6-6"/><path d="M20 12H9"/>',
@@ -74,13 +125,14 @@
     button.dataset.tip = tip;
     button.removeAttribute('title'); // Floating tooltip handles hover; aria-label handles screen readers.
     button.setAttribute('aria-label',tip);
-    const markup=svg(paths[name]);
     const apply=()=>{
-      if (button.childNodes.length === 1 && button.firstElementChild?.classList.contains('wf-svg')) return;
-      button.innerHTML=markup;
+      const currentIcon = button.id === 'wireframePreviewBtn' && button.getAttribute('aria-pressed') === 'true' ? 'pencil' : name;
+      if (button.dataset.wfCurrentIcon === currentIcon && button.childNodes.length === 1 && button.firstElementChild?.classList.contains('wf-svg')) return;
+      button.dataset.wfCurrentIcon = currentIcon;
+      button.innerHTML = svg(paths[currentIcon]);
     };
     apply();
-    new MutationObserver(apply).observe(button,{childList:true,characterData:true,subtree:true});
+    new MutationObserver(apply).observe(button,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']});
   };
   icons.forEach(([id,name,tip])=>installIcon($(id),name,tip));
   const elementIcons={nav:'layout',section:'section',heading:'text',text:'text',button:'button',link:'link',image:'image',card:'card',input:'input',footer:'footer'};
@@ -129,8 +181,6 @@
   const modalRole=document.createElement('span');
   modalRole.id='wfV11ModalRole';modalRole.className='g8v11-role-badge';modalRole.hidden=true;
   $('wfCollabTitle')?.insertAdjacentElement('afterend',modalRole);
-  const preview=$('wireframePreviewBtn');
-  if(preview){new MutationObserver(()=>{preview.dataset.tip=preview.getAttribute('aria-pressed')==='true'?'Exit preview':'Preview wireframe';}).observe(preview,{attributes:true,attributeFilter:['aria-pressed']});}
   const theme=$('wfTheme');
   if(theme)theme.onclick=()=>{
     const dark=(document.body.dataset.studentAppAppearance||document.documentElement.dataset.theme)==='dark';
@@ -158,16 +208,25 @@
   screen.append(sheetOverlay);$('wfSheetClose').innerHTML=svg(paths.close);
   const closeSheet=()=>{
     sheetOverlay.hidden=true;
+    delete sheetOverlay.dataset.sheetKind;
     if(zoomWrap&&stageTools&&zoomWrap.parentElement!==stageTools)stageTools.append(zoomWrap);
   };
   $('wfSheetClose').addEventListener('click',closeSheet);
   sheetOverlay.addEventListener('pointerdown',event=>{if(event.target===sheetOverlay)closeSheet();});
-  const openSheet=(title,build)=>{
+  const openSheet=(title,build,{drawer=false}={})=>{
     if(!compact.matches)return;
+    sheetOverlay.dataset.sheetKind=drawer?'actions':'bottom';
     $('wfSheetTitle').textContent=title;
     const body=$('wfSheetBody');body.replaceChildren();build(body);
     sheetOverlay.hidden=false;
+    body.scrollTop=0;
+    $('wfSheetClose').focus({preventScroll:true});
   };
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!sheetOverlay.hidden){event.preventDefault();closeSheet();}
+  });
+  // The More Actions drawer deliberately has no swipe-to-dismiss gesture:
+  // finger movement always belongs to its native vertical scroll region.
   const doRealClick=id=>{const target=$(id);if(target&&!target.disabled)target.click();};
   const makeProxy=(id,iconName,description,container,{caption=false,immediate=null}={})=>{
     const button=document.createElement('button');button.type='button';button.className='wf-mobile-proxy';
@@ -183,37 +242,99 @@
     }}
     return button;
   };
+  // V12.2: One normal tap performs the existing editor action. Long press
+  // (~500ms) identifies the icon without performing the action. Keep the
+  // touch gesture out of the scroll handler, with no second-tap state.
   const mobilePopup=(title,items)=>openSheet(title,body=>{
+    const hint=document.createElement('div');
+    hint.id='wfV121ActionHint';hint.className='wf-v121-action-hint';
+    hint.hidden=true;hint.setAttribute('role','status');hint.setAttribute('aria-live','polite');
+    const showHint=(message,button)=>{
+      body.querySelectorAll('.wf-mobile-menu-item.is-identified').forEach(item=>item.classList.remove('is-identified'));
+      hint.textContent=message;hint.hidden=false;
+      button.classList.add('is-identified');
+    };
     for(const row of items){
-      if(row.heading){const heading=document.createElement('h3');heading.textContent=row.heading;body.append(heading);continue;}
-      const button=makeProxy(row.id,row.icon,row.label,body,{caption:true});button.classList.add('wf-mobile-menu-item');
-      button.addEventListener('click',()=>closeSheet());
+      if(row.heading){const separator=document.createElement('div');separator.className='wf-v121-menu-separator';separator.setAttribute('role','separator');separator.setAttribute('aria-label',row.heading);body.append(separator);continue;}
+      const button=document.createElement('button');
+      button.type='button';button.className='wf-mobile-menu-item wf-v121-action-icon';
+      button.innerHTML=svg(paths[row.icon]||paths.more);
+      button.setAttribute('aria-label',row.label);button.title=row.label;
+      const actualId=()=>typeof row.id==='function'?row.id():row.id;
+      const sync=()=>{
+        const target=$(actualId());
+        const unavailable=!!(target&&target.disabled);
+        button.setAttribute('aria-disabled',String(unavailable));
+        button.classList.toggle('is-unavailable',unavailable);
+      };
+      let pressTimer=0;
+      let longPressed=false;
+      let gestureMoved=false;
+      let pointerStart=null;
+      const cancelTimer=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=0;}};
+      const trackMove=(x,y)=>{
+        if(!pointerStart)return;
+        if(Math.hypot(x-pointerStart.x,y-pointerStart.y)>9){
+          gestureMoved=true;cancelTimer();
+        }
+      };
+      button.addEventListener('pointerdown',event=>{
+        cancelTimer();longPressed=false;gestureMoved=false;
+        pointerStart={x:event.clientX,y:event.clientY};
+        if(event.pointerType==='mouse')return;
+        pressTimer=setTimeout(()=>{
+          pressTimer=0;
+          if(!gestureMoved){longPressed=true;showHint(row.label,button);}
+        },550);
+      });
+      button.addEventListener('pointermove',event=>trackMove(event.clientX,event.clientY));
+      button.addEventListener('touchmove',event=>{
+        const touch=event.touches[0];
+        if(touch)trackMove(touch.clientX,touch.clientY);
+      },{passive:true});
+      button.addEventListener('pointerup',cancelTimer);
+      button.addEventListener('pointercancel',()=>{cancelTimer();gestureMoved=true;});
+      button.addEventListener('contextmenu',event=>{
+        event.preventDefault();cancelTimer();
+        if(!gestureMoved){longPressed=true;showHint(row.label,button);}
+      });
+      button.addEventListener('click',()=>{
+        if(longPressed||gestureMoved){longPressed=false;gestureMoved=false;return;}
+        sync();
+        if(button.getAttribute('aria-disabled')==='true'){
+          showHint(`${row.label} is not available right now`,button);return;
+        }
+        doRealClick(actualId());closeSheet();
+      });
+      body.append(button);
+      const real=$(actualId());
+      if(real)new MutationObserver(sync).observe(real,{attributes:true,attributeFilter:['disabled']});
+      sync();
     }
-  });
+    body.addEventListener('scroll',()=>{
+      body.querySelectorAll('.wf-mobile-menu-item.is-identified').forEach(item=>item.classList.remove('is-identified'));
+      hint.hidden=true;
+    },{passive:true});
+    body.append(hint);
+  },{drawer:true});
   const menuItems=[
-    {heading:'Project & history'},
+    {heading:'Project'},
     {id:'wireframeSaveBtn',icon:'save',label:'Save project'},
-    {id:'wireframeUndoBtn',icon:'undo',label:'Undo'},
-    {id:'wireframeRedoBtn',icon:'redo',label:'Redo'},
-    {heading:'Canvas & view'},
-    {id:'wireframeDesktopBtn',icon:'desktop',label:'Desktop layout'},
-    {id:'wireframePhoneBtn',icon:'phone',label:'Phone layout'},
-    {id:'wireframePreviewBtn',icon:'preview',label:'Preview / edit'},
-    {id:'wireframeFocusBtn',icon:'focus',label:'Focus mode'},
-    {id:'wireframeExitFocusBtn',icon:'close',label:'Exit focus mode'},
-    {id:'wireframeExportBtn',icon:'export',label:'Export PNG / PDF'},
+    {heading:'Appearance'},
+    {id:'wfTheme',icon:'theme',label:'Switch light or dark mode'},
+    {heading:'Canvas'},
+    {id:()=>screen.classList.contains('is-focus-mode')?'wireframeExitFocusBtn':'wireframeFocusBtn',icon:'focus',label:'Toggle focus mode'},
+    {id:'wireframeExportBtn',icon:'export',label:'Export PNG or PDF'},
     {id:'wireframeConvertBtn',icon:'code',label:'Create starter code'},
-    {id:'wireframeSnapBtn',icon:'snap',label:'Toggle grid snapping'},
-    {heading:'Selected elements'},
-    {id:'wireframeDuplicateBtn',icon:'duplicate',label:'Duplicate selected'},
-    {id:'wireframeGroupBtn',icon:'group',label:'Group selected'},
-    {id:'wireframeUngroupBtn',icon:'ungroup',label:'Ungroup selected'},
+    {heading:'Elements'},
+    {id:'wireframeDuplicateBtn',icon:'duplicate',label:'Duplicate selected element'},
+    {id:'wireframeGroupBtn',icon:'group',label:'Group selected elements'},
+    {id:'wireframeUngroupBtn',icon:'ungroup',label:'Ungroup selected elements'},
     {heading:'Pages'},
-    {id:'wireframeAddPageBtn',icon:'add',label:'Add page'},
-    {id:'wireframeRenamePageBtn',icon:'rename',label:'Rename page'},
-    {id:'wireframeDuplicatePageBtn',icon:'duplicate',label:'Duplicate page'},
+    {id:'wireframeRenamePageBtn',icon:'rename',label:'Rename current page'},
+    {id:'wireframeDuplicatePageBtn',icon:'duplicate',label:'Duplicate current page'},
     {id:'wireframeSetStartPageBtn',icon:'home',label:'Set start page'},
-    {id:'wireframeDeletePageBtn',icon:'delete',label:'Delete page'}
+    {id:'wireframeDeletePageBtn',icon:'delete',label:'Delete current page'}
   ];
   const mobileZoom=()=>openSheet('Canvas zoom',body=>{
     const description=document.createElement('p');description.className='wf-sheet-description';
@@ -236,8 +357,16 @@
   };
   makeProxy('wireframeUndoBtn','undo','Undo',mobileHeader);
   makeProxy('wireframeRedoBtn','redo','Redo',mobileHeader);
-  makeProxy('wireframeSaveBtn','save','Save',mobileHeader);
-  makeProxy(null,'more','More actions',mobileHeader,{immediate:()=>mobilePopup('More actions',menuItems)});
+  // The three single toggles share the existing editor state/handlers.
+  const gridToggle=makeProxy('wireframeSnapBtn','snap','Grid on',mobileHeader);
+  gridToggle.id='wfV121GridToggle';gridToggle.classList.add('wf-v121-header-toggle');
+  const modeToggle=makeProxy('wireframePreviewBtn','preview','Preview design',mobileHeader);
+  modeToggle.id='wfV121ModeToggle';modeToggle.classList.add('wf-v121-header-toggle');
+  const deviceToggle=makeProxy(null,'desktop','Desktop layout',mobileHeader,{
+    immediate:()=>doRealClick($('wireframePhoneBtn')?.getAttribute('aria-pressed')==='true'?'wireframeDesktopBtn':'wireframePhoneBtn')
+  });
+  deviceToggle.id='wfV121DeviceToggle';deviceToggle.classList.add('wf-v121-header-toggle');
+  makeProxy(null,'more','More actions',mobileHeader,{immediate:()=>mobilePopup('More',menuItems)});
   makeProxy(null,'add','Elements',mobileDock,{caption:true,immediate:()=>mobileOpenPanel('wireframePaletteToggleBtn','properties-collapsed')});
   makeProxy(null,'properties','Properties',mobileDock,{caption:true,immediate:()=>mobileOpenPanel('wireframePropertiesToggleBtn','palette-collapsed')});
   makeProxy('wireframeDeleteBtn','delete','Delete',mobileDock,{caption:true});
@@ -245,6 +374,125 @@
   const mobileCollab=makeProxy('wfCollabOpen','collaborate','Collaborate',mobileDock,{caption:true});
   mobileCollab.id='wfV11MobileCollab';
   const mobileChatButton=makeProxy(null,'chat','Chat',mobileDock,{caption:true,immediate:()=>chatPanel.hidden?showChat():closeChat()});
+  // V12 permanent mobile Add Page: stays in the Pages bar, not in More Actions.
+  const quickAdd=$('wfV12AddPage');
+  if(quickAdd){
+    quickAdd.innerHTML=svg(paths.add);
+    quickAdd.addEventListener('click',()=>doRealClick('wireframeAddPageBtn'));
+    const realAdd=$('wireframeAddPageBtn');
+    if(realAdd){
+      const syncAdd=()=>{quickAdd.disabled=realAdd.disabled;quickAdd.title=realAdd.disabled?'Add Page unavailable in Preview or at page limit':'Add a page';};
+      new MutationObserver(syncAdd).observe(realAdd,{attributes:true,attributeFilter:['disabled']});syncAdd();
+    }
+  }
+  // Single source of truth: the REAL editor's aria-pressed state determines
+  // the labels and icons; no duplicate controls or invented mode state.
+  const syncEditorToggles=()=>{
+    const isPreview=$('wireframePreviewBtn')?.getAttribute('aria-pressed')==='true';
+    const isPhone=$('wireframePhoneBtn')?.getAttribute('aria-pressed')==='true';
+    const gridEnabled=$('wireframeSnapBtn')?.getAttribute('aria-pressed')==='true';
+    const gridDisabled=!!$('wireframeSnapBtn')?.disabled;
+    screen.dataset.wfMode=isPreview?'preview':'edit';
+    screen.dataset.wfDevice=isPhone?'phone':'desktop';
+    const sync=(button,icon,label,pressed,disabled=false)=>{
+      if(!button)return;
+      if(button.dataset.wfProxyIcon!==icon){button.innerHTML=svg(paths[icon]);button.dataset.wfProxyIcon=icon;}
+      button.setAttribute('aria-label',label);button.title=label;
+      button.setAttribute('aria-pressed',String(pressed));
+      button.classList.toggle('is-on',pressed);
+      button.disabled=disabled;
+    };
+    sync(modeToggle,isPreview?'pencil':'preview',isPreview?'Preview mode active · Return to editing':'Edit mode active · Preview design',isPreview);
+    sync(deviceToggle,isPhone?'phone':'desktop',isPhone?'Phone layout active · Switch to desktop':'Desktop layout active · Switch to phone',isPhone);
+    sync(gridToggle,'snap',gridDisabled?'Grid unavailable in preview':gridEnabled?'Grid on · Tap to turn off':'Grid off · Tap to turn on',gridEnabled,gridDisabled);
+    const sourcePreview=$('wireframePreviewBtn');
+    if(sourcePreview){
+      const label=isPreview?'Preview mode active · Return to editing':'Edit mode active · Preview design';
+      sourcePreview.dataset.tip=label;sourcePreview.setAttribute('aria-label',label);
+      const floatingLabel=$('wfFloatingTooltip');
+      if(floatingLabel&&!floatingLabel.hidden&&sourcePreview.matches(':hover'))floatingLabel.textContent=label;
+    }
+  };
+  for(const id of ['wireframePreviewBtn','wireframeDesktopBtn','wireframePhoneBtn','wireframeSnapBtn']){
+    const button=$(id);
+    if(button)new MutationObserver(syncEditorToggles).observe(button,{attributes:true,attributeFilter:['aria-pressed','disabled']});
+  }
+  syncEditorToggles();
+
+  // V12.1 Properties: short beginner-friendly tabs. Move existing DOM nodes
+  // rather than cloning inputs, so every original listener and ID keeps working.
+  const propertyBody=$('wireframeElementProperties');
+  const properties=$('wireframeProperties');
+  if(propertyBody&&properties){
+    const sections=Array.from(propertyBody.children);
+    const basic=sections.find(el=>el.getAttribute('aria-label')==='Content settings');
+    const size=sections.find(el=>el.getAttribute('aria-label')==='Size and position settings');
+    const appearance=sections.find(el=>el.getAttribute('aria-label')==='Appearance settings');
+    const image=sections.find(el=>el.id==='wireframeImageProperties');
+    const spacing=sections.find(el=>el.getAttribute('aria-label')==='Spacing settings');
+    const advanced=sections.find(el=>el.classList.contains('wf-property-advanced'));
+    if(basic&&size&&appearance&&image&&spacing&&advanced){
+      const bar=document.createElement('div');bar.id='wfV121PropertyTabs';bar.className='wf-v121-property-tabs';
+      bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Property settings');
+      const tabMap=new Map();
+      const panelMap=new Map();
+      const activate=key=>{
+        for(const [name,tab] of tabMap){
+          const active=name===key;
+          tab.classList.toggle('active',active);tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;
+          panelMap.get(name).hidden=!active;
+        }
+      };
+      for(const [key,label] of [['basic','Basic'],['style','Style'],['more','More']]){
+        const tab=document.createElement('button');tab.type='button';tab.id=`wfV121Tab-${key}`;
+        tab.setAttribute('role','tab');tab.setAttribute('aria-controls',`wfV121Panel-${key}`);tab.textContent=label;
+        tab.addEventListener('click',()=>activate(key));bar.append(tab);tabMap.set(key,tab);
+        const panel=document.createElement('section');panel.id=`wfV121Panel-${key}`;
+        panel.className='wf-v121-property-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby',tab.id);
+        panelMap.set(key,panel);
+      }
+      bar.addEventListener('keydown',event=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+        const keys=Array.from(tabMap.keys());const current=keys.findIndex(key=>tabMap.get(key)===document.activeElement);
+        if(current<0)return;
+        event.preventDefault();
+        const next=event.key==='Home'?0:event.key==='End'?keys.length-1:(current+(event.key==='ArrowRight'?1:-1)+keys.length)%keys.length;
+        activate(keys[next]);tabMap.get(keys[next]).focus();
+      });
+      propertyBody.replaceChildren(bar,...panelMap.values());
+      basic.querySelector('h3')?.remove();basic.querySelector('p')?.remove();
+      size.querySelector('h3')?.remove();size.querySelector('p')?.remove();
+      const sizeTitle=document.createElement('h3');sizeTitle.textContent='Size';size.prepend(sizeTitle);
+      // Move X/Y to More, so Basic shows only the two size fields most
+      // students need. Keep the ORIGINAL input nodes and listeners intact.
+      const x=size.querySelector('#wireframeElementX')?.closest('label');
+      const y=size.querySelector('#wireframeElementY')?.closest('label');
+      const position=document.createElement('section');position.className='wf-property-section';
+      const posTitle=document.createElement('h3');posTitle.textContent='Position on canvas';position.append(posTitle);
+      const posGrid=document.createElement('div');posGrid.className='wireframe-property-two-col wf-properties-grid';
+      if(x)posGrid.append(x);if(y)posGrid.append(y);
+      position.append(posGrid);
+      panelMap.get('basic').append(basic,size);
+      panelMap.get('style').append(appearance,image,spacing);
+      panelMap.get('more').append(position,advanced);
+      const tip=document.createElement('p');tip.className='wf-v121-property-tip';tip.textContent='Tip: You can also drag an element on the canvas to move it.';
+      panelMap.get('basic').append(tip);
+      const canvasSettings=$('wfPageSettings');
+      const selectionTools=$('wireframeSelectionTools');
+      const arrange=document.createElement('details');arrange.className='wf-v121-arrange';
+      const summary=document.createElement('summary');summary.textContent='Align & arrange selected elements';arrange.append(summary);
+      if(selectionTools){selectionTools.parentNode.insertBefore(arrange,selectionTools);arrange.append(selectionTools);}
+      const syncPropVisibility=()=>{
+        const editing=!propertyBody.classList.contains('hidden');
+        if(canvasSettings)canvasSettings.hidden=editing;
+        const hasSelection=!!selectionTools&&!selectionTools.classList.contains('hidden');
+        arrange.hidden=!hasSelection;
+      };
+      if(selectionTools)new MutationObserver(syncPropVisibility).observe(selectionTools,{attributes:true,attributeFilter:['class']});
+      new MutationObserver(syncPropVisibility).observe(propertyBody,{attributes:true,attributeFilter:['class']});
+      activate('basic');syncPropVisibility();
+    }
+  }
   // Mobile panels are bottom sheets, never overlapping one another.
   mobileBackdrop.addEventListener('click',()=>{
     if(!screen.classList.contains('palette-collapsed'))doRealClick('wireframePaletteToggleBtn');
@@ -515,10 +763,7 @@
       }
       status(`${message} Returning to My Projects…`);
       try{
-        sessionStorage.setItem('g8code.officialStudio.return.v1',JSON.stringify({route:'projects',uid:user,at:Date.now()}));
-        sessionStorage.removeItem('g8code.wireframe.route.v1');
-        window.ICT8AppExitGuard?.allowNextUnload?.();
-        location.replace('index.html');
+        if(!window.G8WFReturnToProjects?.())throw Error('Verified return route is not available');
       }catch(error){
         status('Unable to return to My Projects: '+(error?.message||error));
       }

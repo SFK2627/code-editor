@@ -179,11 +179,13 @@
 
   const openStudentDestination = async () => {
     const expectedUid = String(pending.uid || '');
+    if (window.G8WireframeStandalone) window.G8WFSetLaunchStage?.('Checking your session');
     const user = await getRestoredUser();
     if (!user?.uid || user.uid !== expectedUid ||
         (typeof isTeacherUser === 'function' && isTeacherUser(user))) {
       throw new Error('Saved student session is missing or belongs to another user');
     }
+    if (window.G8WireframeStandalone) window.G8WFSetLaunchStage?.('Checking student access');
     const profile = await bounded(loadStudentProfile(user.uid), 10000, 'Student profile verification took too long. Check your connection and retry.');
     if (!profile || profile.accountStatus === 'disabled' ||
         getFirebaseActiveUser()?.uid !== user.uid) {
@@ -192,6 +194,12 @@
     // Re-establish the actual SPA session silently, without the login gate,
     // Continue button, post-login reminder, or unnecessary Home detour.
     // Mandatory password-change policy remains enforced by the original app.
+    if (window.G8WireframeStandalone && profile.mustChangePassword !== false) {
+      // The mandatory password-change screen is part of the main app and is
+      // hidden by the standalone launch cover. Never silently skip this policy.
+      throw new Error('Please complete your required password change in G8Code before opening Wireframe Studio.');
+    }
+    if (window.G8WireframeStandalone) window.G8WFSetLaunchStage?.('Preparing your workspace');
     if (typeof activateStudentSession !== 'function') throw new Error('Student session activation unavailable');
     await activateStudentSession(profile, {
       showDashboard: false,
@@ -212,6 +220,7 @@
           const code = String(pending.joinCode).trim().toUpperCase();
           if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('Invalid room code');
           if (!isStudentAssistanceFeatureEnabled('collaboration')) throw new Error('Collaboration is disabled by your teacher');
+          if (window.G8WireframeStandalone) window.G8WFSetLaunchStage?.('Finding your shared session');
           const { doc, getDoc } = firebaseSync.modules;
           const roomRef = doc(firebaseSync.db, firebaseSync.collectionName, firebaseSync.documentId, 'sharedSessions', code);
           const snap = await bounded(getDoc(roomRef), 10000, 'Could not check the room. Retry when your connection is stable.');
@@ -236,8 +245,12 @@
           await bounded(window.G8WFStartJoinFromProjects(code), 18000, 'Unable to connect to this session');
         } else {
           if (!pending.projectId) throw new Error('Wireframe project is missing');
+          window.G8WFSetLaunchStage?.('Loading your wireframe project');
           const project = await getStudentProject(pending.projectId);
           if (!project || String(project.projectType).toLowerCase() !== 'wireframe') throw new Error('Wireframe not found');
+          window.G8WFSetLaunchStage?.('Building your design canvas');
+          // getStudentProject already caches the authenticated exact cloud copy.
+          // openStudentProject reuses that copy; do not make another server read.
           await openStudentProject(pending.projectId);
         }
         if (document.getElementById('wireframeMakerScreen')?.classList.contains('hidden')) throw new Error('Wireframe could not open');
