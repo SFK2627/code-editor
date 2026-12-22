@@ -399,3 +399,25 @@
   width:92px!important;max-width:92px!important;font-size:9.5px!important;
  }
 }
+
+/* G8Code V20 — mobile keyboard-first coding space.
+   Hide only the three controls below the editor while the on-screen keyboard
+   is genuinely open. They return as soon as the keyboard is dismissed.
+   No changes to the normal phone toolbar or to desktop/tablet layouts. */
+@media (max-width:700px){
+ body.studio-mobile-keyboard-open #codePanel > .studio-symbol-bar,
+ body.studio-mobile-keyboard-open #codePanel > .editor-footer,
+ body.studio-mobile-keyboard-open:not([data-immersive]) .studio-shell > .mobile-actionbar{
+  display:none!important;
+ }
+ body.studio-mobile-keyboard-open .studio-shell{
+  height:min(100dvh,var(--studio-keyboard-visible-height,100dvh))!important;
+ }
+ body.studio-mobile-keyboard-open #codePanel > .editor-area{
+  flex:1 1 auto!important;
+  min-height:0!important;
+ }
+ body.studio-mobile-keyboard-open #codeInput{
+  scroll-padding-bottom:12px!important;
+ }
+}
