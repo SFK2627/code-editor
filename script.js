@@ -7833,10 +7833,19 @@ function timestampToDate(value) {
 function formatStudentDate(value, fallback = 'No activity yet') {
   const date = timestampToDate(value);
   if (!date) return fallback;
+  // All students see the same recorded instant on desktop and mobile,
+  // regardless of device/browser timezone. Timestamps stay UTC in Firestore.
+  const currentManilaYear = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila', year: 'numeric'
+  }).format(new Date()));
+  const savedManilaYear = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila', year: 'numeric'
+  }).format(date));
   return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
     month: 'short',
     day: 'numeric',
-    year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
+    year: savedManilaYear !== currentManilaYear ? 'numeric' : undefined,
     hour: 'numeric',
     minute: '2-digit'
   }).format(date);
@@ -8488,7 +8497,12 @@ async function revalidateStudentProjectIndexFromCloud(options = {}) {
       }
       const localSignature = lightweightValueSignature(buildProjectIndex(cached));
       const cloudSignature = lightweightValueSignature(buildProjectIndex(canonicalProjects));
-      if (localSignature === cloudSignature) return false;
+      if (localSignature === cloudSignature) {
+        if (projectDashboardStatus && studentDashboard && !studentDashboard.classList.contains('hidden')) {
+          projectDashboardStatus.textContent = `${canonicalProjects.length} saved project${canonicalProjects.length === 1 ? '' : 's'} verified from Firebase`;
+        }
+        return false;
+      }
       appSession.projects = canonicalProjects.sort((a, b) =>
         (timestampToDate(b.updatedAt)?.getTime() || 0) - (timestampToDate(a.updatedAt)?.getTime() || 0));
       persistStudentProjectsCache();
@@ -8572,11 +8586,36 @@ function getProjectUpdatedAtMs(project) {
   return date?.getTime?.() || 0;
 }
 
+// Compare actual content when it is available, rather than treating a local
+// backup's later clock time as proof of unsaved edits. Profile index rows have
+// no content payload; those must first be verified against Firestore.
+function projectRecoveryMatchesSavedContent(project = {}, recovery = null) {
+  if (!recovery || !project) return false;
+  try {
+    if (String(project.projectType || '').toLowerCase() === 'wireframe') {
+      if (!project.wireframeData || !recovery.data) return false;
+      return lightweightValueSignature(normalizeWireframeData(project.wireframeData)) ===
+        lightweightValueSignature(normalizeWireframeData(recovery.data));
+    }
+    const local = recovery.payload;
+    if (!project.codeByActivity || !local?.codeByActivity) return false;
+    // Compare only fields held in the recovery payload; Firestore also stores
+    // independent fields (teacher comments, createdAt) not present in a draft.
+    return Object.entries(local).every(([key, value]) =>
+      Object.prototype.hasOwnProperty.call(project, key) &&
+      lightweightValueSignature(project[key]) === lightweightValueSignature(value));
+  } catch (error) {
+    console.warn('Could not compare recovery content safely.', error);
+    return false;
+  }
+}
+
 async function offerStudentProjectRecovery(project) {
   const recovery = getStudentProjectRecovery(project?.id);
   if (!recovery?.payload) return false;
   const cloudTime = getProjectUpdatedAtMs(project);
-  if (Number(recovery.savedAt || 0) <= cloudTime + 1000) {
+  if (projectRecoveryMatchesSavedContent(project, recovery) ||
+      Number(recovery.savedAt || 0) <= cloudTime + 1000) {
     clearStudentProjectRecovery(project.id);
     return false;
   }
@@ -10629,7 +10668,10 @@ async function showStudentDashboard(options = {}) {
   try { window.renderCodeExplorerDashboardSummary?.(); } catch (_) {}
 
   const refreshDashboardData = () => Promise.allSettled([
-    loadStudentProjects(),
+    // Render the cached cards immediately, then verify ALL canonical project
+    // timestamps. A phone or standalone Wireframe may have saved while this
+    // dashboard was backgrounded; the 5-minute index cache is not sufficient.
+    loadStudentProjects().then(() => revalidateStudentProjectIndexFromCloud({ force: true })),
     loadStudentComplianceStatus()
   ]);
 
@@ -10653,6 +10695,26 @@ async function showStudentDashboard(options = {}) {
 
   // Never display the reminder from My Projects, even on a fresh login.
 }
+
+// Returning from a standalone Wireframe/Code Editor can restore My Projects
+// from the browser back-forward cache, bypassing showStudentDashboard entirely.
+// In that case project cards must recheck cloud metadata (on phone and desktop).
+let myProjectsResumeRefreshAt = 0;
+function refreshMyProjectsAfterResume() {
+  if (!appSession.student?.uid || appSession.mode !== 'student' ||
+      !studentDashboard || studentDashboard.classList.contains('hidden') ||
+      !document.body.classList.contains('student-dashboard-active') || navigator.onLine === false) return;
+  const now = Date.now();
+  if (now - myProjectsResumeRefreshAt < 2500) return;
+  myProjectsResumeRefreshAt = now;
+  void revalidateStudentProjectIndexFromCloud({ force: true }).catch(error =>
+    console.warn('Could not refresh saved project dates after returning.', error));
+}
+window.addEventListener('pageshow', event => {
+  if (event.persisted) refreshMyProjectsAfterResume();
+});
+window.addEventListener('focus', refreshMyProjectsAfterResume, { passive: true });
+
 
 function closeStudentDashboard() {
   hideStudentHome();
@@ -10789,15 +10851,16 @@ function getLatestTeacherCommentRecord(project = {}) {
 
 function getProjectRecoveryInfo(project = {}) {
   if (!project?.id) return null;
-  const recovery = getStudentProjectRecovery(project.id);
-  if (!recovery?.payload) return null;
+  // Wireframe and Code Editor use separate recovery keys. The old dashboard
+  // only inspected code backups, so its Wireframe status was often misleading.
+  const isWireframe = String(project.projectType || '').toLowerCase() === 'wireframe';
+  const recovery = isWireframe ? readWireframeRecovery(project.id) : getStudentProjectRecovery(project.id);
+  if (!(isWireframe ? recovery?.data : recovery?.payload)) return null;
   const cloudTime = getProjectUpdatedAtMs(project);
   const recoveryTime = Number(recovery.savedAt || 0);
-  if (recoveryTime <= cloudTime + 1000) return null;
-  return {
-    ...recovery,
-    savedText: formatStudentDate(recoveryTime, 'local backup')
-  };
+  if (projectRecoveryMatchesSavedContent(project, recovery) ||
+      recoveryTime <= cloudTime + 1000) return null;
+  return { ...recovery, savedText: formatStudentDate(recoveryTime, 'local backup') };
 }
 
 function updateStudentDashboardSaveFeedbackPanel() {
@@ -14091,7 +14154,7 @@ function renderStudentProjects() {
         <p class="project-card-activity">${escapeHTML(isPetaProject ? (petaProjectTitle || (isWireframe ? 'Wireframe project' : 'Code project')) : (isWireframe ? 'Wireframe · Desktop + Phone' : (project.activityTitle || 'Practice project')))}</p>
         ${projectAlerts ? `<div class="project-alert-row${projectAlertItems.length > 1 ? ' has-multiple-alerts' : ''}">${projectAlerts}</div>` : ''}
         <div class="project-card-meta-row">
-          <span class="project-card-meta project-card-edited">Last edited: ${escapeHTML(formatStudentDate(project.updatedAt, 'Not edited yet'))}</span>
+          <span class="project-card-meta project-card-edited" title="Last confirmed project update recorded in Firestore">Last saved: ${escapeHTML(formatStudentDate(project.updatedAt, 'Not saved yet'))}</span>
           ${isWireframe ? '<span class="project-run-attempts wireframe-project-meta">Multi-page · Desktop + Phone</span>' : `<span class="project-run-attempts" title="Run attempts" aria-label="Run attempts: ${Number(project.runCount || 0)}"><span class="project-run-label">Run attempts: </span><span class="project-run-icon" aria-hidden="true">▶</span><span class="project-run-count">${Number(project.runCount || 0)}</span></span>`}
         </div>
         <div class="project-score-row"><span>${isWireframe ? 'Project Type' : 'Score'}</span><span class="project-score-value">${escapeHTML(isWireframe ? 'Wireframe' : scoreText)}</span></div>
@@ -36790,11 +36853,14 @@ function wireframeRecoveryKey(projectId = wireframeMakerState.projectId) {
 
 function persistWireframeRecovery(options = {}) {
   if (!wireframeMakerState.projectId || !wireframeMakerState.data) return;
+  const ownerProjectId = String(wireframeMakerState.projectId);
   const writeNow = () => {
     window.clearTimeout(wireframeMakerState.recoveryTimer);
     wireframeMakerState.recoveryTimer = null;
+    // A cloud-confirmed save or a project switch invalidates this queued draft.
+    if (!wireframeMakerState.dirty || ownerProjectId !== String(wireframeMakerState.projectId || '')) return;
     try {
-      localStorage.setItem(wireframeRecoveryKey(), JSON.stringify({
+      localStorage.setItem(wireframeRecoveryKey(ownerProjectId), JSON.stringify({
         savedAt: Date.now(),
         data: normalizeWireframeData(wireframeMakerState.data)
       }));
@@ -36806,6 +36872,12 @@ function persistWireframeRecovery(options = {}) {
 }
 
 function clearWireframeRecovery(projectId = wireframeMakerState.projectId) {
+  // A previously queued recovery timer must never resurrect a backup just
+  // after Firebase has acknowledged the save.
+  if (String(projectId || '') === String(wireframeMakerState.projectId || '')) {
+    window.clearTimeout(wireframeMakerState.recoveryTimer);
+    wireframeMakerState.recoveryTimer = null;
+  }
   try { localStorage.removeItem(wireframeRecoveryKey(projectId)); } catch (_) {}
 }
 
@@ -39272,7 +39344,9 @@ async function openWireframeMaker(project) {
 
   const recovery = readWireframeRecovery(wireframeMakerState.projectId);
   const cloudTime = timestampToDate(project.updatedAt)?.getTime() || 0;
-  if (recovery?.data && Number(recovery.savedAt || 0) > cloudTime + 1000) {
+  if (recovery?.data && projectRecoveryMatchesSavedContent(project, recovery)) {
+    clearWireframeRecovery(wireframeMakerState.projectId);
+  } else if (recovery?.data && Number(recovery.savedAt || 0) > cloudTime + 1000) {
     const restore = await appConfirm('A newer unsaved wireframe copy was found on this device. Restore it?', {
       title: 'Recover Wireframe', confirmText: 'Restore', icon: '↻'
     });
