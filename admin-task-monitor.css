@@ -120,3 +120,113 @@
   #taskMonitorAdmin .tm-sync{gap:5px}
 }
 #taskMonitorAdmin .tm-record-title{color:var(--adm-ink);font-size:17px;font-weight:730;letter-spacing:-.025em}
+
+/* V22: compact batch PDF export entry and accessible A4 report modal. */
+#adminOverlay #taskMonitorAdmin #tmExport{min-height:34px;padding:6px 12px;border-color:transparent;background:var(--adm-lilac);color:var(--tm-accent);font-weight:750;white-space:nowrap}
+#adminOverlay #taskMonitorAdmin #tmExport:not(:disabled):hover{border-color:var(--tm-accent)}
+#adminOverlay #tmExportDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(730px,calc(100vw - 24px));max-width:730px;max-height:min(92dvh,860px);padding:0;overflow:auto;border:1px solid var(--adm-line);border-radius:18px;background:var(--adm-paper);color:var(--adm-ink);box-shadow:0 24px 90px rgba(8,15,40,.28);font:14px/1.45 inherit}
+#adminOverlay #tmExportDialog::backdrop{background:rgba(10,18,35,.64);backdrop-filter:blur(3px)}
+#adminOverlay #tmExportDialog *{box-sizing:border-box}
+#adminOverlay #tmExportDialog .tm-exp-header{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:20px 22px 15px;border-bottom:1px solid var(--adm-line)}
+#adminOverlay #tmExportDialog .tm-exp-header small{display:block;font-size:10px;font-weight:800;letter-spacing:.11em;color:var(--adm-muted)}
+#adminOverlay #tmExportDialog h2{font-size:22px;line-height:1.2;font-weight:780;color:var(--adm-ink);margin:5px 0}
+#adminOverlay #tmExportDialog p{font-size:12px;line-height:1.45;color:var(--adm-muted);margin:0}
+#adminOverlay #tmExportDialog button{font:inherit;color:var(--adm-ink);border:1px solid var(--adm-line);border-radius:9px;background:var(--adm-paper);min-height:34px;padding:6px 11px;cursor:pointer}
+#adminOverlay #tmExportDialog button:focus-visible,#adminOverlay #tmExportDialog input:focus-visible,#adminOverlay #tmExportDialog select:focus-visible{outline:2px solid var(--adm-indigo,#6556d9);outline-offset:2px}
+#adminOverlay #tmExportDialog button:disabled{opacity:.56;cursor:default}
+#adminOverlay #tmExportDialog #tmExpClose{width:36px;padding:0;font-size:23px;font-weight:450;flex:none}
+#adminOverlay #tmExportDialog .tm-exp-body{padding:18px 22px 20px;display:grid;gap:18px}
+#adminOverlay #tmExportDialog .tm-exp-field{display:grid;gap:8px}
+#adminOverlay #tmExportDialog .tm-exp-field>b,#adminOverlay #tmExportDialog .tm-exp-field>label,#adminOverlay #tmExportDialog .tm-exp-label b{color:var(--adm-ink);font-size:12px;font-weight:750}
+#adminOverlay #tmExportDialog .tm-exp-mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#adminOverlay #tmExportDialog .tm-exp-mode>label{display:flex;gap:9px;align-items:start;padding:11px 12px;background:var(--adm-soft);border:1px solid var(--adm-line);border-radius:11px;cursor:pointer}
+#adminOverlay #tmExportDialog .tm-exp-mode input{width:15px;height:15px;margin:2px 0 0;flex:none;accent-color:#6556d9}
+#adminOverlay #tmExportDialog .tm-exp-mode strong{display:block;font-size:12px;color:var(--adm-ink)}
+#adminOverlay #tmExportDialog .tm-exp-mode small{display:block;margin-top:2px;font-size:11px;color:var(--adm-muted)}
+#adminOverlay #tmExportDialog #tmExpStatus,#adminOverlay #tmExportDialog #tmExpSearch{width:100%;min-width:0;min-height:38px;padding:8px 10px;font:inherit;font-size:13px;border:1px solid var(--adm-line);border-radius:9px;background:var(--adm-paper);color:var(--adm-ink)}
+#adminOverlay #tmExportDialog .tm-exp-pickers{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}
+#adminOverlay #tmExportDialog .tm-exp-pickers>section{min-width:0}
+#adminOverlay #tmExportDialog .tm-exp-label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:35px}
+#adminOverlay #tmExportDialog .tm-exp-label>div{display:flex;gap:4px}
+#adminOverlay #tmExportDialog .tm-exp-label button{border:0;min-height:29px;padding:4px 8px;color:var(--adm-indigo,#6556d9);font-size:12px;font-weight:700}
+#adminOverlay #tmExportDialog .tm-exp-list{max-height:225px;overflow:auto;padding:5px;border:1px solid var(--adm-line);border-radius:10px;background:var(--adm-paper);margin-top:7px}
+#adminOverlay #tmExportDialog .tm-exp-section-list{max-height:271px}
+#adminOverlay #tmExportDialog .tm-exp-choice{display:flex;gap:9px;align-items:start;padding:9px;border-radius:7px;cursor:pointer;font-size:12px}
+#adminOverlay #tmExportDialog .tm-exp-choice:hover{background:var(--adm-soft)}
+#adminOverlay #tmExportDialog .tm-exp-choice input{width:15px;height:15px;flex:none;margin:2px 0 0;accent-color:#6556d9}
+#adminOverlay #tmExportDialog .tm-exp-choice strong{display:block;font-weight:650;color:var(--adm-ink);line-height:1.35;overflow-wrap:anywhere}
+#adminOverlay #tmExportDialog .tm-exp-choice small{font-size:10px;color:var(--adm-muted);display:block;margin-top:2px}
+#adminOverlay #tmExportDialog .tm-exp-empty{padding:10px}
+#adminOverlay #tmExportDialog .tm-exp-footnote{padding:10px 12px;border-radius:9px;background:var(--adm-soft);font-size:11px!important}
+#adminOverlay #tmExportDialog .tm-exp-footer{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 22px;border-top:1px solid var(--adm-line);background:var(--adm-paper)}
+#adminOverlay #tmExportDialog .tm-exp-footer>div{display:flex;gap:8px;flex:none}
+#adminOverlay #tmExportDialog #tmExpProgress{font-size:11px;color:var(--adm-muted);overflow-wrap:anywhere;flex:1;min-width:0}
+#adminOverlay #tmExportDialog #tmExpDownload{background:#f2cb4b;color:#242327;border-color:#f2cb4b;font-size:12px;font-weight:800}
+#adminOverlay #tmExportDialog #tmExpDownload:not(:disabled):hover{background:#f8d95f}
+@media(max-width:620px){
+ #adminOverlay #tmExportDialog{width:calc(100vw - 14px);max-height:95dvh;border-radius:13px}
+ #adminOverlay #tmExportDialog .tm-exp-header{padding:15px 15px 12px}
+ #adminOverlay #tmExportDialog h2{font-size:19px}
+ #adminOverlay #tmExportDialog .tm-exp-body{padding:13px 15px;gap:13px}
+ #adminOverlay #tmExportDialog .tm-exp-mode{grid-template-columns:1fr}
+ #adminOverlay #tmExportDialog .tm-exp-pickers{grid-template-columns:1fr;gap:10px}
+ #adminOverlay #tmExportDialog .tm-exp-list,#adminOverlay #tmExportDialog .tm-exp-section-list{max-height:150px}
+ #adminOverlay #tmExportDialog .tm-exp-footer{padding:10px 14px;flex-wrap:wrap}
+ #adminOverlay #tmExportDialog .tm-exp-footer>div{width:100%;justify-content:flex-end}
+ #adminOverlay #tmExportDialog #tmExpDownload{flex:1}
+}
+/* Keep the dialog header/footer visible while its selections scroll on phones. */
+#adminOverlay #tmExportDialog{display:flex;flex-direction:column;height:min(88dvh,770px);max-height:88dvh;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.45;background:var(--adm-paper,#ffffff);color:var(--adm-ink,#19243a);border-color:var(--adm-line,#dce1e8)}
+#adminOverlay #tmExportDialog:not([open]){display:none}
+#adminOverlay #tmExportDialog .tm-exp-header{flex:0 0 auto;border-color:var(--adm-line,#dce1e8)}
+#adminOverlay #tmExportDialog .tm-exp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#adminOverlay #tmExportDialog .tm-exp-footer{flex:0 0 auto;position:static;background:var(--adm-paper,#ffffff);border-color:var(--adm-line,#dce1e8)}
+#adminOverlay #tmExportDialog .tm-exp-header small,#adminOverlay #tmExportDialog .tm-exp-header p,#adminOverlay #tmExportDialog #tmExpProgress,#adminOverlay #tmExportDialog #tmExpSelected{color:var(--adm-muted,#627085)}
+#adminOverlay #tmExportDialog h2,#adminOverlay #tmExportDialog .tm-exp-field>b,#adminOverlay #tmExportDialog .tm-exp-field>label,#adminOverlay #tmExportDialog .tm-exp-label b,#adminOverlay #tmExportDialog .tm-exp-choice strong{color:var(--adm-ink,#19243a)}
+#adminOverlay #tmExportDialog .tm-exp-mode>label,#adminOverlay #tmExportDialog .tm-exp-footnote{background:var(--adm-soft,#f4f6f9);border-color:var(--adm-line,#dce1e8)}
+#adminOverlay #tmExportDialog button,#adminOverlay #tmExportDialog #tmExpStatus,#adminOverlay #tmExportDialog #tmExpSearch,#adminOverlay #tmExportDialog .tm-exp-list{background:var(--adm-paper,#ffffff);border-color:var(--adm-line,#dce1e8);color:var(--adm-ink,#19243a)}
+#adminOverlay #tmExportDialog .tm-exp-mode strong,#adminOverlay #tmExportDialog .tm-exp-choice small{color:var(--adm-ink,#19243a)}
+#adminOverlay #tmExportDialog #tmExpDownload{background:#f2cb4b;color:#242327;border-color:#f2cb4b}
+#adminOverlay #tmExportDialog #tmExpSelected{font-size:11px;white-space:nowrap}
+#adminOverlay #tmExportDialog .tm-exp-footer{display:grid;grid-template-columns:1fr auto;align-items:center}
+#adminOverlay #tmExportDialog #tmExpProgress{grid-column:1/-1;grid-row:2;min-height:0}
+#adminOverlay #tmExportDialog .tm-exp-footer>div{grid-column:2;grid-row:1}
+@media(max-width:620px){
+ #adminOverlay #tmExportDialog{height:92dvh;max-height:92dvh}
+ #adminOverlay #tmExportDialog .tm-exp-footer{display:grid;grid-template-columns:1fr;gap:7px}
+ #adminOverlay #tmExportDialog #tmExpSelected{grid-column:1;grid-row:1}
+ #adminOverlay #tmExportDialog .tm-exp-footer>div{grid-column:1;grid-row:3;width:100%}
+ #adminOverlay #tmExportDialog #tmExpProgress{grid-column:1;grid-row:2}
+}
+
+/* V27: optional border treatment is export-only; existing layout stays unchanged. */
+#adminOverlay #tmExportDialog .tm-exp-row-border-option{display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 11px;border:1px solid var(--adm-line,#dce1e8);border-radius:10px;background:var(--adm-soft,#f4f6f9);font-size:12px}
+#adminOverlay #tmExportDialog .tm-exp-row-border-option input{width:17px;height:17px;flex:none;margin:0;accent-color:#6556d9}
+#adminOverlay #tmExportDialog .tm-exp-row-border-option span{display:block;min-width:0}
+#adminOverlay #tmExportDialog .tm-exp-row-border-option strong{display:block;color:var(--adm-ink,#19243a);font-weight:750}
+#adminOverlay #tmExportDialog .tm-exp-row-border-option small{display:block;color:var(--adm-muted,#627085);font-size:11px;line-height:1.4;font-weight:400;margin-top:2px}
+
+/* V28: export-only, per-section student selection. Kept scrollable on phones. */
+#adminOverlay #tmExportDialog .tm-exp-students{min-width:0;display:grid;gap:8px}
+#adminOverlay #tmExportDialog .tm-exp-students>.tm-exp-label{margin-bottom:0}
+#adminOverlay #tmExportDialog .tm-exp-student-hint{font-size:11px!important;color:var(--adm-muted,#627085)}
+#adminOverlay #tmExportDialog #tmExpStudentSearch{width:100%;min-width:0;min-height:36px;border:1px solid var(--adm-line,#dce1e8);border-radius:9px;padding:7px 10px;background:var(--adm-paper,#fff);color:var(--adm-ink,#19243a);font:inherit;font-size:12px}
+#adminOverlay #tmExportDialog .tm-exp-student-list{border:1px solid var(--adm-line,#dce1e8);border-radius:10px;max-height:285px;overflow:auto;overscroll-behavior:contain;background:var(--adm-paper,#fff);min-width:0}
+#adminOverlay #tmExportDialog .tm-exp-student-group+.tm-exp-student-group{border-top:1px solid var(--adm-line,#dce1e8)}
+#adminOverlay #tmExportDialog .tm-exp-student-group-head{position:sticky;top:0;display:flex;align-items:center;gap:7px;min-width:0;padding:7px 9px;background:var(--adm-soft,#f4f6f9);z-index:1}
+#adminOverlay #tmExportDialog .tm-exp-student-group-head b{font-size:12px;min-width:0;overflow-wrap:anywhere;flex:1}
+#adminOverlay #tmExportDialog .tm-exp-student-group-head span{font-size:10px;color:var(--adm-muted,#627085);white-space:nowrap}
+#adminOverlay #tmExportDialog .tm-exp-student-group-head button{border:0;min-height:26px;padding:3px 5px;color:var(--adm-indigo,#6556d9);background:transparent;font-size:11px;font-weight:700}
+#adminOverlay #tmExportDialog .tm-exp-student-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:5px}
+#adminOverlay #tmExportDialog .tm-exp-student-choice{display:flex;align-items:center;gap:8px;min-width:0;padding:6px;border-radius:7px;cursor:pointer;color:var(--adm-ink,#19243a);font-size:12px}
+#adminOverlay #tmExportDialog .tm-exp-student-choice:hover{background:var(--adm-soft,#f4f6f9)}
+#adminOverlay #tmExportDialog .tm-exp-student-choice input{width:15px;height:15px;flex:none;margin:0;accent-color:#6556d9}
+#adminOverlay #tmExportDialog .tm-exp-student-choice span{min-width:0;overflow-wrap:anywhere}
+#adminOverlay #tmExportDialog .tm-exp-student-choice small{display:block;color:var(--adm-muted,#627085);font-size:10px}
+#adminOverlay #tmExportDialog .tm-exp-student-count{font-size:12px;font-weight:700;color:var(--adm-ink,#19243a)}
+@media(max-width:620px){
+ #adminOverlay #tmExportDialog .tm-exp-student-rows{grid-template-columns:1fr}
+ #adminOverlay #tmExportDialog .tm-exp-student-list{max-height:210px}
+ #adminOverlay #tmExportDialog .tm-exp-student-group-head{flex-wrap:wrap}
+ #adminOverlay #tmExportDialog .tm-exp-student-group-head b{flex-basis:100%}
+}
