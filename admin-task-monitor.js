@@ -178,11 +178,12 @@ reportDialog.innerHTML=`
  <div class="tm-exp-header"><div><small>ADMIN / CLASS RECORD</small><h2 id="tmExpTitle">Export A4 PDF</h2><p>Combine multiple tasks and keep each section separate.</p></div><button type="button" id="tmExpClose" aria-label="Close export dialog">&times;</button></div>
  <div class="tm-exp-body">
   <div class="tm-exp-field"><b>Report layout</b><div class="tm-exp-mode">
-   <label><input type="radio" name="tmExpMode" value="fit" checked><span><strong>Fit All Tasks on One Page</strong><small>One A4 landscape page per section (up to 45 students), task codes and full-title legend below.</small></span></label>
+   <label><input type="radio" name="tmExpMode" value="fit" checked><span><strong>Fit All Tasks on One Page</strong><small>All task columns on one A4 landscape page per section for up to 23 tasks and 45 students. Extra-large selections may use Readable layout.</small></span></label>
    <label><input type="radio" name="tmExpMode" value="matrix"><span><strong>Readable Multi-Page</strong><small>Full task titles in headers; DONE only after the final task.</small></span></label>
    <label><input type="radio" name="tmExpMode" value="detailed"><span><strong>Detailed per Task</strong><small>Full task lists / A4 portrait</small></span></label>
   </div></div>
   <div class="tm-exp-field"><label for="tmExpStatus">Submission filter</label><select id="tmExpStatus"><option value="all">All Students (complete record)</option><option value="missing">Not Submitted / with missing tasks</option><option value="submitted">With Submissions</option></select></div>
+  <div class="tm-exp-field"><label class="tm-exp-row-border-option tm-exp-summary-option" for="tmExpSummary"><input type="checkbox" id="tmExpSummary" checked><span><strong>Include one combined Summary Page</strong><small>All selected sections together on one A4 landscape page, selected tasks as columns, red Missing counts, unique-student totals below, and a compact Task Legend on the same page. Appears before student records.</small></span></label></div>
   <div class="tm-exp-field"><label class="tm-exp-row-border-option" for="tmExpRowBorders"><input type="checkbox" id="tmExpRowBorders"><span><strong>Show student row borders</strong><small>Optional thin separators for clearer student-to-score tracking. Default: current clean style.</small></span></label></div>
   <div class="tm-exp-pickers">
    <section><div class="tm-exp-label"><b>Select tasks</b><div><button type="button" id="tmExpTaskAll">All</button><button type="button" id="tmExpTaskNone">Clear</button></div></div>
@@ -197,7 +198,7 @@ reportDialog.innerHTML=`
    <div id="tmExpStudentList" class="tm-exp-student-list" role="group" aria-label="Student inclusion by section"></div>
    <div id="tmExpStudentCount" class="tm-exp-student-count" role="status" aria-live="polite"></div>
   </section>
-  <p class="tm-exp-footnote">Written Tasks appear before Performance Tasks. DONE counts completed / applicable tasks across the entire selection. If a one-page legend cannot fit legibly, choose Readable Multi-Page instead.</p>
+  <p class="tm-exp-footnote">Task order: Written Tasks (blue), Performance Tasks / PETA (green), then Quarterly Exam (lavender), with separate MT / Midterm and ET / Big PETA columns. Fit mode keeps up to 23 tasks and 45 included students together on one page per section. DONE and MISSING are followed by STATUS: up, down or unchanged vs. previous term (blank if unavailable). Combined Summary is one A4 page.</p>
  </div>
  <div class="tm-exp-footer"><span id="tmExpSelected"></span><span id="tmExpProgress" role="status" aria-live="polite"></span><div><button type="button" id="tmExpCancel">Cancel</button><button type="button" id="tmExpDownload">Download A4 PDF</button></div></div>`;
 document.getElementById('adminOverlay')?.appendChild(reportDialog);
@@ -255,7 +256,7 @@ function updateReportStudents(){
 function updateReportChoices(){
   if(!expState)return;
   const q=text(exp('Search').value).toLowerCase();
-  const visible=expState.allTasks.filter(t=>[t.title,t.type,t.subject,termLabel(t.term)].join(' ').toLowerCase().includes(q));
+  const visible=orderReportTasks(expState.allTasks.filter(t=>[t.title,t.type,t.subject,termLabel(t.term)].join(' ').toLowerCase().includes(q)));
   exp('TaskList').innerHTML=visible.map(t=>`<label class="tm-exp-choice"><input type="checkbox" data-task="${esc(t.key)}" ${expState.taskKeys.has(t.key)?'checked':''}><span><strong>${esc(t.title)}</strong><small>${esc(t.type)} / ${esc(t.subject)} / ${esc(termLabel(t.term))}</small></span></label>`).join('')||'<p class="tm-exp-empty">No matching published tasks.</p>';
   exp('SectionList').innerHTML=expState.allSections.map(([key,name])=>`<label class="tm-exp-choice"><input type="checkbox" data-section="${esc(key)}" ${expState.sections.has(key)?'checked':''}><span><strong>${esc(name)}</strong></span></label>`).join('')||'<p class="tm-exp-empty">No sections in the published records.</p>';
   const t=expState.taskKeys.size,s=expState.sections.size;
@@ -281,7 +282,7 @@ function openReportDialog(){
     taskKeys:new Set(selected?[selected.key]:[]),
     sections:new Set($('Section').value?[$('Section').value]:allSections.map(([k])=>k)),
     excludedStudents:new Set(),busy:false};
-  exp('RowBorders').checked=false;
+  exp('RowBorders').checked=false;exp('Summary').checked=true;
   exp('Status').value='all';exp('Search').value='';exp('StudentSearch').value='';exp('Progress').textContent='';
   reportDialog.querySelector('input[name=tmExpMode][value=fit]').checked=true;
   updateReportChoices();reportDialog.showModal();
@@ -356,17 +357,46 @@ async function reportScoreDocs(selectedTasks,sections,context){
   if(active!==context||!allowed()||context.slots.get('records')?.value!==expState?.records)throw Error('Records changed during export. Reopen and retry for the latest version.');
   return loaded;
 }
+function examReportKind(task) {
+  // Class Record quarterly exams: O1/MT is Midterm; ET is Big PETA/End-Term.
+  // This only changes PDF grouping, never the published marks or scores.
+  const title=text(task.title).trim(),id=text(task.id||task.key).trim();
+  const value=[title,id,text(task.type||task.category)].join(' ');
+  if(/^(?:O1|Q1|MT)(?=\b|[\s:._-])/i.test(title)||/\bmid[ -]?term\b|\bmidterm\b/i.test(value))return 1;
+  if(/^(?:O2|Q2|ET)(?=\b|[\s:._-])/i.test(title)||/\b(?:end[ -]?of[ -]?term|end[ -]?term|big[ -]?peta)\b/i.test(value))return 2;
+  if(/^(?:O1|MT)$/i.test(id))return 1;
+  if(/^(?:O2|ET)$/i.test(id))return 2;
+  return 0;
+}
 function taskCategoryGroup(task) {
+  if(examReportKind(task))return 'quarterly';
   const category=text(task.type || task.category).toLowerCase().replace(/[._-]/g,' ');
   const title=text(task.title).toLowerCase();
-  if(/\b(written|ww)\b/.test(category)||/^(ww|written work|written task)\b/.test(title))return 'written';
+  if(/\b(?:quarterly|periodical)\s*exam\b/.test(category))return 'quarterly';
   if(/\b(performance|pt|peta)\b/.test(category)||/^(pt|peta|performance task)\b/.test(title))return 'performance';
-  return 'other';
+  return 'written';
+}
+function reportTaskOrdinal(task) {
+  const category=taskCategoryGroup(task);
+  const pattern=category==='written'?/^(?:Written\s+(?:Task|Work)|WW|W)\s*(?:#|No\.?\s*)?(\d+)\b/i:
+    category==='performance'?/^(?:Performance\s+(?:Task|Work)|PETA|PT|P)\s*(?:#|No\.?\s*)?(\d+)\b/i:null;
+  const found=pattern&&pattern.exec(text(task.title).trim());
+  return found?Number(found[1]):null;
 }
 function orderReportTasks(items) {
-  const rank={written:0,performance:1,other:2};
-  return items.slice().sort((a,b)=>rank[taskCategoryGroup(a)]-rank[taskCategoryGroup(b)]
-    ||compare(a.term,b.term)||compare(a.subject,b.subject)||compare(a.id,b.id));
+  const rank=t=>{
+    const exam=examReportKind(t);
+    return exam===1?2:exam===2?3:taskCategoryGroup(t)==='written'?0:taskCategoryGroup(t)==='performance'?1:4;
+  };
+  return items.slice().sort((a,b)=>{
+    const base=rank(a)-rank(b)||compare(a.term,b.term)||compare(a.subject,b.subject);
+    if(base)return base;
+    const left=reportTaskOrdinal(a),right=reportTaskOrdinal(b);
+    if(left!==null&&right!==null&&left!==right)return left-right;
+    if(left!==null&&right===null)return -1;
+    if(left===null&&right!==null)return 1;
+    return compare(a.id,b.id);
+  });
 }
 // The published Class Record intentionally omits student gender. Use the
 // teacher's existing studentRoster; never infer boys/girls from a name.
@@ -416,20 +446,45 @@ function buildReportData(selectedTasks,sectionKeys,students,scores,mode,filterSt
   const sections=[];
   for(const sectionKeyValue of sectionKeys){
     const tlist=scored.filter(t=>t.sections.has(sectionKeyValue));
+    // G8Code already publishes a categorical gradeTrend (up/down/same/unavailable).
+    // Only show it when the selected tasks cover one actual Term 2 or Term 3.
+    // A mixed-term report has no single valid comparison, so leave STATUS blank.
+    const selectedTerms=new Set(tlist.map(t=>termKey(t.term)).filter(Boolean));
+    const trendTerm=selectedTerms.size===1?[...selectedTerms][0]:'';
+    const includedScopes=new Set(tlist.map(t=>t.scope));
+    const verifiedTrends=new Map();
+    if(trendTerm==='term2'||trendTerm==='term3'){
+      for(const student of students){
+        if(student.sk!==sectionKeyValue||student.term!==trendTerm||!includedScopes.has(student.scope))continue;
+        const trend=text(student.parent?.gradeTrend).toLowerCase();
+        const safe=['up','down','same'].includes(trend)?trend:'unavailable';
+        if(verifiedTrends.has(student.id) && verifiedTrends.get(student.id)!==safe)
+          verifiedTrends.set(student.id,'unavailable');
+        else if(!verifiedTrends.has(student.id))verifiedTrends.set(student.id,safe);
+      }
+    }
     const roster=new Map();
     for(const t of tlist){
       for(const r of t.rows){
         if(sectionKey(r.section)!==sectionKeyValue || excludedStudents.has(exportStudentKey(sectionKeyValue,r.id)))continue;
-        if(!roster.has(r.id))roster.set(r.id,{name:r.name,id:r.id,section:r.section,gender:studentGenders.get(sid(r.id))||'',cells:Array(tlist.length).fill(null)});
-        roster.get(r.id).cells[tlist.indexOf(t)]={state:r.state,score:r.score,max:r.max,percent:r.percent,verdict:r.verdict};
+        if(!roster.has(r.id))roster.set(r.id,{name:r.name,id:r.id,section:r.section,gender:studentGenders.get(sid(r.id))||'',gradeTrend:verifiedTrends.get(r.id)||'unavailable',cells:Array(tlist.length).fill(null)});
+        // The task may be published for this section but not assigned to this
+        // particular student. Keep that cell N/A instead of falsely missing.
+        const assignment=t.entries.get(r.id);
+        if(assignment && assignment.sk===sectionKeyValue)
+          roster.get(r.id).cells[tlist.indexOf(t)]={state:r.state,score:r.score,max:r.max,percent:r.percent,verdict:r.verdict};
       }
     }
     // A section that has been fully excluded should not produce a blank PDF page.
     if(!roster.size)continue;
-    sections.push({name:sectionLabel.get(sectionKeyValue)||'Unassigned',
-      tasks:tlist.map(t=>({key:t.key,title:t.title,termLabel:termLabel(t.term),subject:t.subject,type:t.type,categoryGroup:taskCategoryGroup(t)})),rows:[...roster.values()]});
+    sections.push({sectionKey:sectionKeyValue,name:sectionLabel.get(sectionKeyValue)||'Unassigned',
+      tasks:tlist.map(t=>({key:t.key,sourceId:t.id,title:t.title,termLabel:termLabel(t.term),subject:t.subject,
+        type:t.type,categoryGroup:taskCategoryGroup(t),examKind:examReportKind(t)})),rows:[...roster.values()]});
   }
-  return {mode,filter:filterStatus,sections};
+  return {mode,filter:filterStatus,sections,
+    selectedSections:sectionKeys.map(key=>({key,name:sectionLabel.get(key)||'Unassigned'})),
+    selectedTasks:selectedTasks.map(t=>({key:t.key,sourceId:t.id,title:t.title,termLabel:termLabel(t.term),
+      subject:t.subject,type:t.type,categoryGroup:taskCategoryGroup(t),examKind:examReportKind(t)}))};
 }
 async function downloadReport(){
   const state=expState;if(!state||state.busy)return;
@@ -456,6 +511,7 @@ async function downloadReport(){
     const mode=reportDialog.querySelector('input[name=tmExpMode]:checked').value;
     const report=buildReportData(chosen,sections,state.students,scores,mode,exp('Status').value,studentGenders,state.excludedStudents);
     report.rowBorders=exp('RowBorders').checked;
+    report.includeSummary=exp('Summary').checked;
     // Filter status is evaluated against the verified scoring data by the PDF
     // renderer; never count excluded pupils, even in section totals.
     const eligibleCell=c=>c && c.state;
