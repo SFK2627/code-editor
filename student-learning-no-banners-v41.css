@@ -1,0 +1,82 @@
+/* G8Code V41 | Remove redundant Lessons/Activities promo banners.
+   V40 baseline. No JavaScript handlers or database state changed. */
+
+/* Keeping the original count element hidden preserves the current JS update
+   without spending page space on decorative Lessons/Published counters. */
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(#lessonLibraryTotalCount,#givenActivitiesTotalCount){
+  display:none!important;
+}
+
+/* V39 previously made the mobile Lessons body a two-column layout for its
+   overview + Continue Reading pair. Without the overview, avoid a half-width
+   reader and keep the existing controls/list as true full-width rows. */
+html body #lessonViewerScreen .lesson-library-main{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  min-width:0!important;
+  gap:0!important;
+}
+html body #lessonViewerScreen .lesson-library-main > :not([hidden]):not(.hidden){
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:1240px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+
+/* Screen-specific controls retain the V38-V40 compact styling and normal
+   gaps without an empty promotional slot at the top. */
+html body #lessonViewerScreen .lesson-library-controls,
+html body #givenActivitiesScreen .given-activities-controls{
+  margin-top:0!important;
+}
+html body #lessonViewerScreen #lessonContinueCard:not(.hidden){
+  margin-top:0!important;
+  margin-bottom:8px!important;
+}
+html body #givenActivitiesScreen .given-activities-main{
+  padding-top:8px!important;
+}
+
+@media(max-width:550px){
+  /* Full-width compact Continue Reading instead of the former mini-half card. */
+  html body #lessonViewerScreen #lessonContinueCard:not(.hidden){
+    display:grid!important;
+    grid-template-columns:26px minmax(0,1fr) 72px!important;
+    align-items:center!important;
+    justify-content:stretch!important;
+    min-height:0!important;
+    width:100%!important;
+    padding:8px!important;
+    gap:7px!important;
+  }
+  html body #lessonViewerScreen .lesson-continue-icon{
+    display:grid!important;
+    place-items:center!important;
+    width:26px!important;
+    height:26px!important;
+    font-size:13px!important;
+  }
+  html body #lessonViewerScreen #lessonContinueBtn{
+    width:72px!important;
+    min-width:0!important;
+    max-width:72px!important;
+    height:30px!important;
+    min-height:30px!important;
+    padding:0 4px!important;
+  }
+  html body #lessonViewerScreen .lesson-continue-content h3{
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  html body #lessonViewerScreen .lesson-library-main > .lesson-library-controls,
+  html body #lessonViewerScreen .lesson-library-main > #lessonLibraryGrid,
+  html body #lessonViewerScreen .lesson-library-main > #lessonLibraryStatus{
+    grid-column:auto!important;
+    width:100%!important;
+  }
+}

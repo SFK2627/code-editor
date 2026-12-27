@@ -1,0 +1,332 @@
+/* G8Code V39 - Lessons & Activities layout/polish only.  Requires V38 CSS.
+   No task, Firebase, quiz, project, or lesson data manipulation. */
+
+/* 1. Every grid row stretches its cards to one shared visual height. */
+html body #lessonViewerScreen .lesson-library-grid,
+html body #givenActivitiesScreen .given-activities-grid{
+  align-items:stretch!important;
+  grid-auto-rows:auto!important;
+}
+html body #lessonViewerScreen .lesson-library-card,
+html body #givenActivitiesScreen .given-activity-card{
+  height:100%!important; align-self:stretch!important; min-height:0!important;
+}
+html body #lessonViewerScreen .lesson-library-card .lesson-card-open,
+html body #givenActivitiesScreen .given-activity-card .given-activity-card-open{
+  box-sizing:border-box!important; height:100%!important; min-height:100%!important;
+}
+html body #lessonViewerScreen .lesson-card-content,
+html body #givenActivitiesScreen .given-activity-card-body{
+  display:flex!important; flex-direction:column!important; flex:1 1 auto!important;
+}
+html body #lessonViewerScreen .lesson-card-content .lesson-card-progress{
+  margin-top:auto!important;
+}
+html body #lessonViewerScreen .lesson-card-content .lesson-card-cta{
+  margin-top:6px!important;
+}
+html body #givenActivitiesScreen .given-activity-card-body .given-activity-card-meta{
+  margin-top:auto!important;
+}
+html body #givenActivitiesScreen .given-activity-card-body .given-activity-card-cta{
+  margin-top:7px!important;
+}
+/* Intentional fixed header/content structure, not fixed-height cards. */
+html body #givenActivitiesScreen .given-activity-card-body h3,
+html body #lessonViewerScreen .lesson-card-content h3{
+  min-height:0!important;
+  text-wrap:pretty;
+}
+
+/* 2. Search and custom sort sit in ONE row, with clean accessible focus. */
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.lesson-library-controls,.given-activities-controls){
+  overflow:visible!important;
+  position:relative;
+  isolation:auto;
+  z-index:3;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.lesson-library-filter-row,.given-activities-filter-row){
+  min-width:0!important;
+  grid-template-columns:minmax(0,1fr) clamp(105px,27%,156px)!important;
+  align-items:center!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search{
+  outline:none!important;
+  border:1px solid var(--g8v38-edge,#b8c9da)!important;
+  box-shadow:none!important;
+  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search input,
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search input:focus,
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search input:focus-visible{
+  outline:none!important; box-shadow:none!important; border:0!important;
+  -webkit-appearance:none;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search:focus-within{
+  border-color:var(--g8v38-primary,#3575b8)!important;
+  outline:none!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--g8v38-primary,#3575b8) 18%,transparent)!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap{
+  box-sizing:border-box;
+  position:relative;
+  min-width:0;
+  height:38px;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap > select{
+  position:absolute!important;
+  width:1px!important; height:1px!important; min-width:0!important;
+  padding:0!important; border:0!important; opacity:0!important;
+  pointer-events:none!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:4px!important;
+  width:100%!important; height:100%!important;
+  padding:0 9px!important;
+  border-radius:10px!important;
+  border:1px solid var(--g8v38-edge,#b8c9da)!important;
+  background:var(--g8v38-surface,#fff)!important;
+  color:var(--g8v38-ink,#1b2f4b)!important;
+  font-weight:700!important;
+  font-family:inherit!important;
+  font-size:11px!important;
+  line-height:1.2!important;
+  box-shadow:none!important;
+  cursor:pointer;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-value{
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  min-width:0; text-align:left;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger::after{
+  content:'';display:block;flex:0 0 7px;width:7px;height:7px;
+  border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);
+  opacity:.75; transition:transform .16s ease;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open .g8v39-sort-trigger::after{
+  transform:translateY(2px) rotate(225deg);
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger:focus-visible{
+  outline:none!important;
+  border-color:var(--g8v38-primary,#3575b8)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--g8v38-primary,#3575b8) 18%,transparent)!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-menu{
+  position:absolute;z-index:100;
+  top:calc(100% + 5px);right:0;
+  min-width:max(100%,170px);max-width:min(255px,80vw);
+  display:grid;gap:3px;
+  padding:5px;
+  background:var(--g8v38-surface,#fff)!important;
+  color:var(--g8v38-ink,#1b2f4b)!important;
+  border:1px solid var(--g8v38-edge,#b8c9da)!important;
+  border-radius:11px!important;
+  box-shadow:0 13px 30px rgba(13,29,58,.20)!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-menu[hidden]{display:none!important;}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-option{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  text-align:left;min-height:34px;padding:6px 9px;border:0;border-radius:7px;
+  background:transparent;color:inherit;font:inherit;font-size:11.5px;font-weight:600;
+  cursor:pointer;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-option[aria-selected="true"]{
+  color:var(--g8v38-primary,#2e6ab7);
+  background:color-mix(in srgb,var(--g8v38-primary,#2e6ab7) 12%,var(--g8v38-surface,#fff));
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-option[aria-selected="true"]::after{
+  content:'✓';font-weight:900;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-option:is(:focus-visible,:hover){
+  outline:none!important;background:color-mix(in srgb,var(--g8v38-primary,#2e6ab7) 10%,var(--g8v38-surface,#fff));
+}
+/* Fallback when optional JS is not loaded: native select stays usable. */
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(#lessonLibrarySort,#givenActivitiesSort):not(.g8v39-enhanced-native){
+  outline:none!important;box-shadow:none!important;
+  border:1px solid var(--g8v38-edge,#b8c9da)!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(#lessonLibrarySort,#givenActivitiesSort):not(.g8v39-enhanced-native):focus-visible{
+  border-color:var(--g8v38-primary,#3575b8)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--g8v38-primary,#3575b8) 18%,transparent)!important;
+}
+
+/* 3. Editor-style, borderless icon actions in lesson PDF and activity viewers.
+   Original text remains in the DOM for existing JS and accessibility. */
+html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions){
+  display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-end!important;
+  gap:4px!important;
+  min-width:0!important;
+}
+html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions) :is(.ghost-btn,.icon-btn):not(.hidden),
+html body #givenActivitiesScreen .given-activity-viewer-actions :is(a.ghost-btn):not(.hidden){
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 34px!important;
+  align-items:center!important;justify-content:center!important;
+  width:34px!important; min-width:34px!important; max-width:34px!important;
+  height:34px!important; min-height:34px!important; max-height:34px!important;
+  padding:0!important; margin:0!important;
+  border:0!important;outline:0!important;
+  border-radius:9px!important;
+  background:transparent!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  color:var(--g8v38-ink,var(--text,#26364b))!important;
+  font-size:0!important;
+  line-height:0!important;
+  text-indent:0!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions) :is(.ghost-btn,.icon-btn):not(.hidden)::before{
+  content:'';
+  display:block!important;
+  width:18px;height:18px;
+  flex:none;
+  background:currentColor;
+  -webkit-mask-image:var(--g8v39-icon,none);
+  mask-image:var(--g8v39-icon,none);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-size:contain;mask-size:contain;
+}
+html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions) :is(.ghost-btn,.icon-btn):not(.hidden):hover{
+  background:color-mix(in srgb,var(--g8v38-primary,#2763b5) 9%,transparent)!important;
+}
+html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions) :is(.ghost-btn,.icon-btn):not(.hidden):focus-visible{
+  outline:2px solid var(--g8v38-primary,#2763b5)!important;
+  outline-offset:1px!important;
+}
+html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions) :is(.ghost-btn,.icon-btn)[disabled]{
+  opacity:.53;cursor:default;
+}
+html body :is(#lessonPdfMarkDoneBtn,#givenActivityViewerReadBtn):is(.active,[disabled]){color:#13845b!important;}
+html body :is(#lessonPdfHeartBtn,#givenActivityViewerHeartBtn).active{color:#d54566!important;}
+html body #givenActivityViewerInstructionsBtn.active{color:var(--g8v38-primary,#2676d2)!important;}
+/* Quiz finish must remain explicitly labeled: it is an important irreversible action. */
+html body #givenActivitiesScreen .given-activity-viewer-actions #quizViewerFinishBtn:not(.hidden){
+  font-size:12px!important;line-height:1!important;min-width:92px!important;max-width:none!important;
+  padding:0 10px!important;border-radius:9px!important;min-height:34px!important;
+}
+html body #givenActivitiesScreen .given-activity-viewer-actions .quiz-viewer-warning-badge:not(.hidden){font-size:11px!important;}
+/* Icons from small original inline SVG paths, in a data URI mask for crisp display. */
+#lessonPdfMarkDoneBtn,#givenActivityViewerReadBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Crect x="3" y="3" width="18" height="18" rx="3"/%3E%3Cpath d="m7 12 3 3 7-7"/%3E%3C/svg%3E')}
+#lessonPdfHeartBtn,#givenActivityViewerHeartBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/%3E%3C/svg%3E')}
+#lessonPdfFullscreenBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"%3E%3Cpath d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/%3E%3C/svg%3E')}
+#lessonPdfOpenBtn,#givenActivityViewerOpenBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M14 4h6v6M10 14 20 4M20 14v6H4V4h6"/%3E%3C/svg%3E')}
+#lessonPdfDownloadBtn,#givenActivityViewerDownloadBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M12 3v12m-5-5 5 5 5-5M4 18v3h16v-3"/%3E%3C/svg%3E')}
+#givenActivityViewerInstructionsBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"%3E%3Ccircle cx="12" cy="12" r="9"/%3E%3Cpath d="M12 11v5m0-9v1"/%3E%3C/svg%3E')}
+#lessonPdfCloseBtn,#givenActivityViewerCloseBtn{--g8v39-icon:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"%3E%3Cpath d="M5 5 19 19M19 5 5 19"/%3E%3C/svg%3E')}
+
+@media(max-width:550px){
+  /* TWO mini-panels side by side; filters/list start immediately below. */
+  html body #lessonViewerScreen .lesson-library-main{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    column-gap:6px!important;row-gap:7px!important;
+    align-items:stretch!important;
+  }
+  html body #lessonViewerScreen .lesson-library-main>.lesson-library-welcome-card{
+    grid-column:1!important;grid-row:auto!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    min-width:0!important;min-height:91px!important;
+    padding:7px!important;gap:5px!important;
+    align-content:center!important;
+  }
+  html body #lessonViewerScreen .lesson-library-welcome-card h2{
+    font-size:11.2px!important;line-height:1.18!important;
+    display:-webkit-box!important;-webkit-box-orient:vertical!important;
+    -webkit-line-clamp:3!important;overflow:hidden!important;
+  }
+  html body #lessonViewerScreen .lesson-library-welcome-card .lesson-library-eyebrow{
+    font-size:7px!important;letter-spacing:.025em!important;
+  }
+  html body #lessonViewerScreen .lesson-library-welcome-card .lesson-library-stat{
+    width:38px!important;min-width:38px!important;height:43px!important;min-height:43px!important;
+    padding:3px!important;gap:1px!important;border-radius:9px!important;
+  }
+  html body #lessonViewerScreen .lesson-library-welcome-card .lesson-library-stat strong{font-size:18px!important;}
+  html body #lessonViewerScreen .lesson-library-welcome-card .lesson-library-stat span{font-size:7px!important;}
+  html body #lessonViewerScreen #lessonContinueCard:not(.hidden){
+    grid-column:2!important;grid-row:auto!important;
+    display:flex!important;flex-direction:column!important;
+    align-items:stretch!important;justify-content:space-between!important;
+    min-width:0!important;min-height:91px!important;
+    margin:0!important;padding:8px!important;gap:3px!important;
+  }
+  html body #lessonViewerScreen .lesson-continue-icon{display:none!important;}
+  html body #lessonViewerScreen .lesson-continue-content{min-height:0!important;flex:1 1 auto!important;}
+  html body #lessonViewerScreen .lesson-continue-content .lesson-library-eyebrow{font-size:7px!important;}
+  html body #lessonViewerScreen .lesson-continue-content h3{
+    font-size:10.7px!important;line-height:1.23!important;display:block!important;
+    white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+    margin:2px 0 4px!important;
+  }
+  html body #lessonViewerScreen .lesson-continue-content p{display:none!important;}
+  html body #lessonViewerScreen .lesson-continue-content .lesson-progress-track{height:3px!important;}
+  html body #lessonViewerScreen #lessonContinueBtn{
+    width:100%!important;min-height:26px!important;height:26px!important;
+    margin:0!important;padding:0 6px!important;font-size:10px!important;
+  }
+  html body #lessonViewerScreen .lesson-library-main > :not(.lesson-library-welcome-card):not(#lessonContinueCard){
+    grid-column:1 / -1!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap{height:34px;}
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger{border-radius:8px!important;font-size:10px!important;padding:0 6px!important;}
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-menu{min-width:max(100%,150px);}
+  html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions){gap:3px!important;}
+  html body :is(#lessonViewerScreen .lesson-pdf-actions,#givenActivitiesScreen .given-activity-viewer-actions) :is(.ghost-btn,.icon-btn):not(.hidden){
+    width:30px!important; min-width:30px!important; max-width:30px!important; flex-basis:30px!important;
+    height:32px!important; min-height:32px!important; max-height:32px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.g8v39-sort-trigger,.lesson-library-search){transition:none!important;}
+}
+
+/* Strong state colors: use the real JS active/disabled state, not decorative colors. */
+html body #lessonViewerScreen .lesson-pdf-actions #lessonPdfMarkDoneBtn:disabled,
+html body #givenActivitiesScreen .given-activity-viewer-actions #givenActivityViewerReadBtn:is(.active,:disabled){color:#168657!important;}
+html body #lessonViewerScreen .lesson-pdf-actions #lessonPdfHeartBtn.active,
+html body #givenActivitiesScreen .given-activity-viewer-actions #givenActivityViewerHeartBtn.active{color:#cf4168!important;}
+html body #givenActivitiesScreen .given-activity-viewer-actions #givenActivityViewerInstructionsBtn.active{color:var(--g8v38-primary,#2676d2)!important;}
+
+/* Phone lesson reader: one clean title/actions toolbar, no disjointed X row.
+   Full description still expands via the preexisting Show more action. */
+@media(max-width:720px){
+  html body #lessonViewerScreen .lesson-pdf-card:not(.lesson-copy-expanded) .lesson-pdf-header{
+    display:grid!important;
+    grid-template-columns:minmax(65px,1fr) auto!important;
+    grid-template-areas:"lesson-heading lesson-actions"!important;
+    align-items:center!important;
+    gap:3px!important;
+    padding:7px!important;
+  }
+  html body #lessonViewerScreen .lesson-pdf-card:not(.lesson-copy-expanded) .lesson-pdf-heading{
+    padding-right:0!important;min-width:0!important;
+  }
+  html body #lessonViewerScreen .lesson-pdf-card:not(.lesson-copy-expanded) .lesson-pdf-actions{
+    width:auto!important;justify-content:flex-end!important;
+    flex-wrap:nowrap!important;overflow:visible!important;
+  }
+  html body #lessonViewerScreen .lesson-pdf-card:not(.lesson-copy-expanded) .lesson-pdf-actions :is(.ghost-btn,.icon-btn):not(.hidden){
+    min-width:29px!important;max-width:29px!important;width:29px!important;
+    flex-basis:29px!important;
+  }
+}
+/* When there is no previous lesson, use the whole row rather than leaving
+   an empty half-card space on narrow devices. */
+@media(max-width:550px){
+  html body #lessonViewerScreen .lesson-library-main:has(> #lessonContinueCard.hidden) > .lesson-library-welcome-card{
+    grid-column:1 / -1!important;
+  }
+}

@@ -1,0 +1,196 @@
+/* G8Code V40: Lessons / Activities mobile filter toolbar width and dropdown polish.
+ * Requires V39. Presentation only; keeps native search/select inputs and JS events.
+ */
+
+/* Both screens use every available pixel of their content column. In Lessons,
+ * V39's two-column mobile hero grid otherwise lets auto-margined grid children
+ * shrink to the intrinsic width of the search and sort controls. */
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.lesson-library-main,.given-activities-main){
+  min-width:0!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.lesson-library-controls,.given-activities-controls){
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  justify-self:stretch!important;
+  align-self:stretch!important;
+  max-width:1240px!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.lesson-library-filter-row,.given-activities-filter-row){
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search input{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:100%!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap{
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  isolation:isolate;
+}
+
+/* The popup matches its own button rather than expanding over the search box.
+ * Still opens below the button without covering the filter controls. */
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-menu{
+  box-sizing:border-box!important;
+  left:0!important;
+  right:0!important;
+  top:calc(100% + 5px)!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:4px!important;
+  gap:2px!important;
+  border-radius:10px!important;
+  box-shadow:0 7px 19px rgba(10,29,54,.15)!important;
+}
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-option{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:33px!important;
+  padding:6px 7px!important;
+  gap:4px!important;
+  border-radius:7px!important;
+  font-size:10.5px!important;
+  line-height:1.25!important;
+  white-space:normal!important;
+  overflow-wrap:break-word;
+}
+
+@media(max-width:850px){
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) :is(.lesson-library-controls,.given-activities-controls){
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
+@media(max-width:550px){
+  /* V39 mobile Lessons uses a two-column hero layout. Every following piece
+   * must span those columns and stretch, not auto-size at the center. */
+  html body #lessonViewerScreen .lesson-library-main >
+    :not(.lesson-library-welcome-card):not(#lessonContinueCard){
+    grid-column:1 / -1!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    justify-self:stretch!important;
+    margin-left:0!important;
+    margin-right:0!important;
+  }
+  html body #givenActivitiesScreen .given-activities-main > .given-activities-controls{
+    width:100%!important;
+    max-width:100%!important;
+    margin-left:0!important;
+    margin-right:0!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen)
+    :is(.lesson-library-filter-row,.given-activities-filter-row){
+    grid-template-columns:minmax(0,1fr) minmax(116px,32%)!important;
+    gap:7px!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger{
+    min-width:0!important;
+    padding:0 8px!important;
+    font-size:10.5px!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search{
+    padding:0 8px!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search input{
+    font-size:11.3px!important;
+  }
+}
+
+/* Older mobile button rules can force a 44px minimum even though the select
+ * wrapper is 34px; keep trigger and popup anchored to the same geometry. */
+html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger{
+  box-sizing:border-box!important;
+  min-height:38px!important;
+  max-height:38px!important;
+}
+@media(max-width:550px){
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap{
+    height:34px!important;
+    min-height:34px!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-trigger{
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+  }
+}
+
+/* On touch-sized layouts, open options in the toolbar's document flow.
+ * The list makes room for itself instead of floating over the first card. */
+@media(max-width:850px){
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen)
+    :is(.lesson-library-filter-row,.given-activities-filter-row):has(.g8v39-sort-wrap.is-open){
+    align-items:start!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open{
+    height:auto!important;
+    min-height:34px!important;
+    max-height:none!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open .g8v39-sort-menu{
+    position:relative!important;
+    top:auto!important;
+    right:auto!important;
+    left:auto!important;
+    margin-top:5px!important;
+  }
+}
+
+/* Keep the expanded sort options in a small 2x2 strip UNDER the whole search
+ * row, rather than leaving a tall blank column or covering lesson cards. */
+@media(max-width:850px){
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open{
+    display:contents!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open > .g8v39-sort-trigger{
+    grid-column:2!important;
+    grid-row:1!important;
+    height:34px!important;
+    min-height:34px!important;
+    max-height:34px!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open > .g8v39-sort-menu{
+    grid-column:1 / -1!important;
+    grid-row:2!important;
+    position:relative!important;
+    top:auto!important;
+    width:100%!important;
+    max-width:100%!important;
+    box-shadow:none!important;
+    border-color:var(--g8v38-edge,#b8c9da)!important;
+    margin-top:1px!important;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:3px!important;
+    padding:4px!important;
+  }
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .g8v39-sort-wrap.is-open > .g8v39-sort-menu .g8v39-sort-option{
+    min-height:32px!important;
+    font-size:10.5px!important;
+    text-align:center!important;
+    justify-content:center!important;
+  }
+}
+
+@media(max-width:550px){
+  html body :is(#lessonViewerScreen,#givenActivitiesScreen) .lesson-library-search input::placeholder{
+    font-size:10.5px!important;
+    letter-spacing:-.12px;
+    opacity:.85;
+  }
+}

@@ -1,0 +1,237 @@
+/* G8Code V37 | Student-facing visual refinements.
+ * This file intentionally loads after V35/V36 and the published theme CSS.
+ * No grade/task/project logic, application routes, editor canvases or game fields. */
+
+/* 1. Seamless no-tile wallpaper on student page SHELLS, not editable content. */
+body:is(.student-session-active,.guest-session-active) {
+  --g8v37-canvas:var(--it-canvas,var(--uct-bg,#f0f5fc));
+  --g8v37-accent:var(--it-accent,var(--uct-accent,#4f82d4));
+  --g8v37-wallpaper:
+    radial-gradient(ellipse 76% 52% at 96% 0%,color-mix(in srgb,var(--g8v37-accent,#4f82d4) 13%,transparent) 0%,transparent 78%),
+    radial-gradient(ellipse 75% 60% at 2% 98%,color-mix(in srgb,var(--g8v37-accent,#4f82d4) 7%,transparent) 0%,transparent 79%),
+    linear-gradient(153deg,color-mix(in srgb,var(--g8v37-canvas,#f0f5fc) 96%,var(--g8v37-accent,#4f82d4)) 0%,var(--g8v37-canvas,#f0f5fc) 52%,color-mix(in srgb,var(--g8v37-canvas,#f0f5fc) 97%,var(--g8v37-accent,#4f82d4)) 100%);
+}
+body:is(.student-session-active,.guest-session-active),
+body:is(.student-session-active,.guest-session-active) :is(
+  #studentHomeScreen,#guestHomeScreen,#studentDashboard,#lessonViewerScreen,
+  #givenActivitiesScreen,#codeExplorerScreen,#wireframeMakerScreen,.app-shell
+) {
+  background-color:var(--g8v37-canvas,var(--uct-bg,#f0f5fc)) !important;
+  background-image:var(--g8v37-wallpaper) !important;
+  background-repeat:no-repeat !important;
+  background-size:100% 100% !important;
+  background-position:center center !important;
+}
+/* Published student themes can set the same screen background with higher
+   specificity. Override their tiled layer ONLY on the outer page shells. */
+body:is(.student-session-active,.guest-session-active)[data-student-app-theme]:not([data-student-app-theme="original"]) :is(
+  #studentHomeScreen,#guestHomeScreen,#studentDashboard,#lessonViewerScreen,
+  #givenActivitiesScreen,#codeExplorerScreen,#wireframeMakerScreen,.app-shell
+) {
+  background-image:var(--g8v37-wallpaper) !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+  background-position:center center !important;
+}
+/* The V35 home-specific wallpaper had greater CSS specificity. Bring Home
+   into the same shared non-tiling background as Lessons, Projects and Activities. */
+body:is(.student-session-active,.guest-session-active)[data-student-app-theme] #studentHomeScreen.student-home-screen,
+body:is(.student-session-active,.guest-session-active) #studentHomeScreen.student-home-screen {
+  background-image:var(--g8v37-wallpaper) !important;
+  background-size:100% 100% !important;
+  background-position:center center !important;
+  background-repeat:no-repeat !important;
+}
+/* Keep immersive theme hero colors, but remove only its repeated wallpaper. */
+body[data-student-app-theme]:not([data-student-app-theme="original"]) :is(
+  #studentHomeScreen .sh-welcome,#studentDashboard .mp-hero,
+  #studentDashboard .dashboard-hero-card,#codeExplorerScreen .code-explorer-welcome,
+  #codeExplorerScreen .code-explorer-hero,#lessonViewerScreen .lesson-library-welcome-card,
+  #givenActivitiesScreen .given-activities-welcome,#givenActivitiesScreen .given-activities-header
+) {
+  background-image:
+    radial-gradient(ellipse 70% 85% at 90% 8%,color-mix(in srgb,var(--it-accent,#a7c5f7) 19%,transparent) 0%,transparent 77%),
+    linear-gradient(112deg,color-mix(in srgb,var(--it-banner,#1c3765) 96%,#0b1726),color-mix(in srgb,var(--it-primary,#295ca3) 70%,#0b1726)) !important;
+  background-repeat:no-repeat !important;
+  background-size:100% 100% !important;
+}
+
+/* 2. Quick Tools: 8 small square SHORTCUTS, not tall academic info cards. */
+#studentHomeScreen .sh-quick-grid {
+  width:100% !important;
+  max-width:1008px !important;
+  margin-inline:auto !important;
+  display:grid !important;
+  grid-template-columns:repeat(8,minmax(0,1fr)) !important;
+  gap:9px !important;
+  align-items:stretch !important;
+}
+#studentHomeScreen .sh-quick-card {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  aspect-ratio:1/1 !important;
+  padding:9px 5px !important;
+  border-radius:15px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:5px !important;
+  text-align:center !important;
+  color:var(--sh-ink) !important;
+  --g8v37-tool:#356bbc;
+  --g8v37-soft:#eaf2ff;
+  box-shadow:0 5px 15px rgba(19,47,87,.07) !important;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease !important;
+}
+#studentHomeScreen .sh-quick-card[data-home-action="projects"]   {--g8v37-tool:#178477;--g8v37-soft:#e5f8f2}
+#studentHomeScreen .sh-quick-card[data-home-action="lessons"]    {--g8v37-tool:#366fc8;--g8v37-soft:#eaf1ff}
+#studentHomeScreen .sh-quick-card[data-home-action="activities"] {--g8v37-tool:#bb741c;--g8v37-soft:#fff2de}
+#studentHomeScreen .sh-quick-card[data-home-action="explorer"]   {--g8v37-tool:#7654be;--g8v37-soft:#f1ebff}
+#studentHomeScreen .sh-quick-card[data-home-action="recitation"] {--g8v37-tool:#b44e83;--g8v37-soft:#ffedf5}
+#studentHomeScreen .sh-quick-card[data-home-action="inbox"]      {--g8v37-tool:#1b839e;--g8v37-soft:#e7f7fc}
+#studentHomeScreen .sh-quick-card[data-home-action="games"]      {--g8v37-tool:#ba5596;--g8v37-soft:#fff0fa}
+#studentHomeScreen .sh-quick-card[data-home-action="leaderboard"]{--g8v37-tool:#a77716;--g8v37-soft:#fff5dc}
+#studentHomeScreen .sh-quick-card .sh-quick-icon {
+  width:37px !important;height:37px !important;flex:0 0 37px !important;
+  display:grid !important;place-items:center !important;
+  margin:0 0 2px !important;border-radius:12px !important;
+  color:var(--g8v37-tool) !important;
+  background:var(--g8v37-soft) !important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g8v37-tool) 18%,transparent) !important;
+}
+#studentHomeScreen .sh-quick-card .sh-quick-icon svg {width:21px !important;height:21px !important;display:block !important}
+#studentHomeScreen .sh-quick-card strong {
+  display:block !important;max-width:100% !important;
+  font-size:11.6px !important;font-weight:850 !important;line-height:1.14 !important;
+  text-align:center !important;overflow-wrap:normal !important;
+}
+#studentHomeScreen .sh-quick-card small {
+  display:block !important;max-width:100% !important;
+  font-size:9.2px !important;line-height:1.17 !important;
+  text-align:center !important;font-weight:600 !important;
+  color:var(--sh-secondary) !important;
+}
+#studentHomeScreen .sh-quick-card .sh-quick-arrow {display:none !important}
+#studentHomeScreen .sh-quick-card:hover {transform:translateY(-2px);box-shadow:0 9px 18px rgba(18,47,87,.11) !important}
+#studentHomeScreen .sh-quick-card:active {transform:scale(.975)}
+#studentHomeScreen .sh-quick-card:focus-visible {outline:2px solid var(--g8v37-tool);outline-offset:2px}
+
+/* On narrow tablet widths retain a single row without clipping long names. */
+@media (min-width:761px) and (max-width:900px) {
+  #studentHomeScreen .sh-quick-card {gap:2px !important;padding:5px 3px !important}
+  #studentHomeScreen .sh-quick-card strong {font-size:10px !important;line-height:1.1 !important}
+  #studentHomeScreen .sh-quick-card small {display:none !important}
+  #studentHomeScreen .sh-quick-card .sh-quick-icon {
+    width:29px !important;height:29px !important;flex-basis:29px !important;margin:0 !important;
+  }
+  #studentHomeScreen .sh-quick-card .sh-quick-icon svg {width:18px !important;height:18px !important}
+}
+
+/* 3. Smaller mobile welcome shortcuts; Learn progress stays UNDER its label. */
+@media (max-width:760px) {
+  #studentHomeScreen .sh-quick-grid {grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important}
+  #studentHomeScreen .sh-quick-card {padding:5px 3px !important;border-radius:12px !important;gap:3px !important}
+  #studentHomeScreen .sh-quick-card .sh-quick-icon {
+    width:clamp(26px,8vw,32px) !important;height:clamp(26px,8vw,32px) !important;
+    flex:0 0 clamp(26px,8vw,32px) !important;border-radius:10px !important;margin:0 !important;
+  }
+  #studentHomeScreen .sh-quick-card .sh-quick-icon svg {width:18px !important;height:18px !important}
+  #studentHomeScreen .sh-quick-card strong {font-size:clamp(9px,2.45vw,10.2px) !important;line-height:1.12 !important}
+  #studentHomeScreen .sh-quick-card small {display:none !important}
+  #studentHomeScreen .sh-welcome-actions {grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:5px !important;margin-top:8px !important}
+  #studentHomeScreen .sh-welcome-actions > :is(button,a),
+  #studentHomeScreen .sh-welcome-actions > .sh-cta {
+    min-height:56px !important;max-height:62px !important;height:56px !important;
+    padding:4px 2px !important;gap:2px !important;
+    font-size:10px !important;border-radius:9px !important;
+    display:flex !important;flex-direction:column !important;justify-content:center !important;align-items:center !important;
+  }
+  #studentHomeScreen .sh-welcome-actions .sh-cta .sh-learn-progress {
+    display:flex !important;position:static !important;flex-direction:column !important;
+    width:min(63px,90%) !important;min-width:0 !important;align-self:center !important;
+    padding:0 !important;margin:0 !important;gap:2px !important;
+    font-size:8px !important;line-height:1 !important;
+  }
+  #studentHomeScreen .sh-welcome-actions .sh-cta .sh-learn-progress-track {width:100% !important;height:2px !important}
+  #studentHomeScreen .sh-welcome-actions .sh-action-icon {font-size:14px !important;line-height:1 !important}
+  #studentHomeScreen .sh-welcome-actions .sh-action-label {font-size:10px !important;line-height:1 !important}
+  #studentHomeScreen .sh-welcome-actions .sh-nav-project-count {min-width:17px;height:17px;font-size:9px;right:1px;top:1px}
+}
+@media (max-width:350px) {
+  #studentHomeScreen .sh-quick-grid {gap:4px !important}
+  #studentHomeScreen .sh-quick-card strong {font-size:9px !important}
+  #studentHomeScreen .sh-welcome-actions {gap:4px !important}
+  #studentHomeScreen .sh-welcome-actions > :is(button,a),
+  #studentHomeScreen .sh-welcome-actions > .sh-cta {height:53px !important;min-height:53px !important;max-height:57px !important}
+}
+@media (prefers-reduced-motion:reduce) {
+  #studentHomeScreen .sh-quick-card {transition:none !important}
+}
+
+/* 4. Standing word + icon follow real published color (theme-specific contrast). */
+#studentHomeScreen .sh-grade[data-g8v37-standing="yellow"]{--g8v37-grade-color:#886000;--g8v37-grade-halo:#fff1bf}
+#studentHomeScreen .sh-grade[data-g8v37-standing="green"] {--g8v37-grade-color:#127447;--g8v37-grade-halo:#e3f6e8}
+#studentHomeScreen .sh-grade[data-g8v37-standing="red"]   {--g8v37-grade-color:#b42335;--g8v37-grade-halo:#ffeced}
+#studentHomeScreen .sh-grade[data-g8v37-standing="orange"]{--g8v37-grade-color:#985400;--g8v37-grade-halo:#fff1df}
+#studentHomeScreen .sh-grade[data-g8v37-standing="gray"]  {--g8v37-grade-color:#4d5f76;--g8v37-grade-halo:#e9edf2}
+#studentHomeScreen .sh-grade[data-g8v37-standing="white"] {--g8v37-grade-color:#475569;--g8v37-grade-halo:#f2f4f8}
+:is(html[data-theme="dark"] body,body.dark-mode,body[data-theme="dark"],body[data-student-app-appearance="dark"]) #studentHomeScreen .sh-grade[data-g8v37-standing="yellow"]{--g8v37-grade-color:#ffdf6d;--g8v37-grade-halo:#54461d}
+:is(html[data-theme="dark"] body,body.dark-mode,body[data-theme="dark"],body[data-student-app-appearance="dark"]) #studentHomeScreen .sh-grade[data-g8v37-standing="green"] {--g8v37-grade-color:#81e6ac;--g8v37-grade-halo:#214e3c}
+:is(html[data-theme="dark"] body,body.dark-mode,body[data-theme="dark"],body[data-student-app-appearance="dark"]) #studentHomeScreen .sh-grade[data-g8v37-standing="red"]   {--g8v37-grade-color:#ff9aa4;--g8v37-grade-halo:#502b34}
+:is(html[data-theme="dark"] body,body.dark-mode,body[data-theme="dark"],body[data-student-app-appearance="dark"]) #studentHomeScreen .sh-grade[data-g8v37-standing="orange"]{--g8v37-grade-color:#ffc47f;--g8v37-grade-halo:#533b2d}
+:is(html[data-theme="dark"] body,body.dark-mode,body[data-theme="dark"],body[data-student-app-appearance="dark"]) #studentHomeScreen .sh-grade[data-g8v37-standing="gray"]  {--g8v37-grade-color:#d2dce9;--g8v37-grade-halo:#34465c}
+:is(html[data-theme="dark"] body,body.dark-mode,body[data-theme="dark"],body[data-student-app-appearance="dark"]) #studentHomeScreen .sh-grade[data-g8v37-standing="white"] {--g8v37-grade-color:#f8fbff;--g8v37-grade-halo:#3c5069}
+#studentHomeScreen .sh-grade[data-g8v37-standing] #studentHomeGrade {
+  color:var(--g8v37-grade-color) !important;
+  text-shadow:none !important;
+}
+#studentHomeScreen .sh-grade[data-g8v37-standing] .sh-card-icon {
+  color:var(--g8v37-grade-color) !important;
+  background:var(--g8v37-grade-halo) !important;
+}
+
+/* 5. Subject Status: Refresh/X genuinely anchored to rightmost header padding. */
+#studentComplianceOverlay .student-compliance-header {
+  position:relative !important;
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:flex-start !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:37px !important;
+  padding-right:85px !important;
+}
+#studentComplianceOverlay .student-compliance-header .student-compliance-title-block {
+  display:block !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+}
+#studentComplianceOverlay .student-compliance-header .g8-v36-status-actions {
+  position:absolute !important;
+  top:0 !important;
+  right:0 !important;
+  margin:0 !important;
+  display:flex !important;
+  flex-direction:row !important;
+  justify-content:flex-end !important;
+  align-items:center !important;
+  gap:6px !important;
+  width:auto !important;
+  max-width:78px !important;
+}
+#studentComplianceOverlay .g8-v36-status-actions #studentComplianceRefreshBtn,
+#studentComplianceOverlay .g8-v36-status-actions #closeStudentComplianceBtn {
+  width:35px !important;height:35px !important;min-width:35px !important;min-height:35px !important;
+  padding:0 !important;display:grid !important;place-items:center !important;
+}
+#studentComplianceOverlay .g8-v36-status-actions #studentComplianceRefreshBtn span {display:none !important}
+@media (max-width:760px) {
+  #studentComplianceOverlay .student-compliance-header {padding-right:78px !important}
+  #studentComplianceOverlay .g8-v36-status-actions #studentComplianceRefreshBtn,
+  #studentComplianceOverlay .g8-v36-status-actions #closeStudentComplianceBtn {
+    width:33px !important;height:33px !important;min-width:33px !important;min-height:33px !important;
+  }
+}

@@ -1,0 +1,217 @@
+/* G8Code Student Home: scoped visual refinement only. No editor, data or admin styles. */
+#studentHomeScreen,
+body[data-student-app-theme] #studentHomeScreen,
+body[data-student-app-theme]:not([data-student-app-theme="original"]) #studentHomeScreen.student-home-screen {
+  /* Two broad, non-tiling washes replace the former repeating dot pattern. */
+  background-color: var(--it-canvas, var(--sh-bg)) !important;
+  background-image:
+    radial-gradient(ellipse 65% 42% at 94% 4%, color-mix(in srgb, var(--sh-accent) 11%, transparent), transparent 75%),
+    radial-gradient(ellipse 56% 44% at 4% 85%, color-mix(in srgb, var(--sh-accent) 6%, transparent), transparent 78%),
+    linear-gradient(155deg, color-mix(in srgb, var(--it-canvas, var(--sh-bg)) 94%, var(--sh-card)), var(--it-canvas, var(--sh-bg))) !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-attachment: scroll !important;
+}
+#studentHomeScreen .sh-section-heading { margin: 17px 0 10px; }
+#studentHomeScreen .sh-summary-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#studentHomeScreen .sh-summary-card {
+  min-width: 0;
+  min-height: 143px;
+  padding: 12px 10px 13px;
+  border-radius: 17px;
+  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#studentHomeScreen .sh-summary-card .sh-card-icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+}
+#studentHomeScreen .sh-summary-card .sh-card-icon svg { width: 20px; height: 20px; display: block; }
+#studentHomeScreen .sh-grade .sh-card-icon { color: #6955aa; background: #f0edff; }
+#studentHomeScreen .sh-done .sh-card-icon { color: #18845d; background: #e4f7ee; }
+#studentHomeScreen .sh-pending .sh-card-icon { color: #b56a2c; background: #fff1dc; }
+#studentHomeScreen .sh-recitation .sh-card-icon { color: #285bb3; background: #e6f0ff; }
+#studentHomeScreen .sh-summary-card .sh-card-label {
+  color: var(--sh-secondary);
+  font-size: clamp(11px, 1.05vw, 12.5px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: .01em;
+}
+#studentHomeScreen .sh-summary-card .sh-card-number {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: clamp(28px, 2.65vw, 36px);
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -.8px;
+  color: var(--sh-ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#studentHomeScreen .sh-summary-card .sh-card-number.sh-word-value {
+  font-size: clamp(21px, 1.9vw, 26px);
+  letter-spacing: -.4px;
+  line-height: 1.18;
+}
+#studentHomeScreen .sh-summary-card .sh-card-number.sh-very-long {font-size: clamp(15px, 1.55vw, 19px);}
+#studentHomeScreen .sh-summary-card small {
+  width: 100%;
+  color: var(--sh-secondary);
+  font-size: clamp(10.5px, .99vw, 11.7px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+#studentHomeScreen .sh-summary-card .sh-grade-trend { font-size: 10px; line-height: 1.25; text-align: center; }
+#studentHomeScreen .sh-recitation .sh-card-number { font-variant-numeric: tabular-nums; }
+/* Keep the project's existing count target, moved to the existing header nav. */
+#studentHomeScreen .sh-welcome-actions .sh-nav-project-count {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: rgba(255, 215, 88, .18);
+  color: #ffe5a1;
+  border: 1px solid rgba(255, 215, 88, .33);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+/* Existing JS continues writing progress to the same IDs, now inside Learn. */
+#studentHomeScreen .sh-welcome-actions .sh-cta { position: relative; }
+#studentHomeScreen .sh-learn-progress {
+  display: inline-flex;
+  flex: 0 0 42px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 34px;
+  align-items: stretch;
+  color: #17253c;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  text-align: center;
+}
+#studentHomeScreen .sh-learn-progress-track {
+  display: block;
+  height: 3px;
+  width: 100%;
+  border-radius: 99px;
+  background: rgba(22, 44, 82, .19);
+  overflow: hidden;
+}
+#studentHomeScreen .sh-learn-progress .sh-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #193c7b;
+}
+#studentHomeScreen .sh-feature-grid {
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+#studentHomeScreen .sh-feature-card {
+  min-height: 0;
+  padding: 16px 18px;
+  border-radius: 17px;
+  gap: 6px;
+}
+#studentHomeScreen .sh-feature-top { gap: 9px; }
+#studentHomeScreen .sh-feature-top .sh-icon-square {
+  width: 33px;
+  height: 33px;
+  font-size: 19px;
+  border-radius: 10px;
+  flex: 0 0 auto;
+}
+#studentHomeScreen .sh-feature-label { font-size: 10px; letter-spacing: .09em; }
+#studentHomeScreen .sh-feature-card h2 {
+  margin: 2px 0 0;
+  font-size: clamp(17px, 1.55vw, 19px);
+  line-height: 1.24;
+}
+#studentHomeScreen .sh-feature-card p { font-size: 12px; line-height: 1.4; }
+#studentHomeScreen .sh-feature-card .sh-todo-list {
+  min-height: 0;
+  margin: 5px 0 2px;
+  gap: 6px;
+}
+#studentHomeScreen .sh-feature-card .sh-todo-item { padding: 9px 11px; }
+#studentHomeScreen .sh-feature-action {
+  margin-top: 8px;
+  min-height: 38px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+/* Phone/tablet: 2 x 2 statistics with large readings, not tall wasted cards. */
+@media (max-width: 720px) {
+  #studentHomeScreen .sh-section-heading { margin: 13px 0 9px; }
+  #studentHomeScreen .sh-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #studentHomeScreen .sh-summary-card { min-height: 138px; padding: 11px 7px; border-radius: 15px; gap: 4px; }
+  #studentHomeScreen .sh-summary-card .sh-card-icon { width: 31px; height: 31px; }
+  #studentHomeScreen .sh-summary-card .sh-card-label { font-size: 11px; }
+  #studentHomeScreen .sh-summary-card .sh-card-number { font-size: clamp(28px, 8vw, 36px); line-height: 1.08; }
+  #studentHomeScreen .sh-summary-card .sh-card-number.sh-word-value { font-size: clamp(21px, 6.2vw, 25px); }
+  #studentHomeScreen .sh-summary-card .sh-card-number.sh-very-long { font-size: clamp(15px, 4.3vw, 18px); }
+  #studentHomeScreen .sh-summary-card small { font-size: 11px; }
+  #studentHomeScreen .sh-feature-grid { grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 11px; }
+  #studentHomeScreen .sh-feature-card { padding: 14px; border-radius: 15px; }
+  #studentHomeScreen .sh-feature-card h2 { font-size: 18px; }
+  #studentHomeScreen .sh-welcome-actions .sh-nav-project-count {
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    font-size: 9px;
+    background: #fff1c2;
+    color: #233a59;
+    border: 1px solid rgba(255,255,255,.65);
+  }
+  #studentHomeScreen .sh-welcome-actions .sh-cta { padding-bottom: 11px; }
+  #studentHomeScreen .sh-welcome-actions .sh-learn-progress {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    display: flex;
+    min-width: 24px;
+    width: 27px;
+    gap: 1px;
+    padding: 2px 2px;
+    flex: none;
+    font-size: 8px;
+    line-height: 1.05;
+    background: rgba(255,255,255,.55);
+    border-radius: 6px;
+  }
+  #studentHomeScreen .sh-learn-progress-track { height: 2px; }
+}
+@media (max-width: 360px) {
+  #studentHomeScreen .sh-summary-card { min-height: 133px; padding: 10px 5px; }
+  #studentHomeScreen .sh-summary-card .sh-card-label { font-size: 10.5px; }
+  #studentHomeScreen .sh-summary-card small { font-size: 10.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #studentHomeScreen .sh-learn-progress .sh-progress-fill { transition: none; }
+}
