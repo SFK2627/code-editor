@@ -1,0 +1,39 @@
+/* G8Code V47: My Projects scroll-paint stability (scoped to saved-project cards).
+   The older my-projects.css replays opacity:0 entrance animations each time
+   renderStudentProjects() replaces a card, including after cloud revalidation.
+   Disable card entrance/compositing effects so all data paints immediately.
+   No project data, actions, or Firestore logic is changed. */
+#studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {
+  animation: none !important;
+  animation-name: none !important;
+  animation-delay: 0ms !important;
+  transition: border-color .14s ease, box-shadow .14s ease !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  will-change: auto !important;
+  content-visibility: visible !important;
+  contain: none !important;
+  height: auto !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card:hover {
+  transform: none !important; /* no moving composited layer during phone scroll */
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card > :is(
+  .project-card-top, h3, .project-card-activity, .project-alert-row,
+  .project-card-meta-row, .project-score-row, .project-card-actions
+) {
+  animation: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  content-visibility: visible !important;
+}
+/* Mobile Safari / Chromium: avoid promoting card text into unstable scroll
+   layers through inherited transforms. Preserve the four-to-one grid layout. */
+@media (hover: none), (pointer: coarse) {
+  #studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {
+    transform: none !important;
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+  }
+}

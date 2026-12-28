@@ -1,0 +1,299 @@
+/* G8Code V42 - My Projects compact, responsive UI.
+   Scoped to the existing project library only. No saved project data or actions change. */
+#studentDashboard .mp-library-heading {
+  margin:2px 0 11px !important;
+  gap:8px !important;
+}
+#studentDashboard .mp-library-heading h2 {
+  margin:3px 0 4px !important;
+  font-size:clamp(19px,1.8vw,24px) !important;
+}
+#studentDashboard .mp-library-heading p {font-size:11px !important;line-height:1.4 !important}
+#studentDashboard .mp-project-toolbar {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) minmax(132px,175px) !important;
+  width:100% !important;
+  gap:8px !important;
+  align-items:start !important;
+  margin:0 0 8px !important;
+  min-width:0 !important;
+}
+#studentDashboard .mp-project-toolbar .mp-search-box {
+  display:flex !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:42px !important;
+  min-height:42px !important;
+  padding:0 12px !important;
+  gap:8px !important;
+  border-radius:12px !important;
+  border:1px solid var(--mp-border) !important;
+  background:var(--mp-surface) !important;
+  box-shadow:none !important;
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+#studentDashboard .mp-project-toolbar .mp-search-box svg {width:16px;height:16px;flex:none;color:var(--mp-muted)}
+#studentDashboard .mp-project-toolbar .mp-search-box input {
+  height:40px !important;
+  min-height:40px !important;
+  width:100% !important;
+  min-width:0 !important;
+  font-size:12px !important;
+  font-weight:550 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  color:var(--mp-ink) !important;
+  outline:0 !important;
+  box-shadow:none !important;
+}
+#studentDashboard .mp-project-toolbar .mp-search-box:focus-within {
+  border-color:var(--mp-accent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb, var(--mp-accent) 17%, transparent) !important;
+}
+#studentDashboard .mp-project-toolbar .mp-search-box input:focus-visible {outline:0 !important;box-shadow:none !important}
+#studentDashboard .mp-v42-filter-shell {position:relative;min-width:0;width:100%;}
+#studentDashboard .mp-v42-filter-shell .mp-filter-box {
+  position:absolute !important;
+  clip-path:inset(50%) !important;
+  overflow:hidden !important;
+  width:1px !important;
+  height:1px !important;
+  min-width:1px !important;
+  min-height:1px !important;
+  padding:0 !important;
+  margin:0 !important;
+  border:0 !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+}
+#studentDashboard .mp-v42-filter-trigger {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;height:42px;min-height:42px;margin:0;padding:0 11px;
+  background:var(--mp-surface);color:var(--mp-ink);
+  border:1px solid var(--mp-border);border-radius:12px;
+  font-family:inherit;font-size:12px;font-weight:700;line-height:1.2;cursor:pointer;
+  box-shadow:none;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+#studentDashboard .mp-v42-filter-label {display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:12px;font-weight:700}
+#studentDashboard .mp-v42-filter-trigger svg {width:15px;height:15px;flex:none;color:var(--mp-muted);transition:transform .18s ease}
+#studentDashboard .mp-v42-filter-shell.is-open .mp-v42-filter-trigger svg {transform:rotate(180deg)}
+#studentDashboard .mp-v42-filter-trigger:focus-visible {
+  outline:none !important;
+  border-color:var(--mp-accent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb, var(--mp-accent) 18%, transparent) !important;
+}
+#studentDashboard .mp-v42-filter-shell.is-open .mp-v42-filter-trigger {border-color:var(--mp-accent)}
+#studentDashboard .mp-v42-filter-menu {
+  grid-column:1/-1;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+  padding:7px;margin:0 0 4px;
+  background:var(--mp-surface);
+  border:1px solid var(--mp-border);
+  border-radius:12px;
+  box-shadow:0 7px 18px rgba(20,45,77,.055);
+}
+#studentDashboard .mp-v42-filter-menu[hidden] {display:none !important}
+#studentDashboard .mp-v42-filter-option {
+  min-width:0;min-height:33px;margin:0;padding:7px 6px;
+  border:1px solid transparent;border-radius:8px;
+  background:var(--mp-surface-soft);color:var(--mp-ink);
+  font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;
+}
+#studentDashboard .mp-v42-filter-option[aria-selected="true"] {
+  color:var(--mp-accent);background:color-mix(in srgb,var(--mp-accent) 12%,var(--mp-surface));
+  border-color:color-mix(in srgb,var(--mp-accent) 32%,transparent);
+}
+#studentDashboard .mp-v42-filter-option:focus-visible {outline:2px solid var(--mp-accent) !important;outline-offset:1px !important}
+@media(hover:hover) and (pointer:fine) {
+  #studentDashboard .mp-v42-filter-trigger:hover {background:var(--mp-surface-soft)}
+  #studentDashboard .mp-v42-filter-option:hover {background:color-mix(in srgb,var(--mp-accent) 10%,var(--mp-surface-soft))}
+}
+#studentDashboard .mp-project-status {
+  margin:0 0 9px !important;
+  min-height:16px !important;
+  font-size:10px !important;
+}
+/* Four at wide desktop, three on smaller desktop, two on tablet, one on phone. */
+#studentDashboard #studentProjectsGrid.mp-project-grid {
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:stretch !important;
+  gap:12px !important;
+  margin:0 !important;
+  padding:0 0 24px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:14px !important;
+  gap:0 !important;
+  border-radius:15px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-top {
+  min-height:34px !important;
+  align-items:center !important;
+  margin:0 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-icon {
+  flex:0 0 35px !important;width:35px !important;height:35px !important;
+  border-radius:10px !important;font-size:15px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-status-pill {
+  padding:4px 8px !important;min-height:23px !important;
+  font-size:9px !important;line-height:1.25 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card h3 {
+  margin:9px 0 4px !important;
+  font-size:15px !important;
+  line-height:1.27 !important;
+  letter-spacing:-.15px !important;
+  overflow-wrap:anywhere !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-activity {
+  margin:0 0 7px !important;
+  font-size:11px !important;line-height:1.35 !important;
+  overflow-wrap:anywhere !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-alert-row {margin:3px 0 7px !important;gap:4px !important}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-meta-row {
+  display:flex !important;flex-wrap:wrap !important;align-items:start !important;
+  gap:4px 9px !important;margin:3px 0 5px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-meta,
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-run-attempts {
+  font-size:10px !important;line-height:1.35 !important;
+  overflow-wrap:anywhere !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-score-row {
+  margin-top:auto !important;
+  padding:9px 0 8px !important;
+  font-size:10px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-score-value {font-size:12px !important;max-width:72% !important}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions {
+  display:grid !important;grid-template-columns:minmax(0,1fr) 33px 33px !important;
+  align-items:stretch !important;
+  gap:6px !important;margin:9px 0 0 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button {
+  min-height:36px !important;height:36px !important;
+  padding:5px !important;
+  font-size:10.5px !important;
+  line-height:1.2 !important;
+  border-radius:9px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button:first-child {
+  min-width:0 !important;
+  width:100% !important;
+  font-weight:800 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button:not(:first-child) {
+  width:33px !important;
+  min-width:33px !important;
+  font-size:14px !important;
+}
+/* Allow every original title, metadata item and alert to remain fully readable.
+   Rows stretch rather than hiding information from longer cards. */
+@media(max-width:1199px){
+  #studentDashboard #studentProjectsGrid.mp-project-grid {grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+}
+@media(max-width:899px){
+  #studentDashboard #studentProjectsGrid.mp-project-grid {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}
+@media(max-width:620px){
+  #studentDashboard #studentProjectsGrid.mp-project-grid {grid-template-columns:minmax(0,1fr) !important;gap:9px !important}
+  #studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {padding:12px !important}
+  #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card h3 {margin:7px 0 4px !important}
+  #studentDashboard .mp-project-toolbar {
+    grid-template-columns:minmax(0,1fr) minmax(112px,32%) !important;
+    gap:7px !important;
+  }
+  #studentDashboard .mp-v42-filter-menu {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:6px !important}
+  #studentDashboard .mp-project-toolbar .mp-search-box,
+  #studentDashboard .mp-v42-filter-trigger {height:41px !important;min-height:41px !important}
+  #studentDashboard .mp-project-toolbar .mp-search-box {padding:0 10px !important}
+  #studentDashboard .mp-project-toolbar .mp-search-box input {min-height:39px !important;height:39px !important;font-size:12px !important}
+  #studentDashboard .mp-v42-filter-trigger {padding:0 8px !important}
+  #studentDashboard .mp-v42-filter-label {font-size:11px !important}
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions {
+    grid-template-columns:minmax(0,1fr) 36px 36px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button {height:38px !important;min-height:38px !important}
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button:not(:first-child){width:36px !important;min-width:36px !important}
+}
+@media(max-width:355px){
+  #studentDashboard .mp-project-toolbar {grid-template-columns:minmax(0,1fr) 112px !important}
+  #studentDashboard .mp-project-toolbar .mp-search-box input {font-size:11px !important}
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-activity {font-size:10.5px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  #studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {animation:none !important;transition:none !important}
+}
+/* The legacy page has unusually strong light-card declarations. Ensure that
+   all supported dark appearances render accessible surfaces and text. */
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-library {
+  --mp-ink:#eef4ff;
+  --mp-muted:#b8c8de;
+  --mp-border:#344966;
+  --mp-surface:#17273d;
+  --mp-surface-soft:#203650;
+  --mp-accent:#91baff;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {
+  background:var(--mp-surface) !important;
+  color:var(--mp-ink) !important;
+  border-color:var(--mp-border) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card :is(h3,.project-score-value) {
+  color:var(--mp-ink) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card :is(.project-card-activity,.project-card-meta,.project-run-attempts,.project-score-row) {
+  color:var(--mp-muted) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-toolbar .mp-search-box,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-toolbar .mp-v42-filter-trigger,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-toolbar .mp-v42-filter-menu {
+  background:var(--mp-surface) !important;
+  color:var(--mp-ink) !important;
+  border-color:var(--mp-border) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-toolbar .mp-search-box input {
+  background:transparent !important;
+  color:var(--mp-ink) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-toolbar .mp-v42-filter-option {
+  background:var(--mp-surface-soft) !important;
+  color:var(--mp-ink) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-toolbar .mp-v42-filter-option[aria-selected="true"] {
+  background:color-mix(in srgb,var(--mp-accent) 15%,var(--mp-surface)) !important;
+  color:var(--mp-accent) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-library :is(#mpLibraryTitle,.mp-library-heading p,.mp-library-kicker,.mp-project-status) {
+  color:var(--mp-ink) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-library .mp-library-heading p,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard .mp-project-status {
+  color:var(--mp-muted) !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #projectSearchInput[type="search"] {
+  background:transparent !important;
+  color:var(--mp-ink) !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #projectSearchInput::placeholder {
+  color:var(--mp-muted) !important;
+  opacity:1;
+}
+/* Keep checked/pass badges legible without altering their stored status. */
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #studentProjectsGrid .project-status-pill.checked {color:#ffe3a6 !important;background:#433728 !important}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #studentProjectsGrid .project-status-pill.in-progress {color:#c4dcff !important;background:#243e62 !important}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode,body[data-student-app-appearance="dark"]) #studentDashboard #studentProjectsGrid .project-status-pill.passed {color:#a3f2c8 !important;background:#204a3c !important}

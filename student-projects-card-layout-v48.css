@@ -1,0 +1,171 @@
+/* G8Code V48 | My Projects card stability and compact badge layout.
+ * Load after style.css, my-projects.css, V42 and V47 styles.
+ * Fixes old absolute-positioned recovery/feedback alerts on all breakpoints;
+ * no project data, badges, or buttons are removed. */
+#studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+  gap: 0 !important;
+  padding: 13px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 34px !important;
+  height: auto !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-top-badges {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+  gap: 5px !important;
+  flex-wrap: wrap !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card h3 {
+  margin: 8px 0 3px !important;
+  line-height: 1.26 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-activity {
+  margin: 0 0 3px !important;
+  line-height: 1.34 !important;
+}
+/* Recovery backup and teacher feedback are normal-flow, compact tags under
+   the description, never positioned over the project icon/status/title. */
+#studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card .project-alert-row,
+html[data-device-mode="phone"] body.student-dashboard-active #studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card .project-alert-row {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: auto !important;
+  float: none !important;
+  transform: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 4px 0 4px !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-pill,
+html[data-device-mode="phone"] body.student-dashboard-active #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-pill {
+  display: inline-flex !important;
+  flex: 0 1 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: none !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-text-full,
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-row.has-multiple-alerts .project-alert-text-full,
+html[data-device-mode="phone"] body.student-dashboard-active #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-row.has-multiple-alerts .project-alert-text-full {
+  display: inline !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-text-short,
+#studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-row.has-multiple-alerts .project-alert-text-short,
+html[data-device-mode="phone"] body.student-dashboard-active #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card .project-alert-row.has-multiple-alerts .project-alert-text-short {
+  display: none !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-meta-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 3px 7px !important;
+  margin: 3px 0 4px !important;
+  padding: 0 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-meta,
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-run-attempts {
+  line-height: 1.28 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-score-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-top: auto !important;
+  padding: 7px 0 6px !important;
+  gap: 6px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 34px 34px !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 8px 0 0 !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 5px 7px !important;
+}
+#studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button:not(:first-child) {
+  width: 34px !important;
+  min-width: 34px !important;
+}
+@media (max-width: 620px) {
+  #studentDashboard #studentProjectsGrid.mp-project-grid > .student-project-card {
+    padding: 12px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-top {
+    min-height: 33px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .student-project-card h3 {
+    margin: 7px 0 3px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-meta-row {
+    margin: 2px 0 3px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-score-row {
+    margin-top: 5px !important;
+    padding: 6px 0 !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions {
+    margin-top: 7px !important;
+    grid-template-columns: minmax(0, 1fr) 35px 35px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button {
+    height: 37px !important;
+    min-height: 37px !important;
+  }
+  #studentDashboard #studentProjectsGrid.mp-project-grid .project-card-actions button:not(:first-child) {
+    width: 35px !important;
+    min-width: 35px !important;
+  }
+}

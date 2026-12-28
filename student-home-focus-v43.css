@@ -1,0 +1,310 @@
+/* G8Code V43 - Focused Snapshot panels, compact Home bottom shortcuts,
+   and refreshed read-only Recitation Central modal. Scoped, theme-aware UI only. */
+
+/* Compact quick links: keep the original action handlers and displayed data. */
+#studentHomeScreen .sh-bottom-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:10px !important; margin-top:12px !important;
+}
+#studentHomeScreen .sh-bottom-card {
+  display:grid !important; grid-template-columns:minmax(0,1fr) 34px;
+  grid-template-rows:auto auto auto; gap:2px 10px;
+  min-height:0 !important; height:auto !important;
+  padding:12px 14px !important; border-radius:14px !important;
+  align-items:center;
+}
+#studentHomeScreen .sh-bottom-card .sh-bottom-title {
+  grid-column:1; margin:0 !important; gap:8px !important;
+  display:flex; align-items:center; min-width:0;
+}
+#studentHomeScreen .sh-bottom-card .sh-bottom-title>span {
+  display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;
+  border-radius:10px;background:color-mix(in srgb,var(--sh-accent,#2d68ad) 10%,transparent);
+  font-size:17px;line-height:1;
+}
+#studentHomeScreen .sh-bottom-card .sh-bottom-title h2 {
+  font-size:11px !important;letter-spacing:.03em;
+  color:var(--sh-secondary,#536983);font-weight:850;
+}
+#studentHomeScreen .sh-bottom-card>strong {
+  grid-column:1; font-size:14px !important;line-height:1.2;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+#studentHomeScreen .sh-bottom-card>p {
+  grid-column:1; margin:0 !important;font-size:11px !important;
+  line-height:1.35 !important;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis; min-width:0;
+}
+#studentHomeScreen .sh-bottom-card>.sh-text-link {
+  grid-column:2;grid-row:1/span 3;justify-self:end;align-self:center;
+  box-sizing:border-box;width:34px;height:34px;min-height:34px;
+  padding:0 !important;margin:0 !important;border-radius:10px;
+  display:grid;place-items:center;font-size:0 !important;
+  border:0;background:color-mix(in srgb,var(--sh-accent,#2f70bc) 12%,transparent);
+  color:var(--sh-accent,#2b69ac);cursor:pointer;
+}
+#studentHomeScreen .sh-bottom-card>.sh-text-link::after {content:'↗';font-size:19px;font-weight:800;line-height:1}
+#studentHomeScreen .sh-bottom-card>.sh-text-link:hover {filter:brightness(.95);transform:translateY(-1px)}
+#studentHomeScreen .sh-bottom-card>.sh-text-link:focus-visible {outline:2px solid var(--sh-accent,#3575b5);outline-offset:2px}
+@media(max-width:740px){
+  #studentHomeScreen .sh-bottom-grid {grid-template-columns:minmax(0,1fr) !important;gap:8px !important}
+  #studentHomeScreen .sh-bottom-card {padding:10px 12px !important;grid-template-columns:minmax(0,1fr) 32px}
+  #studentHomeScreen .sh-bottom-card .sh-bottom-title>span {width:29px;height:29px;flex-basis:29px}
+  #studentHomeScreen .sh-bottom-card>.sh-text-link {width:32px;height:32px;min-height:32px}
+}
+
+/* Focused snapshot overlay: single reusable, accessible dialog. */
+.g43-overlay { --g43-ink:var(--sat-text,var(--text,#192f49));
+  --g43-muted:var(--sat-muted,var(--muted,#63758b));
+  --g43-surface:var(--sat-card,var(--card-bg,#fff));
+  --g43-raised:color-mix(in srgb,var(--g43-surface) 90%,var(--sat-primary,#377ac6));
+  --g43-outline:var(--sat-border,var(--line-strong,#c7d4e3));
+  position:fixed;z-index:17000;inset:0;display:grid;place-items:center;
+  padding:12px;background:rgba(9,22,41,.53);backdrop-filter:blur(6px);
+}
+.g43-overlay.hidden {display:none!important}
+body.g43-panel-open {overflow:hidden}
+.g43-panel {box-sizing:border-box;width:min(540px,100%);max-height:calc(100dvh - 24px);
+  min-width:0;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--g43-surface);color:var(--g43-ink);
+  border:1px solid var(--g43-outline);border-radius:19px;
+  box-shadow:0 28px 72px rgba(5,18,41,.33);
+}
+.g43-panel-head {display:flex;align-items:center;gap:11px;padding:16px 17px 13px;
+  border-bottom:1px solid var(--g43-outline);min-width:0;flex-shrink:0}
+.g43-head-icon {width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;
+  border-radius:12px;background:var(--g43-raised);color:var(--sat-primary,#2873be)}
+.g43-head-title {min-width:0;flex:1;display:grid;gap:2px}
+.g43-kicker {font-size:9px;font-weight:850;letter-spacing:.13em;color:var(--g43-muted)}
+.g43-panel-head h2 {font-size:19px;line-height:1.15;font-weight:850;color:var(--g43-ink);margin:0}
+.g43-panel-head small {font-size:11px;color:var(--g43-muted)}
+.g43-close {width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;
+  border:0;border-radius:11px;cursor:pointer;color:var(--g43-ink);background:var(--g43-raised)}
+.g43-close:focus-visible,.g43-secondary-action:focus-visible {outline:2px solid var(--sat-primary,#3978be);outline-offset:2px}
+.g43-panel-body {padding:14px 17px 17px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.g43-empty {margin:7px 0;padding:16px;border-radius:12px;background:var(--g43-raised);
+  font-size:13px;line-height:1.5;color:var(--g43-muted);text-align:center}
+.g43-card-kicker {font-size:10px;letter-spacing:.1em;font-weight:850;color:var(--g43-muted)}
+.g43-standing-card {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--g43-outline);border-radius:14px;background:var(--g43-raised);padding:22px 10px;text-align:center}
+.g43-standing-grade {font-size:clamp(25px,7vw,38px);line-height:1.12;font-weight:950;overflow-wrap:anywhere;color:var(--g43-ink)}
+.g43-standing-card[data-band="yellow"] .g43-standing-grade {color:#956600}
+.g43-standing-card[data-band="green"] .g43-standing-grade {color:#167244}
+.g43-standing-card[data-band="red"] .g43-standing-grade {color:#bb3541}
+.g43-standing-card[data-band="orange"] .g43-standing-grade {color:#ad5810}
+.g43-standing-card[data-band="gray"] .g43-standing-grade {color:#54637a}
+.g43-standing-trend {font-size:12px;font-weight:700;color:var(--g43-muted)}
+.g43-standing-trend[data-trend="up"]{color:#208858}
+.g43-standing-trend[data-trend="down"]{color:#cb3c50}
+.g43-legend {margin-top:15px}
+.g43-legend h3 {margin:0 0 8px;font-size:13px;color:var(--g43-ink)}
+.g43-legend .student-standing-legend-grid {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.g43-legend .student-standing-legend-item {display:flex;align-items:center;gap:5px;padding:7px;
+  border:1px solid var(--g43-outline);border-radius:10px;background:var(--g43-raised);font-size:10px;min-width:0}
+.g43-legend .student-standing-legend-item span:not(.student-standing-legend-dot){font-weight:750}
+.g43-legend .student-standing-legend-dot {width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#d9dee5;border:1px solid #9aa9b8}
+.g43-legend .student-standing-legend-dot.white {background:#fff}
+.g43-legend .student-standing-legend-dot.green {background:#35ac74}
+.g43-legend .student-standing-legend-dot.yellow {background:#e5b838}
+.g43-legend .student-standing-legend-dot.gray {background:#7d8794}
+.g43-legend .student-standing-legend-dot.orange {background:#ef8a36}
+.g43-legend .student-standing-legend-dot.red {background:#df4f63}
+.g43-legend .student-standing-legend-item small {font-size:9px;color:var(--g43-muted);margin-left:auto;white-space:nowrap}
+.g43-note {color:var(--g43-muted);font-size:11px;line-height:1.45;margin:10px 0 0}
+.g43-list-count {display:flex;align-items:center;gap:12px;border-radius:13px;padding:11px 14px;
+  background:var(--g43-raised);margin-bottom:11px}
+.g43-list-count strong {font-size:30px;line-height:1;color:var(--g43-ink)}
+.g43-list-count span {font-size:13px;font-weight:720;color:var(--g43-muted)}
+.g43-task-list {display:grid;gap:7px}
+.g43-task-row {display:flex;align-items:center;gap:10px;padding:10px;
+  border:1px solid var(--g43-outline);border-radius:12px;background:var(--g43-surface);min-width:0}
+.g43-task-symbol {display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;
+  border-radius:9px;background:rgba(28,151,92,.10);color:#23945f}
+.g43-overlay[data-kind="missing"] .g43-task-symbol {background:rgba(206,54,73,.09);color:#cb4050}
+.g43-task-details {display:grid;gap:3px;flex:1;min-width:0}
+.g43-task-details strong {font-size:12px;line-height:1.35;color:var(--g43-ink);overflow-wrap:anywhere}
+.g43-task-details small {font-size:10px;color:var(--g43-muted)}
+.g43-task-score {font-size:11px;font-weight:750;color:var(--g43-muted);text-align:right;max-width:38%;flex:0 0 auto}
+.g43-task-score.g43-missing-badge{color:#c14252}
+.g43-points-grid {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g43-points-grid>div {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  text-align:center;border:1px solid var(--g43-outline);border-radius:14px;padding:16px 8px;background:var(--g43-raised)}
+.g43-points-grid small {font-size:10px;letter-spacing:.05em;color:var(--g43-muted);font-weight:750}
+.g43-points-grid strong {font-size:36px;line-height:1;color:var(--sat-primary,#296ab8)}
+.g43-points-grid span {font-size:11px;color:var(--g43-muted)}
+.g43-section-name {font-size:12px;font-weight:750;margin:12px 2px 0}
+.g43-secondary-action {width:100%;margin-top:14px;padding:11px 16px;border:0;border-radius:12px;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:850;
+  color:#fff;background:var(--sat-primary,#2f6fb4)}
+@media(max-width:420px){.g43-overlay{padding:8px}.g43-panel{max-height:calc(100dvh - 16px)}
+  .g43-panel-head{padding:11px 12px}.g43-panel-body{padding:12px}
+  .g43-legend .student-standing-legend-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g43-task-row{padding:8px}.g43-task-score{font-size:10px}
+}
+body.dark-mode .g43-overlay,body[data-theme="dark"] .g43-overlay,
+body[data-student-app-appearance="dark"] .g43-overlay {
+  --g43-ink:var(--sat-text,#eff5ff);--g43-muted:var(--sat-muted,#aabbce);
+  --g43-surface:var(--sat-card,#18293e);--g43-raised:color-mix(in srgb,var(--g43-surface) 77%,#294568);
+  --g43-outline:var(--sat-border,#344a60);
+}
+body.dark-mode .g43-standing-card[data-band="yellow"] .g43-standing-grade,
+body[data-student-app-appearance="dark"] .g43-standing-card[data-band="yellow"] .g43-standing-grade {color:#ffd65a}
+body.dark-mode .g43-standing-card[data-band="green"] .g43-standing-grade,
+body[data-student-app-appearance="dark"] .g43-standing-card[data-band="green"] .g43-standing-grade {color:#60df9e}
+body.dark-mode .g43-standing-card[data-band="red"] .g43-standing-grade,
+body[data-student-app-appearance="dark"] .g43-standing-card[data-band="red"] .g43-standing-grade {color:#ff8590}
+body.dark-mode .g43-standing-card[data-band="orange"] .g43-standing-grade,
+body[data-student-app-appearance="dark"] .g43-standing-card[data-band="orange"] .g43-standing-grade {color:#ffbb78}
+body.dark-mode .g43-standing-card[data-band="gray"] .g43-standing-grade,
+body[data-student-app-appearance="dark"] .g43-standing-card[data-band="gray"] .g43-standing-grade {color:#c3cfde}
+
+/* Recitation Central: keep original code verification, student roster, term filter,
+   sorting and fetch logic. Replace oversized legacy visual surface only. */
+#recitationStatusOverlay {padding:10px !important;z-index:12250}
+#recitationStatusOverlay .student-auth-card.recitation-status-card {
+  box-sizing:border-box;width:min(540px,calc(100vw - 20px)) !important;
+  height:auto !important;max-height:calc(100dvh - 20px) !important;
+  min-height:0!important;padding:19px 20px 18px !important;
+  display:flex !important;flex-direction:column !important;
+  border-radius:19px !important;gap:0!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+}
+#recitationStatusOverlay .recitation-status-card>.recitation-status-icon {
+  width:39px !important;height:39px !important;min-height:39px !important;
+  margin:0 0 -38px !important;align-self:flex-start !important;
+  border-radius:12px !important;background:color-mix(in srgb,var(--sat-primary,#3375b9) 12%,transparent) !important;
+  color:var(--sat-primary,#3175bc)!important;box-shadow:none!important;
+  display:grid!important;place-items:center!important;font-size:20px!important;
+}
+#recitationStatusOverlay .recitation-status-card>.section-kicker,
+#recitationStatusOverlay .recitation-status-card>#recitationStatusTitle,
+#recitationStatusOverlay .recitation-status-card>.recitation-status-lead {
+  padding-left:50px!important;margin-left:0!important;padding-right:39px!important;
+}
+#recitationStatusOverlay .recitation-status-card>.section-kicker {
+  margin-top:1px!important;margin-bottom:3px!important;font-size:10px!important;line-height:1.2!important;
+}
+#recitationStatusOverlay .recitation-status-card>#recitationStatusTitle {
+  font-size:clamp(17px,2.4vw,21px)!important;line-height:1.18!important;
+  margin:0 0 3px!important;overflow-wrap:anywhere;
+}
+#recitationStatusOverlay .recitation-status-card>.recitation-status-lead {
+  font-size:11px!important;line-height:1.4!important;
+  margin-bottom:16px!important;
+}
+#recitationStatusOverlay .recitation-status-card>#closeRecitationStatusBtn {
+  position:absolute!important;right:13px!important;top:13px!important;
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  padding:0!important;margin:0!important;border-radius:11px!important;display:grid!important;place-items:center!important;
+  font-size:23px!important;line-height:1!important;
+}
+#recitationStatusOverlay #recitationCodeGate {display:grid;gap:10px!important;padding:2px 0 0!important}
+#recitationStatusOverlay #recitationCodeGate.hidden{display:none!important}
+#recitationStatusOverlay #recitationCodeGate label {display:grid;gap:6px!important;font-size:12px!important;font-weight:800!important}
+#recitationStatusOverlay #recitationSectionCodeInput {
+  box-sizing:border-box;width:100%;height:43px!important;min-height:43px!important;
+  border-radius:11px!important;font-size:14px!important;font-weight:550!important;padding:9px 12px!important;
+  outline:0!important;box-shadow:none!important;
+}
+#recitationStatusOverlay #recitationSectionCodeInput:focus-visible {border-color:var(--sat-primary,#3175bd)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--sat-primary,#3175bd) 16%,transparent)!important}
+#recitationStatusOverlay #recitationUnlockBtn {
+  height:42px!important;min-height:42px!important;padding:9px 12px!important;
+  font-size:13px!important;border-radius:11px!important;box-shadow:none!important;
+  width:100%!important;
+}
+#recitationStatusOverlay #recitationCodeGate .helper-note {font-size:11px!important;line-height:1.4!important;margin:0!important}
+#recitationStatusOverlay #recitationCodeGate .login-error {font-size:11px!important;margin:0!important}
+#recitationStatusOverlay .student-auth-card.recitation-status-card:has(.recitation-viewer-panel:not(.hidden)) {
+  width:min(870px,calc(100vw - 20px))!important;
+  height:min(790px,calc(100dvh - 20px))!important;
+  overflow:hidden!important;
+}
+#recitationStatusOverlay .recitation-viewer-panel:not(.hidden) {
+  display:flex!important;min-height:0!important;overflow:hidden!important;gap:9px!important;
+  padding-top:9px;
+}
+#recitationStatusOverlay .recitation-viewer-header {padding:10px 12px!important;border-radius:12px!important;align-items:center}
+#recitationStatusOverlay .recitation-viewer-header h3 {font-size:17px!important;margin:0 0 3px!important}
+#recitationStatusOverlay #recitationChangeCodeBtn {font-size:11px!important;min-height:33px!important;border-radius:9px!important;padding:5px 9px!important}
+#recitationStatusOverlay .recitation-stats-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+#recitationStatusOverlay .recitation-stats-grid>div {padding:9px 6px!important;border-radius:11px!important}
+#recitationStatusOverlay .recitation-stats-grid strong {font-size:clamp(18px,3vw,27px)!important}
+#recitationStatusOverlay .recitation-stats-grid span {font-size:10px!important;letter-spacing:0!important}
+#recitationStatusOverlay .recitation-filter-grid {display:grid!important;grid-template-columns:1fr 1fr 1fr auto!important;gap:8px!important;align-items:end!important}
+#recitationStatusOverlay .recitation-filter-grid label {min-width:0;font-size:10px!important;letter-spacing:0!important;gap:4px!important}
+#recitationStatusOverlay .recitation-filter-grid input,
+#recitationStatusOverlay .recitation-filter-grid select {width:100%;min-width:0!important;height:36px!important;min-height:36px!important;
+  padding:6px 8px!important;font-size:12px!important;box-sizing:border-box!important;border-radius:9px!important}
+#recitationStatusOverlay #recitationRefreshBtn {height:36px!important;min-height:36px!important;padding:6px 10px!important;
+  font-size:11px!important;border-radius:9px!important}
+#recitationStatusOverlay .recitation-status-box {font-size:11px!important;min-height:0!important;padding:8px 10px!important;border-radius:9px!important}
+#recitationStatusOverlay .recitation-leaderboard {min-height:0!important;max-height:none!important;flex:1 1 auto!important;
+  overflow-y:auto!important;gap:6px!important;padding:2px 2px 4px!important}
+#recitationStatusOverlay .recitation-student-row {padding:9px 10px!important;border-radius:11px!important;gap:8px!important}
+#recitationStatusOverlay .recitation-rank {width:30px!important;height:30px!important;border-radius:9px!important}
+#recitationStatusOverlay .recitation-points {font-size:17px!important}
+@media(max-width:600px){
+  #recitationStatusOverlay .student-auth-card.recitation-status-card {padding:14px 13px!important}
+  #recitationStatusOverlay .recitation-status-card>.recitation-status-icon {width:34px!important;height:34px!important;min-height:34px!important;margin-bottom:-33px!important}
+  #recitationStatusOverlay .recitation-status-card>.section-kicker,
+  #recitationStatusOverlay .recitation-status-card>#recitationStatusTitle,
+  #recitationStatusOverlay .recitation-status-card>.recitation-status-lead {padding-left:44px!important;padding-right:35px!important}
+  #recitationStatusOverlay .recitation-status-card>.recitation-status-lead {margin-bottom:12px!important}
+  #recitationStatusOverlay .recitation-filter-grid {grid-template-columns:1fr 1fr!important}
+  #recitationStatusOverlay .recitation-filter-grid label:nth-child(3) {grid-column:1!important}
+  #recitationStatusOverlay #recitationRefreshBtn {grid-column:2!important}
+  #recitationStatusOverlay .recitation-viewer-header {padding:8px!important}
+  #recitationStatusOverlay .recitation-viewer-header h3 {font-size:14px!important}
+  #recitationStatusOverlay .recitation-student-row {grid-template-columns:auto minmax(0,1fr) auto!important}
+  #recitationStatusOverlay .recitation-points {grid-column:3!important;text-align:right!important}
+}
+@media(max-width:350px){
+  #recitationStatusOverlay .recitation-status-card>.recitation-status-lead {font-size:10px!important}
+  #recitationStatusOverlay .recitation-status-card>#recitationStatusTitle {font-size:16px!important}
+  #recitationStatusOverlay .recitation-stats-grid span {font-size:9px!important}
+}
+
+/* V43 final Recitation header alignment, including unlocked mobile layout. */
+#recitationStatusOverlay .g43-recit-head {
+  display:flex!important;align-items:flex-start!important;gap:10px!important;
+  width:100%;min-width:0;min-height:44px;margin-bottom:15px!important;
+  padding:0 42px 0 0!important;box-sizing:border-box;
+}
+#recitationStatusOverlay .g43-recit-head>.recitation-status-icon {
+  position:static!important;float:none!important;flex:0 0 37px!important;
+  display:grid!important;place-items:center!important;
+  width:37px!important;height:37px!important;min-height:37px!important;
+  margin:0!important;border-radius:11px!important;
+  font-size:19px!important;background:color-mix(in srgb,var(--sat-primary,#3375b9) 12%,transparent)!important;
+  color:var(--sat-primary,#3175bc)!important;box-shadow:none!important;
+}
+#recitationStatusOverlay .g43-recit-heading-copy {min-width:0;flex:1;text-align:left!important}
+#recitationStatusOverlay .g43-recit-heading-copy>.section-kicker,
+#recitationStatusOverlay .g43-recit-heading-copy>#recitationStatusTitle,
+#recitationStatusOverlay .g43-recit-heading-copy>.recitation-status-lead {
+  display:block!important;padding:0!important;margin-left:0!important;margin-right:0!important;
+  text-align:left!important;max-width:100%;overflow-wrap:anywhere;
+}
+#recitationStatusOverlay .g43-recit-heading-copy>.section-kicker {
+  font-size:9px!important;line-height:1.1!important;margin:2px 0 3px!important;letter-spacing:.09em!important;
+}
+#recitationStatusOverlay .g43-recit-heading-copy>#recitationStatusTitle {
+  font-size:clamp(16px,2vw,20px)!important;line-height:1.12!important;margin:0 0 4px!important;
+}
+#recitationStatusOverlay .g43-recit-heading-copy>.recitation-status-lead {
+  font-size:11px!important;line-height:1.35!important;margin:0!important;
+}
+#recitationStatusOverlay .recitation-status-card:has(.recitation-viewer-panel:not(.hidden))>.g43-recit-head {display:none!important}
+#recitationStatusOverlay .recitation-viewer-header {padding-right:48px!important}
+#recitationStatusOverlay .recitation-viewer-header>div {min-width:0!important}
+#recitationStatusOverlay #recitationSectionName {overflow-wrap:anywhere!important}
+#recitationStatusOverlay #recitationChangeCodeBtn {flex:0 0 auto!important;white-space:nowrap!important}
+@media(max-width:420px){
+  #recitationStatusOverlay .g43-recit-head {gap:8px!important;padding-right:34px!important;margin-bottom:13px!important}
+  #recitationStatusOverlay .g43-recit-head>.recitation-status-icon {flex-basis:33px!important;width:33px!important;height:33px!important;min-height:33px!important}
+  #recitationStatusOverlay .g43-recit-heading-copy>#recitationStatusTitle {font-size:16px!important}
+  #recitationStatusOverlay .g43-recit-heading-copy>.recitation-status-lead {font-size:10px!important}
+  #recitationStatusOverlay .recitation-viewer-header {padding-right:43px!important}
+  #recitationStatusOverlay #recitationChangeCodeBtn {font-size:10px!important;padding:6px 7px!important}
+}
