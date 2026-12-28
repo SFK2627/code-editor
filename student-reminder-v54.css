@@ -1,0 +1,218 @@
+/* G8Code V54 - Student login reminder: clean success state + compact standing guide.
+   Scoped CSS only: NO JS observers, grade logic, Firebase or startup changes.
+   Base: user's latest working files, with V53 UI changes. */
+
+/* The positive text immediately above this list already confirms completion.
+   Hide ONLY its duplicated success-list container; keep warning/unknown lists. */
+#loginLackingReminderOverlay[data-state="complete"] #loginLackingReminderList {
+  display: none !important;
+}
+
+/* Keep the clickable native <summary> accessible, but remove the dangling
+   chevron and the large, empty bottom gap introduced by older phone rules. */
+#loginLackingReminderOverlay .login-reminder-standing-head {
+  list-style: none !important;
+}
+#loginLackingReminderOverlay .login-reminder-standing-head::-webkit-details-marker {
+  display: none !important;
+}
+#loginLackingReminderOverlay .login-reminder-standing-head::marker { content: "" !important; }
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-chevron {
+  display: none !important;
+}
+#loginLackingReminderOverlay .login-reminder-fixed-header .login-reminder-highlights .login-reminder-standing-head {
+  justify-content: center !important;
+  gap: 5px !important;
+}
+#loginLackingReminderOverlay .login-reminder-fixed-header .login-reminder-highlights .login-reminder-standing-hint {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  align-self: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 24px !important;
+  margin: 2px auto 0 !important;
+  padding: 3px 8px !important;
+  border: 1px solid rgba(61,110,162,.20) !important;
+  border-radius: 999px !important;
+  background: rgba(64,123,190,.075) !important;
+  box-shadow: none !important;
+  font-size: clamp(.62rem,1.2vw,.74rem) !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+}
+/* Earlier compact CSS intentionally hides both captions. Restore exactly
+   the right one based on the native details state. */
+#loginLackingReminderOverlay .login-reminder-standing:not([open]) .login-reminder-standing-hint .login-reminder-hint-closed,
+#loginLackingReminderOverlay .login-reminder-standing[open] .login-reminder-standing-hint .login-reminder-hint-open {
+  display: inline !important;
+}
+#loginLackingReminderOverlay .login-reminder-standing:not([open]) .login-reminder-standing-hint .login-reminder-hint-open,
+#loginLackingReminderOverlay .login-reminder-standing[open] .login-reminder-standing-hint .login-reminder-hint-closed {
+  display: none !important;
+}
+#loginLackingReminderOverlay .login-reminder-standing-head:focus-visible {
+  outline: 2px solid #3b82f6 !important;
+  outline-offset: -2px !important;
+  border-radius: 10px !important;
+}
+#loginLackingReminderOverlay .login-reminder-standing-head:hover .login-reminder-standing-hint {
+  background: rgba(64,123,190,.14) !important;
+}
+#loginLackingReminderOverlay .login-reminder-standing[data-grade-display-mode="number"] .login-reminder-standing-hint,
+#loginLackingReminderOverlay .login-reminder-standing-hint[hidden] {
+  display: none !important;
+}
+
+/* Expanded color guide: readable explanation followed by a balanced grid.
+   It stays in the existing independently scrollable content region. */
+#loginLackingReminderOverlay #loginReminderExpandedLegend:not([hidden]) {
+  display: grid !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 10px !important;
+  padding: 11px !important;
+  border: 1px solid rgba(94,132,181,.23) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend[hidden] { display: none !important; }
+#loginLackingReminderOverlay #loginReminderExpandedLegend > p {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(94,132,181,.17) !important;
+  font-size: .82rem !important;
+  font-weight: 450 !important;
+  line-height: 1.52 !important;
+  overflow-wrap: anywhere !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend > p > strong {
+  display: block !important;
+  margin: 0 0 5px !important;
+  font-size: .88rem !important;
+  line-height: 1.3 !important;
+  font-weight: 850 !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend > div {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 8px 10px !important;
+  border-radius: 9px !important;
+  border: 1px solid rgba(105,144,188,.18) !important;
+  box-shadow: none !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend i {
+  display: block !important;
+  flex: 0 0 13px !important;
+  width: 13px !important;
+  height: 13px !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 2px rgba(135,159,197,.13) !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend b {
+  font-size: .77rem !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend small {
+  margin-left: auto !important;
+  padding-left: 3px !important;
+  font-size: .75rem !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+#loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-grade-privacy {
+  margin: 0 !important;
+  padding: 0 2px !important;
+  line-height: 1.4 !important;
+  font-size: .75rem !important;
+}
+
+/* Appearance-aware palette, including the high-specificity older contrast CSS. */
+#loginLackingReminderOverlay[data-appearance="light"] #loginReminderExpandedLegend {
+  background: #f8fbff !important;
+  color: #25354a !important;
+}
+#loginLackingReminderOverlay[data-appearance="light"] #loginReminderExpandedLegend > p {
+  background: #eff5fd !important;
+  color: #334963 !important;
+}
+#loginLackingReminderOverlay[data-appearance="light"] #loginReminderExpandedLegend > p > strong { color: #183e70 !important; }
+#loginLackingReminderOverlay[data-appearance="light"] #loginReminderExpandedLegend .login-reminder-color-legend > div {
+  background: #ffffff !important;
+  color: #263a53 !important;
+}
+#loginLackingReminderOverlay[data-appearance="light"] #loginReminderExpandedLegend .login-reminder-color-legend :is(b,small) { color:#263a53 !important; }
+#loginLackingReminderOverlay[data-appearance="dark"] #loginReminderExpandedLegend {
+  background: #1e2b43 !important;
+  border-color: rgba(176,201,241,.22) !important;
+  color: #ecf3ff !important;
+}
+#loginLackingReminderOverlay[data-appearance="dark"] #loginReminderExpandedLegend > p {
+  background: #263753 !important;
+  border-color: rgba(176,201,241,.18) !important;
+  color: #e1edff !important;
+}
+#loginLackingReminderOverlay[data-appearance="dark"] #loginReminderExpandedLegend > p > strong { color:#f2f7ff !important; }
+#loginLackingReminderOverlay[data-appearance="dark"] #loginReminderExpandedLegend .login-reminder-color-legend > div {
+  background: #293b57 !important;
+  border-color: rgba(176,201,241,.19) !important;
+}
+#loginLackingReminderOverlay[data-appearance="dark"] #loginReminderExpandedLegend .login-reminder-color-legend :is(b,small) { color: #edf4ff !important; }
+#loginLackingReminderOverlay[data-appearance="dark"] .login-reminder-standing-hint {
+  background: rgba(136,186,249,.12) !important;
+  border-color: rgba(163,201,255,.20) !important;
+  color: #d3e7ff !important;
+}
+
+@media (max-width: 600px) {
+  #loginLackingReminderOverlay #loginReminderExpandedLegend:not([hidden]) {
+    padding: 9px !important;
+    gap: 8px !important;
+  }
+  #loginLackingReminderOverlay #loginReminderExpandedLegend > p { padding: 9px 10px !important; font-size:.77rem !important; }
+  #loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 6px !important;
+  }
+  #loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend > div {
+    padding: 7px 8px !important;
+    gap: 5px !important;
+  }
+  #loginLackingReminderOverlay #loginReminderExpandedLegend .login-reminder-color-legend :is(b,small) { font-size: .70rem !important; }
+  #loginLackingReminderOverlay .login-reminder-fixed-header .login-reminder-highlights .login-reminder-standing-hint {
+    min-height: 23px !important;
+    padding: 3px 6px !important;
+    font-size: .62rem !important;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #loginLackingReminderOverlay .login-reminder-standing-head,
+  #loginLackingReminderOverlay .login-reminder-standing-hint { transition:none !important; }
+}
+/* A completed reminder should still look positive in Dark Mode. */
+#loginLackingReminderOverlay[data-state="complete"][data-appearance="dark"] .login-lacking-reminder-message {
+  background: #173c30 !important;
+  color: #d0f8df !important;
+  border-color: rgba(86,196,138,.46) !important;
+}

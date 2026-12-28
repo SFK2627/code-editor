@@ -660,6 +660,10 @@
 
 <link rel="stylesheet" href="student-projects-stable-v47.css?v=20261228-v47" />
 <link rel="stylesheet" href="student-v53-project-updates-inbox.css?v=20261228-v53-1" />
+<link rel="stylesheet" href="student-reminder-v54.css?v=20261228-v54-1" />
+<link rel="stylesheet" href="student-account-v55.css?v=20261228-v55-1" />
+<link rel="stylesheet" href="student-account-v56.css?v=20261228-v56-1" />
+<link rel="stylesheet" href="student-home-tools-v57.css?v=20261228-v57-1" />
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -965,7 +969,10 @@
           <div class="sh-bottom-card"><div class="sh-bottom-title"><span>📂</span><h2>Recent project</h2></div><strong id="studentHomeLatestProject">No projects yet</strong><p id="studentHomeLatestProjectMeta">Create your first project in My Projects.</p><button type="button" class="sh-text-link" data-home-action="projects">Go to My Projects →</button></div>
           <div class="sh-bottom-card"><div class="sh-bottom-title"><span>💬</span><h2>Teacher updates</h2></div><strong id="studentHomeFeedbackTitle">Check your Code Inbox</strong><p id="studentHomeFeedbackText">Messages and project feedback will appear in the existing G8Code tools.</p><button type="button" class="sh-text-link" data-home-action="inbox">Open Code Inbox →</button></div>
         </section>
-        <p class="sh-footer-note">G8Code · ICT 8 Connect · Learn, Code, Connect ✨</p>
+        <footer class="sh-footer-note v55-student-footer" aria-label="G8Code credits">
+          <span>G8Code · ICT 8 Connect · Learn, Code, Connect ✨</span>
+          <span class="v55-footer-credit">Developed by Mr. John Rey Tubello (Sir JR) | SY 2026-2027</span>
+        </footer>
       </main>
     </div>
         <nav class="sh-bottom-nav g8-mobile-nav" aria-label="Student home navigation">
@@ -997,14 +1004,17 @@
         </div>
         <p class="sh-settings-help">Your name, section and Student ID are managed by your teacher.</p>
         <div class="sh-settings-reminder-pref"><div><strong>Student Status Reminder</strong><p>Show your grade and requirements reminder each time you open Student Home. It will not appear on My Projects.</p></div><label class="sh-settings-reminder-control"><input type="checkbox" id="shSettingsReminderEveryVisit"><span>Show every visit</span></label></div>
-        <div class="g8push-pref">
- <div><strong>Phone Notifications</strong><p>Receive privacy-safe alerts for messages, announcements, lessons and activities, even when G8Code is closed (supported phones only).</p></div>
- <button type="button" id="g8pushToggle" class="sh-settings-secondary">Enable Phone Notifications</button>
- <small id="g8pushStatus" role="status" aria-live="polite">Checking notification support…</small>
- <button type="button" id="g8pushCheck" class="sh-settings-secondary">Check Background Alerts</button>
- <button type="button" id="g8pushLocalTest" class="sh-settings-secondary">Test Phone Panel (local)</button>
- <small id="g8pushCheckResult" role="status" aria-live="polite"></small>
-</div>
+        <details class="v55-account-group v55-notifications-group">
+          <summary class="v55-account-summary"><span class="v55-account-symbol" aria-hidden="true">🔔</span><span class="v55-account-summary-copy"><strong>Phone Notifications</strong><small>Alerts, permissions &amp; notification tests</small></span><span class="v55-account-chevron" aria-hidden="true">⌄</span></summary>
+          <div class="g8push-pref">
+            <div><p>Receive privacy-safe alerts for messages, announcements, lessons and activities, even when G8Code is closed (supported phones only).</p></div>
+            <button type="button" id="g8pushToggle" class="sh-settings-secondary">Enable Phone Notifications</button>
+            <small id="g8pushStatus" role="status" aria-live="polite">Checking notification support…</small>
+            <button type="button" id="g8pushCheck" class="sh-settings-secondary">Check Background Alerts</button>
+            <button type="button" id="g8pushLocalTest" class="sh-settings-secondary">Test Phone Panel (local)</button>
+            <small id="g8pushCheckResult" role="status" aria-live="polite"></small>
+          </div>
+        </details>
 <div class="sh-settings-security">
           <div class="sh-settings-security-head"><div><span class="sh-settings-kicker">ACCOUNT SECURITY</span><h3>Password</h3><p>Update your password without losing saved projects or progress.</p></div><span aria-hidden="true">🔒</span></div>
           <button type="button" id="shSettingsChangeButton" class="sh-settings-secondary" aria-expanded="false" aria-controls="shSettingsPasswordForm">Change Password <span aria-hidden="true">⌄</span></button>
@@ -1025,8 +1035,10 @@
           </form>
           <p id="shSettingsSuccess" class="sh-settings-success hidden" role="status">✓ Password updated. Your account remains signed in.</p>
         </div>
-        <div class="sh-settings-session"><div><strong>Using a shared device?</strong><p>Log out when you are finished to protect your account.</p></div><button type="button" id="shSettingsLogout" class="sh-settings-logout">Log Out</button></div>
       </div>
+      <footer class="v55-account-footer" aria-label="Account session">
+        <div class="sh-settings-session"><div><strong>Using a shared device?</strong><p>Log out when finished to protect your account.</p></div><button type="button" id="shSettingsLogout" class="sh-settings-logout">Log Out Account</button></div>
+      </footer>
     </section>
   </div>
 
@@ -6183,5 +6195,6 @@ https://example.com/song3.mp3"></textarea>
 <script defer src="student-reader-v45.js?v=20261228-v45"></script>
   <script defer src="student-projects-v50.js?v=20261228-v50-1"></script>
   <script defer src="student-v53-project-updates-inbox.js?v=20261228-v53-1"></script>
+  <script defer src="student-account-v56.js?v=20261228-v56-1"></script>
 </body>
 </html>

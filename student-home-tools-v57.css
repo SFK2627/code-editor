@@ -1,0 +1,79 @@
+/* G8Code V57 - Student Home Tools outer-edge alignment.
+   Layout-only patch; preserves each shortcut and its original click handler.
+   Keep this AFTER student-ui-v37.css / all other student-home styles. */
+
+/* The quick tools must share the exact containing width of Academic Snapshot
+   and the Recent Project / Teacher Updates cards, not a centered 1008px area. */
+#studentHomeScreen .sh-main > .sh-quick-grid {
+  box-sizing: border-box !important;
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+  grid-template-columns: repeat(8, minmax(0, clamp(72px, 10.1vw, 124px))) !important;
+  column-gap: 8px !important;  /* minimum gap; spare width stays BETWEEN shortcuts */
+  row-gap: 10px !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+}
+
+#studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1 !important;
+  justify-self: stretch !important;
+  box-sizing: border-box !important;
+  /* Retain the V37 colorful icon and accessible label styles. */
+}
+
+/* Tablet widths: retain one row; avoid overflowing narrow screens. */
+@media (min-width: 601px) and (max-width: 820px) {
+  #studentHomeScreen .sh-main > .sh-quick-grid {
+    grid-template-columns: repeat(8, minmax(0, clamp(61px, 9.35vw, 82px))) !important;
+    column-gap: 5px !important;
+    row-gap: 8px !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card {
+    gap: 2px !important;
+    padding: 5px 2px !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card strong {
+    font-size: 9.5px !important;
+    line-height: 1.1 !important;
+    overflow-wrap: anywhere !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card small {display: none !important;}
+  #studentHomeScreen .sh-main > .sh-quick-grid .sh-quick-icon {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    margin: 0 !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid .sh-quick-icon svg {width: 17px !important;height: 17px !important;}
+}
+
+/* Phones: 4 compact SQUARE buttons per row, edges aligned with other cards. */
+@media (max-width: 600px) {
+  #studentHomeScreen .sh-main > .sh-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, min(21.5vw, 98px))) !important;
+    column-gap: 5px !important;
+    row-gap: 7px !important;
+    justify-content: space-between !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card {
+    padding: 5px 3px !important;
+    min-height: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+    gap: 3px !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card strong {
+    line-height: 1.12 !important;
+    font-size: clamp(9px, 2.5vw, 11px) !important;
+    overflow-wrap: anywhere !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card small {display: none !important;}
+}
