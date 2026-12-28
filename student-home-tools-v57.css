@@ -77,3 +77,93 @@
   }
   #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card small {display: none !important;}
 }
+
+/* V61: brisk perimeter trace + restored G8Code hover lift and soft glow.
+   Same real border draw as V60, faster response (~0.50s), no JS. */
+@property --g8-edge-draw {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+#studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card {
+  --g8-edge-accent: var(--g8v37-tool, #316ab9);
+  --g8-edge-draw: 0deg;
+  position: relative !important;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--g8-edge-accent) 18%, var(--sh-border, #bbcadf)) !important;
+  transform: translateY(0) !important;
+  box-shadow: 0 5px 15px rgba(19, 47, 87, .07) !important;
+  transition:
+    --g8-edge-draw .50s linear,
+    transform .20s cubic-bezier(.2,.8,.3,1),
+    background-color .22s ease,
+    box-shadow .24s ease !important;
+  will-change: auto;
+}
+/* The full outer stroke is gradually REVEALED along the rounded perimeter,
+   never just faded in. The card does not resize when lifted. */
+#studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: -1px !important;
+  z-index: 2 !important;
+  border: none !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: inherit !important;
+  padding: 3px !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  transform: none !important;
+  transition: none !important;
+  background: conic-gradient(
+    from -45deg at 50% 50%,
+    var(--g8-edge-accent) 0deg var(--g8-edge-draw),
+    transparent var(--g8-edge-draw) 360deg
+  ) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) border-box !important;
+  -webkit-mask-composite: xor !important;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) border-box !important;
+  mask-composite: exclude !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:hover {
+    --g8-edge-draw: 360deg;
+    transform: translateY(-3px) !important;
+    background-color: color-mix(in srgb, var(--sh-card, #fff) 96%, var(--g8-edge-accent) 4%) !important;
+    box-shadow:
+      0 12px 23px rgba(20, 43, 77, .15),
+      0 0 0 1px color-mix(in srgb, var(--g8-edge-accent) 20%, transparent),
+      0 0 23px color-mix(in srgb, var(--g8-edge-accent) 40%, transparent) !important;
+  }
+}
+/* Focus does not depend on pointer hover; clearly indicates keyboard use. */
+#studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:focus-visible {
+  --g8-edge-draw: 360deg;
+  outline: 2px solid color-mix(in srgb, var(--g8-edge-accent) 75%, transparent) !important;
+  outline-offset: 3px !important;
+  box-shadow:
+    0 10px 20px rgba(20, 43, 77, .12),
+    0 0 18px color-mix(in srgb, var(--g8-edge-accent) 24%, transparent) !important;
+}
+@media (hover: none), (pointer: coarse) {
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:active {
+    --g8-edge-draw: 360deg;
+    transform: translateY(-1px) scale(.985) !important;
+    background-color: color-mix(in srgb, var(--sh-card, #fff) 96%, var(--g8-edge-accent) 4%) !important;
+    box-shadow: 0 8px 18px rgba(20, 43, 77, .14),
+      0 0 15px color-mix(in srgb, var(--g8-edge-accent) 23%, transparent) !important;
+  }
+}
+/* Accessibility: no travel, tracing, or glow transition when requested. */
+@media (prefers-reduced-motion: reduce) {
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card {
+    transition: none !important;
+  }
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:hover,
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:active,
+  #studentHomeScreen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:focus-visible {
+    transform: none !important;
+  }
+}
