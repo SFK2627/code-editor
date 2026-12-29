@@ -313,6 +313,7 @@
   <link rel="stylesheet" href="style.css?v=20261031-v676-welcome-student-theme-choice" />
   <link rel="stylesheet" href="student-home.css?v=20261101-v2-polished" />
   <link rel="stylesheet" href="student-home-music.css?v=20261101-floating-metadata-v3" />
+  <link rel="stylesheet" href="student-music-auto-titles-v62.css?v=20261229-v62-1" />
   <link rel="stylesheet" href="student-account-settings.css?v=20261101-account-v1" />
   <link rel="stylesheet" href="editor-home-nav.css?v=20261101-phone-home-hide-v5" />
   <link rel="stylesheet" href="my-projects.css?v=20261101-workspace-v1" />
@@ -657,13 +658,227 @@
 <link rel="stylesheet" href="student-viewer-v44.css?v=20261228-v44" />
 <link rel="stylesheet" href="student-reader-v45.css?v=20261228-v45" />
 
+<style id="v46-save-feedback-refresh">
+  .mp-feedback-heading {
+    margin: clamp(18px, 2.2vw, 26px) 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mp-feedback-heading h2 {
+    margin: 0;
+    font-size: clamp(1.24rem, 1rem + .95vw, 1.68rem);
+    letter-spacing: -.02em;
+  }
+  .mp-feedback-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+    margin-bottom: clamp(18px, 2vw, 26px);
+  }
+  .dashboard-notice-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    min-height: 0;
+    padding: 16px 18px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+    border: 1px solid rgba(64, 97, 144, .18);
+    box-shadow: 0 12px 28px rgba(28, 63, 111, .10);
+    overflow: hidden;
+  }
+  .dashboard-notice-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    background: linear-gradient(180deg, #2563eb 0%, #60a5fa 100%);
+  }
+  .dashboard-feedback-card::before {
+    background: linear-gradient(180deg, #7c3aed 0%, #c084fc 100%);
+  }
+  .dashboard-notice-icon {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-left: 6px;
+    border-radius: 16px;
+    font-size: 1.08rem;
+    color: #1f4ea2;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.96), rgba(255,255,255,.76) 60%, rgba(255,255,255,.48) 100%), linear-gradient(145deg, rgba(59,130,246,.16), rgba(37,99,235,.05));
+    box-shadow: inset 0 0 0 1px rgba(37,99,235,.12);
+  }
+  .dashboard-feedback-card .dashboard-notice-icon {
+    color: #6d28d9;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.96), rgba(255,255,255,.78) 60%, rgba(255,255,255,.48) 100%), linear-gradient(145deg, rgba(167,139,250,.18), rgba(139,92,246,.05));
+    box-shadow: inset 0 0 0 1px rgba(109,40,217,.12);
+  }
+  .dashboard-notice-body {
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .dashboard-notice-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .dashboard-notice-card strong {
+    display: block;
+    font-size: 1rem;
+    line-height: 1.24;
+    letter-spacing: -.01em;
+    color: #183153;
+  }
+  .dashboard-notice-card p {
+    margin: 0;
+    font-size: .93rem;
+    line-height: 1.5;
+    color: #536a85;
+    text-wrap: pretty;
+  }
+  .dashboard-notice-chip {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(37,99,235,.14);
+    background: rgba(37,99,235,.09);
+    color: #1d4ed8;
+    font-size: .71rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .dashboard-feedback-card .dashboard-notice-chip {
+    border-color: rgba(124,58,237,.15);
+    background: rgba(124,58,237,.09);
+    color: #7c3aed;
+  }
+  .dashboard-notice-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding-top: 2px;
+  }
+  .dashboard-notice-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(226,237,255,.88);
+    color: #284671;
+    font-size: .77rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .dashboard-feedback-card .dashboard-notice-mini {
+    background: rgba(242,236,255,.9);
+    color: #5b3c97;
+  }
+  @media (max-width: 860px) {
+    .mp-feedback-strip { grid-template-columns: 1fr; }
+    .dashboard-notice-card { padding: 15px 16px; border-radius: 20px; }
+    .dashboard-notice-top { flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    .dashboard-notice-chip { font-size: .67rem; }
+  }
+  @media (max-width: 560px) {
+    .mp-feedback-heading { margin-top: 16px; }
+    .dashboard-notice-card {
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 12px;
+      padding: 14px 14px 13px;
+      border-radius: 18px;
+    }
+    .dashboard-notice-icon {
+      width: 42px;
+      height: 42px;
+      margin-left: 4px;
+      border-radius: 14px;
+      font-size: 1rem;
+    }
+    .dashboard-notice-card strong { font-size: .98rem; }
+    .dashboard-notice-card p { font-size: .88rem; line-height: 1.42; }
+    .dashboard-notice-mini { font-size: .73rem; padding: 5px 9px; }
+  }
+
+  html[data-theme="dark"] .mp-feedback-heading h2,
+  body.dark-mode .mp-feedback-heading h2,
+  body.theme-dark .mp-feedback-heading h2,
+  .theme-dark .mp-feedback-heading h2 { color: #eef4ff; }
+  html[data-theme="dark"] .dashboard-notice-card,
+  body.dark-mode .dashboard-notice-card,
+  body.theme-dark .dashboard-notice-card,
+  .theme-dark .dashboard-notice-card {
+    background: linear-gradient(180deg, rgba(14,24,49,.96) 0%, rgba(17,31,58,.96) 100%);
+    border-color: rgba(146, 185, 255, .16);
+    box-shadow: 0 16px 32px rgba(0,0,0,.28);
+  }
+  html[data-theme="dark"] .dashboard-notice-card strong,
+  body.dark-mode .dashboard-notice-card strong,
+  body.theme-dark .dashboard-notice-card strong,
+  .theme-dark .dashboard-notice-card strong { color: #edf4ff; }
+  html[data-theme="dark"] .dashboard-notice-card p,
+  body.dark-mode .dashboard-notice-card p,
+  body.theme-dark .dashboard-notice-card p,
+  .theme-dark .dashboard-notice-card p { color: #b2c5e0; }
+  html[data-theme="dark"] .dashboard-notice-icon,
+  body.dark-mode .dashboard-notice-icon,
+  body.theme-dark .dashboard-notice-icon,
+  .theme-dark .dashboard-notice-icon {
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.12), rgba(255,255,255,.08) 60%, rgba(255,255,255,.04) 100%), linear-gradient(145deg, rgba(59,130,246,.22), rgba(37,99,235,.10));
+    box-shadow: inset 0 0 0 1px rgba(147,197,253,.18);
+    color: #cfe3ff;
+  }
+  html[data-theme="dark"] .dashboard-feedback-card .dashboard-notice-icon,
+  body.dark-mode .dashboard-feedback-card .dashboard-notice-icon,
+  body.theme-dark .dashboard-feedback-card .dashboard-notice-icon,
+  .theme-dark .dashboard-feedback-card .dashboard-notice-icon {
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.12), rgba(255,255,255,.08) 60%, rgba(255,255,255,.04) 100%), linear-gradient(145deg, rgba(167,139,250,.24), rgba(139,92,246,.11));
+    box-shadow: inset 0 0 0 1px rgba(196,181,253,.18);
+    color: #e6dcff;
+  }
+  html[data-theme="dark"] .dashboard-notice-chip,
+  body.dark-mode .dashboard-notice-chip,
+  body.theme-dark .dashboard-notice-chip,
+  .theme-dark .dashboard-notice-chip {
+    background: rgba(59,130,246,.18);
+    border-color: rgba(96,165,250,.18);
+    color: #d7e8ff;
+  }
+  html[data-theme="dark"] .dashboard-feedback-card .dashboard-notice-chip,
+  body.dark-mode .dashboard-feedback-card .dashboard-notice-chip,
+  body.theme-dark .dashboard-feedback-card .dashboard-notice-chip,
+  .theme-dark .dashboard-feedback-card .dashboard-notice-chip {
+    background: rgba(124,58,237,.18);
+    border-color: rgba(167,139,250,.18);
+    color: #ecdcff;
+  }
+  html[data-theme="dark"] .dashboard-notice-mini,
+  body.dark-mode .dashboard-notice-mini,
+  body.theme-dark .dashboard-notice-mini,
+  .theme-dark .dashboard-notice-mini {
+    background: rgba(31,55,92,.78);
+    color: #d4e5ff;
+  }
+  html[data-theme="dark"] .dashboard-feedback-card .dashboard-notice-mini,
+  body.dark-mode .dashboard-feedback-card .dashboard-notice-mini,
+  body.theme-dark .dashboard-feedback-card .dashboard-notice-mini,
+  .theme-dark .dashboard-feedback-card .dashboard-notice-mini {
+    background: rgba(69,46,112,.78);
+    color: #ecdfff;
+  }
+</style>
 
 <link rel="stylesheet" href="student-projects-stable-v47.css?v=20261228-v47" />
-<link rel="stylesheet" href="student-v53-project-updates-inbox.css?v=20261228-v53-1" />
-<link rel="stylesheet" href="student-reminder-v54.css?v=20261228-v54-1" />
-<link rel="stylesheet" href="student-account-v55.css?v=20261228-v55-1" />
-<link rel="stylesheet" href="student-account-v56.css?v=20261228-v56-1" />
-<link rel="stylesheet" href="student-home-tools-v57.css?v=20261229-v61-quick-glow-1" />
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -969,10 +1184,7 @@
           <div class="sh-bottom-card"><div class="sh-bottom-title"><span>📂</span><h2>Recent project</h2></div><strong id="studentHomeLatestProject">No projects yet</strong><p id="studentHomeLatestProjectMeta">Create your first project in My Projects.</p><button type="button" class="sh-text-link" data-home-action="projects">Go to My Projects →</button></div>
           <div class="sh-bottom-card"><div class="sh-bottom-title"><span>💬</span><h2>Teacher updates</h2></div><strong id="studentHomeFeedbackTitle">Check your Code Inbox</strong><p id="studentHomeFeedbackText">Messages and project feedback will appear in the existing G8Code tools.</p><button type="button" class="sh-text-link" data-home-action="inbox">Open Code Inbox →</button></div>
         </section>
-        <footer class="sh-footer-note v55-student-footer" aria-label="G8Code credits">
-          <span>G8Code · ICT 8 Connect · Learn, Code, Connect ✨</span>
-          <span class="v55-footer-credit">Developed by Mr. John Rey Tubello (Sir JR) | SY 2026-2027</span>
-        </footer>
+        <p class="sh-footer-note">G8Code · ICT 8 Connect · Learn, Code, Connect ✨</p>
       </main>
     </div>
         <nav class="sh-bottom-nav g8-mobile-nav" aria-label="Student home navigation">
@@ -1004,17 +1216,14 @@
         </div>
         <p class="sh-settings-help">Your name, section and Student ID are managed by your teacher.</p>
         <div class="sh-settings-reminder-pref"><div><strong>Student Status Reminder</strong><p>Show your grade and requirements reminder each time you open Student Home. It will not appear on My Projects.</p></div><label class="sh-settings-reminder-control"><input type="checkbox" id="shSettingsReminderEveryVisit"><span>Show every visit</span></label></div>
-        <details class="v55-account-group v55-notifications-group">
-          <summary class="v55-account-summary"><span class="v55-account-symbol" aria-hidden="true">🔔</span><span class="v55-account-summary-copy"><strong>Phone Notifications</strong><small>Alerts, permissions &amp; notification tests</small></span><span class="v55-account-chevron" aria-hidden="true">⌄</span></summary>
-          <div class="g8push-pref">
-            <div><p>Receive privacy-safe alerts for messages, announcements, lessons and activities, even when G8Code is closed (supported phones only).</p></div>
-            <button type="button" id="g8pushToggle" class="sh-settings-secondary">Enable Phone Notifications</button>
-            <small id="g8pushStatus" role="status" aria-live="polite">Checking notification support…</small>
-            <button type="button" id="g8pushCheck" class="sh-settings-secondary">Check Background Alerts</button>
-            <button type="button" id="g8pushLocalTest" class="sh-settings-secondary">Test Phone Panel (local)</button>
-            <small id="g8pushCheckResult" role="status" aria-live="polite"></small>
-          </div>
-        </details>
+        <div class="g8push-pref">
+ <div><strong>Phone Notifications</strong><p>Receive privacy-safe alerts for messages, announcements, lessons and activities, even when G8Code is closed (supported phones only).</p></div>
+ <button type="button" id="g8pushToggle" class="sh-settings-secondary">Enable Phone Notifications</button>
+ <small id="g8pushStatus" role="status" aria-live="polite">Checking notification support…</small>
+ <button type="button" id="g8pushCheck" class="sh-settings-secondary">Check Background Alerts</button>
+ <button type="button" id="g8pushLocalTest" class="sh-settings-secondary">Test Phone Panel (local)</button>
+ <small id="g8pushCheckResult" role="status" aria-live="polite"></small>
+</div>
 <div class="sh-settings-security">
           <div class="sh-settings-security-head"><div><span class="sh-settings-kicker">ACCOUNT SECURITY</span><h3>Password</h3><p>Update your password without losing saved projects or progress.</p></div><span aria-hidden="true">🔒</span></div>
           <button type="button" id="shSettingsChangeButton" class="sh-settings-secondary" aria-expanded="false" aria-controls="shSettingsPasswordForm">Change Password <span aria-hidden="true">⌄</span></button>
@@ -1035,10 +1244,8 @@
           </form>
           <p id="shSettingsSuccess" class="sh-settings-success hidden" role="status">✓ Password updated. Your account remains signed in.</p>
         </div>
+        <div class="sh-settings-session"><div><strong>Using a shared device?</strong><p>Log out when you are finished to protect your account.</p></div><button type="button" id="shSettingsLogout" class="sh-settings-logout">Log Out</button></div>
       </div>
-      <footer class="v55-account-footer" aria-label="Account session">
-        <div class="sh-settings-session"><div><strong>Using a shared device?</strong><p>Log out when finished to protect your account.</p></div><button type="button" id="shSettingsLogout" class="sh-settings-logout">Log Out Account</button></div>
-      </footer>
     </section>
   </div>
 
@@ -1147,8 +1354,13 @@
           <div class="dashboard-notice-body">
             <div class="dashboard-notice-top">
               <strong id="dashboardSaveStatusTitle">Save Status</strong>
+              <span class="dashboard-notice-chip">Project safety</span>
             </div>
             <p id="dashboardSaveStatusText">Open a project to see save status and recovery backups.</p>
+            <div class="dashboard-notice-footer" aria-hidden="true">
+              <span class="dashboard-notice-mini">Auto save</span>
+              <span class="dashboard-notice-mini">Recovery backup</span>
+            </div>
           </div>
         </article>
         <article class="dashboard-notice-card dashboard-feedback-card">
@@ -1156,8 +1368,13 @@
           <div class="dashboard-notice-body">
             <div class="dashboard-notice-top">
               <strong id="dashboardFeedbackTitle">Teacher Feedback</strong>
+              <span class="dashboard-notice-chip">Teacher notes</span>
             </div>
             <p id="dashboardFeedbackText">Feedback notifications will appear here when your teacher comments on a project.</p>
+            <div class="dashboard-notice-footer" aria-hidden="true">
+              <span class="dashboard-notice-mini">Project comments</span>
+              <span class="dashboard-notice-mini">Review alerts</span>
+            </div>
           </div>
         </article>
       </section>
@@ -4768,20 +4985,8 @@ https://example.com/song3.mp3"></textarea>
       <p id="codeInboxStatus" class="code-transfer-status" role="status"></p>
       <div class="code-inbox-layout">
         <section class="code-inbox-list-panel" aria-label="Received code list">
-          <div class="v53-inbox-tools">
-            <label class="v53-inbox-search-wrap" for="v53InboxSearch">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.7" cy="10.7" r="6.7"/><path d="m16 16 5 5"/></svg>
-              <input id="v53InboxSearch" type="search" autocomplete="off" placeholder="Search sender or project" aria-label="Search received code" />
-            </label>
-            <div class="v53-inbox-filters" role="group" aria-label="Filter received code">
-              <button type="button" class="v53-filter is-active" data-v53-filter="all" aria-pressed="true">All</button>
-              <button type="button" class="v53-filter" data-v53-filter="unread" aria-pressed="false">Unread</button>
-            </div>
-          </div>
           <div id="codeInboxList" class="code-inbox-list"></div>
-          <p id="v53InboxNoResults" class="v53-inbox-no-results" role="status" hidden>No messages match your search.</p>
         </section>
-        <button type="button" id="v53InboxBack" class="v53-inbox-back" aria-label="Back to inbox list">← Back to Inbox</button>
         <section id="codeInboxDetail" class="code-inbox-detail" aria-label="Received code preview">
           <div class="code-inbox-empty-detail">
             <span aria-hidden="true">🧾</span>
@@ -5822,6 +6027,7 @@ https://example.com/song3.mp3"></textarea>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
   <script src="script.js?v=project-sync-v21"></script>
+  <script src="student-music-auto-titles-v62.js?v=20261229-v62-1" defer></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
   <script src="student-ui-v37.js?v=20261228-v37"></script>
@@ -6194,7 +6400,5 @@ https://example.com/song3.mp3"></textarea>
 <script defer src="student-home-focus-v43.js?v=20261228-v43"></script>
 <script defer src="student-reader-v45.js?v=20261228-v45"></script>
   <script defer src="student-projects-v50.js?v=20261228-v50-1"></script>
-  <script defer src="student-v53-project-updates-inbox.js?v=20261228-v53-1"></script>
-  <script defer src="student-account-v56.js?v=20261228-v56-1"></script>
 </body>
 </html>

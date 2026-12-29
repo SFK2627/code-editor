@@ -1,0 +1,14 @@
+/* G8Code V62: compact, theme-compatible auto music metadata controls */
+#g8AutoSongButton { appearance:none; -webkit-appearance:none; border:1px solid rgba(59,130,246,.28); border-radius:10px; padding:9px 13px; background:rgba(59,130,246,.11); color:inherit; font:inherit; font-size:12px; font-weight:750; cursor:pointer; white-space:nowrap; }
+#g8AutoSongButton:hover:not(:disabled) { background:rgba(59,130,246,.18); }
+#g8AutoSongButton:focus-visible { outline:2px solid #60a5fa; outline-offset:2px; }
+#g8AutoSongButton:disabled { opacity:.58; cursor:wait; }
+.g8-auto-song-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:-2px 0 12px; padding:11px 12px; border:1px solid var(--g8adm-border,var(--line,#d2dce9)); border-radius:12px; background:var(--g8adm-raised,rgba(120,155,210,.07)); }
+.g8-auto-song-status { flex:1 1 180px; color:inherit; font-size:11px; line-height:1.45; opacity:.85; }
+.g8-auto-song-status[data-state="success"] { color:#1d8554; opacity:1; }
+.g8-auto-song-status[data-state="warn"] { color:#a36d10; opacity:1; }
+@media(max-width:600px) { .g8-auto-song-toolbar { align-items:stretch; } #g8AutoSongButton { width:100%; } }
+#adminOverlay[data-admin-appearance="dark"] .g8-auto-song-status[data-state="success"],
+body[data-theme="dark"] .g8-auto-song-status[data-state="success"] { color:#86efac; }
+#adminOverlay[data-admin-appearance="dark"] .g8-auto-song-status[data-state="warn"],
+body[data-theme="dark"] .g8-auto-song-status[data-state="warn"] { color:#fcd34d; }
