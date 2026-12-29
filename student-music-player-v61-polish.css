@@ -1,0 +1,442 @@
+/* G8Code Student Music Player polish: only the existing student popover.
+   Every selector is scoped; V61 home/tools/editor/admin layout is untouched. */
+#studentHomeScreen .sh-music-panel--refined {
+  --m-player-primary:var(--sat-primary,var(--sh-accent,#3467ca));
+  --m-player-text:var(--sat-text,var(--sh-ink,#1b2b44));
+  --m-player-muted:var(--sat-muted,var(--sh-secondary,#60718b));
+  --m-player-card:var(--sat-card,var(--sh-card,#fff));
+  --m-player-line:var(--sat-border,var(--sh-border,#dce4ef));
+  color:var(--m-player-text);
+  width:min(386px, calc(100vw - 28px)) !important;
+  border-radius:23px !important;
+  padding:19px !important;
+  border:1px solid var(--m-player-line) !important;
+  box-shadow:0 24px 68px rgba(6,20,45,.24),0 8px 20px rgba(6,20,45,.08) !important;
+  background-color:var(--m-player-card);
+  overflow:visible;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-topline {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; min-height:26px; padding-right:34px;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-brand {
+  display:inline-flex; gap:7px; align-items:center;
+  font-size:10px; font-weight:900; letter-spacing:.13em;
+  color:var(--m-player-muted);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-brand svg { color:var(--m-player-primary); }
+#studentHomeScreen .sh-music-panel--refined .sh-music-close {
+  position:absolute;right:14px;top:13px; padding:0;
+  width:32px;height:32px;border-radius:11px;
+  font-size:23px;line-height:1;color:var(--m-player-muted);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-close:hover {
+  background:color-mix(in srgb,var(--m-player-primary) 9%,var(--m-player-card));
+  color:var(--m-player-text);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-track-stat {
+  display:inline-flex;align-items:center;gap:8px;
+  margin:8px 0 14px;padding:7px 11px;
+  border-radius:100px; border:1px solid color-mix(in srgb,var(--m-player-primary) 22%,transparent);
+  background:color-mix(in srgb,var(--m-player-primary) 9%,var(--m-player-card));
+  color:var(--m-player-text);font-size:11px;font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-status-dot {
+  height:7px;width:7px;border-radius:50%;flex:none;
+  background:var(--m-player-primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--m-player-primary) 14%,transparent);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-now-card {
+  padding:16px 15px 13px;border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--m-player-primary) 18%,var(--m-player-line));
+  background:linear-gradient(140deg,
+    color-mix(in srgb,var(--m-player-primary) 7%,var(--m-player-card)),
+    color-mix(in srgb,var(--m-player-primary) 2%,var(--m-player-card)) 60%,
+    var(--m-player-card));
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-heading {
+  display:flex;align-items:center;gap:12px;
+  min-width:0; padding:0; margin:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-art {
+  flex:0 0 64px;width:64px;height:64px;
+  border-radius:18px;display:grid;place-items:center;
+  background:linear-gradient(138deg,
+    color-mix(in srgb,var(--m-player-primary) 93%,#fff) 0%,
+    color-mix(in srgb,var(--m-player-primary) 69%,#101f4e) 100%);
+  color:#fff;box-shadow:0 9px 18px color-mix(in srgb,var(--m-player-primary) 27%,transparent);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-art svg {width:31px;height:31px;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-copy {
+  min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;
+  padding:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-eyebrow {
+  font-size:9px;font-weight:900;letter-spacing:.14em;color:var(--m-player-primary);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-copy strong {
+  color:var(--m-player-text);font-size:15px;font-weight:850;line-height:1.28;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;overflow-wrap:anywhere;min-width:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-copy small {
+  color:var(--m-player-muted);font-size:11px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-live {
+  flex:none;display:flex;align-items:flex-end;justify-content:center;
+  width:25px;height:23px;gap:2px;padding:3px;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-live i {
+  width:3px;min-height:3px;border-radius:4px;background:var(--m-player-primary);
+  height:7px;opacity:.7;
+}
+#studentHomeScreen .sh-music-panel--refined[data-playing="true"] .sh-music-live i {animation:g8StudentMusicBars .85s ease-in-out infinite alternate;opacity:1;}
+#studentHomeScreen .sh-music-panel--refined[data-playing="true"] .sh-music-live i:nth-child(2){animation-delay:-.55s;}
+#studentHomeScreen .sh-music-panel--refined[data-playing="true"] .sh-music-live i:nth-child(3){animation-delay:-.27s;}
+#studentHomeScreen .sh-music-panel--refined[data-playing="true"] .sh-music-live i:nth-child(4){animation-delay:-.7s;}
+@keyframes g8StudentMusicBars{from{height:4px}to{height:17px}}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek-section {margin-top:18px;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek-label {
+  position:absolute;width:1px;height:1px;overflow:hidden;
+  clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek {
+  --sh-music-progress:0%;
+  appearance:none;-webkit-appearance:none;
+  display:block;width:100%;height:20px;margin:0;padding:0;
+  background:transparent;border:0;cursor:pointer;
+  outline-offset:2px;
+  touch-action:pan-y; /* Native input-range handles horizontal dragging. */
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek::-webkit-slider-runnable-track {
+  height:6px;border-radius:999px;
+  background:linear-gradient(to right,
+    var(--m-player-primary) 0%,var(--m-player-primary) var(--sh-music-progress),
+    color-mix(in srgb,var(--m-player-muted) 25%,transparent) var(--sh-music-progress),
+    color-mix(in srgb,var(--m-player-muted) 25%,transparent) 100%);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek::-moz-range-track {
+  height:6px;border-radius:999px;
+  background:color-mix(in srgb,var(--m-player-muted) 25%,transparent);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek::-moz-range-progress {
+  height:6px;border-radius:999px;background:var(--m-player-primary);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek::-webkit-slider-thumb {
+  -webkit-appearance:none;appearance:none;width:15px;height:15px;
+  border:3px solid var(--m-player-card);border-radius:50%;
+  background:var(--m-player-primary);margin-top:-4.5px;
+  box-shadow:0 2px 8px color-mix(in srgb,var(--m-player-primary) 38%,transparent);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek::-moz-range-thumb {
+  width:11px;height:11px;border:3px solid var(--m-player-card);
+  border-radius:50%;background:var(--m-player-primary);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-seek:disabled{cursor:not-allowed;opacity:.46;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-time-row {
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:-1px;color:var(--m-player-muted);
+  font-size:10.5px;font-weight:750;font-variant-numeric:tabular-nums;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-actions {
+  margin:15px 0 16px;display:flex;gap:19px;justify-content:center;align-items:center;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-actions button {
+  display:grid;place-items:center;width:46px;height:46px;border-radius:16px;
+  border:1px solid var(--m-player-line);
+  background:color-mix(in srgb,var(--m-player-primary) 6%,var(--m-player-card));
+  color:var(--m-player-text);font-size:19px;font-weight:850;
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-actions button:not(:disabled):hover {
+  transform:translateY(-2px);box-shadow:0 6px 13px rgba(9,27,50,.11);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-actions .sh-music-primary {
+  border:0;width:58px;height:58px;border-radius:19px;
+  background:var(--m-player-primary);color:#fff;
+  box-shadow:0 10px 20px color-mix(in srgb,var(--m-player-primary) 28%,transparent);
+  font-size:21px;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-actions button:disabled {opacity:.38;box-shadow:none;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {
+  display:grid;grid-template-columns:38px 45px minmax(0,1fr) 38px;
+  align-items:center;gap:9px;
+  padding:10px 11px;border-radius:14px;
+  background:color-mix(in srgb,var(--m-player-primary) 4%,var(--m-player-card));
+  border:1px solid var(--m-player-line);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-volume-row button {
+  width:34px;height:34px;min-width:34px;min-height:34px;
+  border:0;border-radius:11px;background:color-mix(in srgb,var(--m-player-primary) 10%,var(--m-player-card));
+  color:var(--m-player-text);font-size:16px;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-volume-label {font-size:11px;color:var(--m-player-muted);font-weight:800;}
+#studentHomeScreen .sh-music-panel--refined #studentHomeMusicVolume {width:100%;min-width:0;accent-color:var(--m-player-primary);}
+#studentHomeScreen .sh-music-panel--refined #studentHomeMusicVolumeValue {
+  text-align:right;font-size:10px;font-weight:850;color:var(--m-player-text);font-variant-numeric:tabular-nums;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-off {
+  margin-top:12px;min-height:36px;border-radius:12px;
+  border:1px solid var(--m-player-line);
+  color:var(--m-player-muted);
+  background:transparent;font-size:11px;font-weight:800;
+  transition:background .2s ease,color .2s ease;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-off:hover {
+  background:color-mix(in srgb,var(--m-player-primary) 8%,var(--m-player-card));
+  color:var(--m-player-text);
+}
+#studentHomeScreen .sh-music-panel--refined :is(button,input):focus-visible {
+  outline:2px solid var(--m-player-primary);outline-offset:3px;
+}
+@media (max-width:700px) {
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden) {
+    inset:auto 10px max(10px,env(safe-area-inset-bottom,0px)) 10px !important;
+    max-height:min(82dvh,calc(100dvh - 20px)) !important;
+    overflow-y:auto !important;
+    padding:17px 16px !important;
+    border-radius:22px !important;
+  }
+}
+@media(max-width:360px) {
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden) {padding:14px !important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-now-card {padding:13px 11px 11px;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-art {width:54px;height:54px;flex-basis:54px;border-radius:15px;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {grid-template-columns:32px 42px minmax(0,1fr) 31px;gap:6px;padding:8px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #studentHomeScreen .sh-music-panel--refined .sh-music-live i{animation:none!important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions button{transition:none!important;}
+}
+
+
+/* V61 clickable playlist + real backdrop blur on desktop and mobile. */
+#studentHomeScreen .sh-music-panel--refined:not(.hidden) {
+  position:fixed !important;
+  z-index:12052 !important;
+  top:var(--sh-music-popover-top,76px) !important;
+  left:var(--sh-music-popover-left,14px) !important;
+  right:auto !important;
+  bottom:auto !important;
+  width:min(386px,calc(100vw - 28px)) !important;
+  max-width:calc(100vw - 28px) !important;
+  max-height:min(86dvh,calc(100dvh - 28px)) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+}
+#studentHomeScreen .sh-music-shade:not(.hidden) {
+  display:block !important;
+  position:fixed !important;
+  inset:0 !important;
+  z-index:12050 !important;
+  width:100vw !important;
+  height:100dvh !important;
+  background:rgba(9,15,29,.38) !important;
+  -webkit-backdrop-filter:blur(6px) !important;
+  backdrop-filter:blur(6px) !important;
+  border:0 !important;
+  border-radius:0 !important;
+  cursor:default;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-section {
+  margin-top:14px;
+  padding:13px 12px 11px;
+  border-radius:17px;
+  background:color-mix(in srgb,var(--m-player-primary) 5%,var(--m-player-card));
+  border:1px solid color-mix(in srgb,var(--m-player-primary) 13%,var(--m-player-line));
+  min-width:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-header {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:1px 3px 9px;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-header>div {display:flex;flex-direction:column;gap:3px;min-width:0;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-header strong {
+  font-size:13px;font-weight:850;color:var(--m-player-text);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-header small {
+  font-size:10px;color:var(--m-player-muted);font-weight:600;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-icon {
+  display:grid;place-items:center;width:29px;height:29px;flex:none;
+  border-radius:10px;background:color-mix(in srgb,var(--m-player-primary) 10%,var(--m-player-card));
+  color:var(--m-player-primary);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-list {
+  max-height:182px;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--m-player-primary) 38%,transparent) transparent;
+  display:flex;flex-direction:column;gap:3px;padding:2px;min-width:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row {
+  display:grid;grid-template-columns:28px minmax(0,1fr) 20px;
+  text-align:left;align-items:center;gap:8px;width:100%;min-width:0;
+  padding:9px 10px;border-radius:12px;border:1px solid transparent;
+  background:transparent;color:var(--m-player-text);cursor:pointer;
+  transition:background .16s ease,transform .16s ease,border-color .16s ease;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row:not(.is-current):hover {
+  background:color-mix(in srgb,var(--m-player-primary) 8%,var(--m-player-card));
+  transform:translateX(2px);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row.is-current {
+  border-color:color-mix(in srgb,var(--m-player-primary) 17%,transparent);
+  background:color-mix(in srgb,var(--m-player-primary) 16%,var(--m-player-card));
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-number {
+  font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--m-player-muted);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row.is-current .sh-music-playlist-number,
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row.is-current .sh-music-playlist-row-indicator {color:var(--m-player-primary);}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row-copy {min-width:0;display:flex;flex-direction:column;gap:3px;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row-copy strong {
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:11.5px;font-weight:780;line-height:1.3;color:var(--m-player-text);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row-copy small {
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:9.5px;color:var(--m-player-muted);line-height:1.25;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row.is-current .sh-music-playlist-row-copy small {color:var(--m-player-primary);font-weight:800;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row-indicator {font-size:15px;color:var(--m-player-muted);text-align:center;}
+@media(max-width:700px){
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden) {
+    inset:auto 10px max(10px,env(safe-area-inset-bottom,0px)) 10px !important;
+    top:auto !important;left:10px !important;right:10px !important;
+    width:auto !important;max-width:none !important;
+    max-height:calc(100dvh - 26px) !important;
+    overflow-y:auto !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-playlist-list {max-height:min(25dvh,170px);}
+}
+@media(max-width:360px){
+  #studentHomeScreen .sh-music-panel--refined .sh-music-playlist-list {max-height:min(23dvh,132px);}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-playlist-section {padding:10px 9px;}
+}
+@media(prefers-reduced-motion:reduce){
+  #studentHomeScreen .sh-music-panel--refined .sh-music-playlist-row{transition:none!important;}
+}
+
+
+/* V61 music panel: header playlist switch + non-scrolling player / scroll-only list.
+   Scoped to Student Home music dialog. No layout/Tools/editor/admin changes. */
+#studentHomeScreen .sh-music-panel--refined:not(.hidden) {
+  display:flex !important;
+  flex-direction:column !important;
+  overflow:hidden !important;
+  box-sizing:border-box !important;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-topline {
+  flex:none; min-height:36px; padding:0 !important; margin-bottom:6px;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-header-actions {
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-close {
+  position:static !important;right:auto !important;top:auto !important;
+  flex:none;width:34px;height:34px;display:grid;place-items:center;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  flex:none;min-height:34px;padding:0 11px;border-radius:11px;
+  border:1px solid color-mix(in srgb,var(--m-player-primary) 22%,var(--m-player-line));
+  background:color-mix(in srgb,var(--m-player-primary) 9%,var(--m-player-card));
+  color:var(--m-player-text);font:inherit;font-size:11.5px;font-weight:800;
+  cursor:pointer;transition:background .2s ease,transform .2s ease;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle svg {color:var(--m-player-primary);flex:none;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle:hover {
+  background:color-mix(in srgb,var(--m-player-primary) 15%,var(--m-player-card));transform:translateY(-1px);
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-player-view {
+  display:flex;flex-direction:column;flex:0 1 auto;min-height:0;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-player-view.hidden,
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-section.hidden {display:none !important;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-section:not(.hidden) {
+  display:flex !important;flex-direction:column;flex:1 1 auto;
+  min-height:0 !important;margin:8px 0 0 !important;padding:12px !important;
+}
+#studentHomeScreen .sh-music-panel--refined[data-view="playlist"] {
+  height:min(68dvh,640px) !important;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-list {
+  flex:1 1 auto;min-height:0;max-height:none !important;
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+#studentHomeScreen .sh-music-panel--refined .sh-music-playlist-header {flex:none;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-now-card {flex:none;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-track-stat {align-self:flex-start;flex:none;}
+#studentHomeScreen .sh-music-panel--refined .sh-music-off {flex:none;}
+@media (max-width:700px) {
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden),
+  #studentHomeScreen .sh-music-panel--refined[data-view="playlist"]:not(.hidden) {
+    position:fixed !important;
+    inset:0 !important;
+    top:0 !important;right:0 !important;bottom:0 !important;left:0 !important;
+    width:100vw !important;max-width:100vw !important;
+    height:100dvh !important;max-height:100dvh !important;
+    padding:calc(13px + env(safe-area-inset-top,0px)) 16px calc(13px + env(safe-area-inset-bottom,0px)) !important;
+    border-radius:0 !important;border-left:0 !important;border-right:0 !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-topline {margin-bottom:11px;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-player-view:not(.hidden) {
+    flex:1 1 auto;justify-content:space-evenly;min-height:0;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-playlist-section:not(.hidden) {
+    flex:1 1 auto;margin-top:4px !important;
+    padding:12px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-playlist-list {
+    max-height:none !important;flex:1 1 auto;min-height:0;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions {margin:9px 0 !important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {flex:none;}
+}
+@media(max-width:360px) {
+  #studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle {min-height:34px;padding:0 9px;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-track-stat {margin:5px 0 8px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle {transition:none !important;}
+}
+
+/* V61 final compact player spacing on full-screen phones. */
+@media (max-width:700px) {
+  #studentHomeScreen .sh-music-panel--refined .sh-music-player-view:not(.hidden) {
+    justify-content:flex-start !important;
+    gap:16px;
+    padding-top:clamp(16px,3.5dvh,34px);
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-track-stat {
+    margin:0 0 3px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-now-card {
+    padding:19px 16px 15px;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-art {
+    flex-basis:70px;width:70px;height:70px;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions {
+    margin:11px 0 6px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-off {
+    margin-top:auto !important;
+    margin-bottom:3px;
+  }
+}
+@media(max-width:360px) and (max-height:600px) {
+  #studentHomeScreen .sh-music-panel--refined .sh-music-player-view:not(.hidden) {
+    gap:8px;padding-top:10px;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions {
+    margin:5px 0 2px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-now-card {
+    padding:12px;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-art {
+    flex-basis:56px;width:56px;height:56px;
+  }
+}

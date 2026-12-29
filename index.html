@@ -313,6 +313,7 @@
   <link rel="stylesheet" href="style.css?v=20261031-v676-welcome-student-theme-choice" />
   <link rel="stylesheet" href="student-home.css?v=20261101-v2-polished" />
   <link rel="stylesheet" href="student-home-music.css?v=20261101-floating-metadata-v3" />
+  <link rel="stylesheet" href="student-music-player-v61-polish.css?v=20261229-v61-music-tabs-v1" />
   <link rel="stylesheet" href="student-account-settings.css?v=20261101-account-v1" />
   <link rel="stylesheet" href="editor-home-nav.css?v=20261101-phone-home-hide-v5" />
   <link rel="stylesheet" href="my-projects.css?v=20261101-workspace-v1" />
@@ -897,16 +898,50 @@
             <button type="button" id="studentHomeMusicToggle" class="sh-round-btn sh-music-toggle hidden" aria-label="Open music controls" aria-controls="studentHomeMusicPanel" aria-expanded="false" title="Background music">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="sh-music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
-            <section id="studentHomeMusicPanel" class="sh-music-panel hidden" role="dialog" aria-modal="false" aria-label="Student Home music controls">
-              <button type="button" id="studentHomeMusicClose" class="sh-music-close" aria-label="Close music controls" title="Close music controls">×</button>
-              <div class="sh-music-heading"><span class="sh-music-art" aria-hidden="true">♫</span><div class="sh-music-copy"><span class="sh-music-eyebrow">STUDENT PLAYLIST</span><strong id="studentHomeMusicTitle">Now Playing</strong><small id="studentHomeMusicDetails" aria-live="polite">Ready to play</small></div></div>
-              <div class="sh-music-actions">
-                <button type="button" id="studentHomeMusicPrev" aria-label="Previous track" title="Previous track">⏮</button>
-                <button type="button" id="studentHomeMusicPlay" class="sh-music-primary" aria-label="Play music" title="Play music">▶</button>
-                <button type="button" id="studentHomeMusicNext" aria-label="Next track" title="Next track">⏭</button>
+            <section id="studentHomeMusicPanel" class="sh-music-panel sh-music-panel--refined hidden" role="dialog" aria-modal="true" aria-label="Student music player">
+              <div class="sh-music-topline">
+                <span class="sh-music-brand" id="studentHomeMusicBrand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> MUSIC PLAYER</span>
+                <div class="sh-music-header-actions">
+                  <button type="button" id="studentHomeMusicPlaylistToggle" class="sh-music-view-toggle" aria-label="Open playlist" aria-controls="studentHomeMusicPlaylistSection" aria-expanded="false" title="Show all songs">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h9"/><path d="M18 14v6m-2.5-2.5h5"/></svg>
+                    <span id="studentHomeMusicViewToggleLabel">Playlist</span>
+                  </button>
+                  <button type="button" id="studentHomeMusicClose" class="sh-music-close" aria-label="Close music controls" title="Close">×</button>
+                </div>
               </div>
-              <div class="sh-music-volume-row"><button type="button" id="studentHomeMusicMute" aria-label="Mute music" title="Mute">🔊</button><label for="studentHomeMusicVolume" class="sh-music-volume-label">Volume</label><input id="studentHomeMusicVolume" type="range" min="0" max="100" value="55" aria-label="Music volume"/></div>
+              <div id="studentHomeMusicPlayerView" class="sh-music-player-view">
+              <div class="sh-music-track-stat"><span class="sh-music-status-dot" aria-hidden="true"></span><span id="studentHomeMusicCounter">Playing Track 1 / 1</span></div>
+              <div class="sh-music-now-card">
+                <div class="sh-music-heading">
+                  <span class="sh-music-art" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.1"/><path d="M16 6.8a7 7 0 0 1 2 3.1"/></svg></span>
+                  <div class="sh-music-copy">
+                    
+                    <strong id="studentHomeMusicTitle">Song Title</strong>
+                    <small id="studentHomeMusicDetails" aria-live="polite">Ready to play</small>
+                  </div>
+                  <span class="sh-music-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                </div>
+                <div class="sh-music-seek-section">
+                  <label for="studentHomeMusicSeek" class="sh-music-seek-label">Song progress</label>
+                  <input type="range" id="studentHomeMusicSeek" class="sh-music-seek" min="0" max="100" step="0.1" value="0" disabled aria-label="Seek within current song" />
+                  <div class="sh-music-time-row"><output id="studentHomeMusicElapsed" for="studentHomeMusicSeek">0:00</output><output id="studentHomeMusicDuration" for="studentHomeMusicSeek">--:--</output></div>
+                </div>
+              </div>
+              <div class="sh-music-actions" aria-label="Music playback controls">
+                <button type="button" id="studentHomeMusicPrev" aria-label="Previous track" title="Previous track"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 1v12a1 1 0 0 1-2 0V6a1 1 0 0 1 1-1Zm13.5.7a1 1 0 0 1 1.5.85v10.9a1 1 0 0 1-1.5.85L9 12.85a1 1 0 0 1 0-1.7l9.5-5.45Z"/></svg></button>
+                <button type="button" id="studentHomeMusicPlay" class="sh-music-primary" aria-label="Play music" title="Play music">▶</button>
+                <button type="button" id="studentHomeMusicNext" aria-label="Next track" title="Next track"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 5a1 1 0 0 0-1 1v12a1 1 0 0 0 2 0V6a1 1 0 0 0-1-1ZM5.5 5.7A1 1 0 0 0 4 6.55v10.9a1 1 0 0 0 1.5.85l9.5-5.45a1 1 0 0 0 0-1.7L5.5 5.7Z"/></svg></button>
+              </div>
+              <div class="sh-music-volume-row"><button type="button" id="studentHomeMusicMute" aria-label="Mute music" title="Mute">🔊</button><label for="studentHomeMusicVolume" class="sh-music-volume-label">Volume</label><input id="studentHomeMusicVolume" type="range" min="0" max="100" value="55" aria-label="Music volume"/><output id="studentHomeMusicVolumeValue" for="studentHomeMusicVolume">55%</output></div>
               <button type="button" id="studentHomeMusicOff" class="sh-music-off">Music Off</button>
+              </div>
+              <div id="studentHomeMusicPlaylistSection" class="sh-music-playlist-section hidden" aria-label="Available playlist" role="region">
+                <div class="sh-music-playlist-header">
+                  <div><strong>All Songs</strong><small id="studentHomeMusicPlaylistCount">0 songs</small></div>
+                  <span class="sh-music-playlist-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12M4 12h12M4 17h8"/><path d="M19 15v5m-2.5-2.5h5"/></svg></span>
+                </div>
+                <div id="studentHomeMusicPlaylist" class="sh-music-playlist-list" role="list" aria-label="Choose a song to play"></div>
+              </div>
             </section>
           </div>
           <button type="button" id="studentHomeAccountBtn" class="sh-round-btn sh-settings-trigger" data-home-action="account" title="Account Settings" aria-label="Open account settings" aria-haspopup="dialog" aria-controls="studentAccountSettingsOverlay">
@@ -5821,7 +5856,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=project-sync-v21"></script>
+  <script src="script.js?v=20261229-v61-music-tabs-v1"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
   <script src="student-ui-v37.js?v=20261228-v37"></script>
