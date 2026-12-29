@@ -518,3 +518,142 @@ html[data-theme="dark"] #studentHomeScreen .sh-music-panel--refined .sh-music-ac
   }
 }
 /* Academic popup styles are intentionally unchanged. */
+
+/* V71 mobile polish: breathable header, controls and genuinely contained volume.
+   ONLY a layout layer. Keep the Fast Next audio engine untouched. */
+@media (max-width:700px) {
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden),
+  #studentHomeScreen .sh-music-panel--refined[data-view="playlist"]:not(.hidden) {
+    padding:calc(11px + env(safe-area-inset-top,0px)) 16px
+      calc(13px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-topline {
+    height:44px !important;min-height:44px !important;flex-basis:44px !important;
+    margin-bottom:9px !important;gap:12px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-brand {
+    gap:8px !important;font-size:10.5px !important;letter-spacing:.045em !important;
+    min-width:0;flex:1 1 auto;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-brand-mark {
+    width:31px !important;height:31px !important;flex:0 0 31px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-header-actions {
+    gap:12px !important;flex:0 0 auto;
+  }
+  #studentHomeScreen .sh-music-panel--refined :is(.sh-music-view-toggle,.sh-music-close) {
+    height:38px !important;min-height:38px !important;flex:none;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle {
+    padding:0 12px !important;gap:7px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-close {
+    width:38px !important;min-width:38px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-player-view:not(.hidden) {
+    gap:clamp(7px,1.25dvh,12px) !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-stage {
+    border-radius:19px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-control-stack {
+    gap:6px !important;
+    padding:0 4px 3px !important;
+    justify-content:flex-start !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions {
+    flex:0 0 auto !important;
+    margin:9px 0 9px !important;
+    min-height:59px !important;
+    gap:clamp(21px,7.4vw,33px) !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions button:not(.sh-music-primary) {
+    width:44px !important;height:44px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions .sh-music-primary {
+    width:59px !important;height:59px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {
+    width:100% !important;max-width:100% !important;min-width:0 !important;
+    flex:0 0 49px !important;
+    height:49px !important;min-height:49px !important;
+    padding:7px 11px !important;
+    gap:8px !important;
+    grid-template-columns:32px 43px minmax(0,1fr) 34px !important;
+    border-radius:15px !important;
+    overflow:visible !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row button {
+    min-width:32px !important;width:32px !important;
+    min-height:32px !important;height:32px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-label {
+    font-size:10.5px !important;white-space:nowrap !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined #studentHomeMusicVolume {
+    width:calc(100% - 8px) !important;max-width:100% !important;
+    min-width:0 !important;margin:0 4px !important;
+    height:22px !important;min-height:22px !important;max-height:22px !important;
+    padding:0 !important;align-self:center !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined #studentHomeMusicVolumeValue {
+    font-size:10px !important;min-width:0 !important;
+    width:34px !important;text-align:center !important;white-space:nowrap !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-off {
+    flex:0 0 27px !important;
+    height:27px !important;min-height:27px !important;
+    padding:5px 15px !important;line-height:17px !important;
+    font-size:10.5px !important;
+    margin:0 0 1px !important;
+  }
+}
+/* Short phones still need meaningful touch separation. Sacrifice record area,
+   never crop controls or shrink them into the volume card. */
+@media (max-width:700px) and (max-height:650px) {
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden),
+  #studentHomeScreen .sh-music-panel--refined[data-view="playlist"]:not(.hidden) {
+    padding-top:calc(7px + env(safe-area-inset-top,0px)) !important;
+    padding-bottom:calc(9px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-topline {
+    height:41px !important;min-height:41px !important;flex-basis:41px !important;
+    margin-bottom:7px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-control-stack {gap:5px !important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions {
+    margin:7px 0 7px !important;min-height:56px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-actions .sh-music-primary {
+    width:56px !important;height:56px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {
+    height:46px !important;min-height:46px !important;flex-basis:46px !important;
+  }
+}
+@media (max-width:360px) {
+  #studentHomeScreen .sh-music-panel--refined:not(.hidden),
+  #studentHomeScreen .sh-music-panel--refined[data-view="playlist"]:not(.hidden) {
+    padding-left:12px !important;padding-right:12px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-header-actions {gap:9px !important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-view-toggle {padding:0 9px !important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-brand {font-size:10px !important;}
+  #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {
+    grid-template-columns:31px 40px minmax(0,1fr) 32px !important;
+    padding-inline:9px !important;gap:6px !important;
+  }
+  #studentHomeScreen .sh-music-panel--refined #studentHomeMusicVolumeValue {width:32px !important;}
+}
+
+/* Keep the LP entirely inside the stage even on medium-height phone viewports.
+   Query the actual stage height instead of guessing from the device height. */
+@media (max-width:700px) {
+  #studentHomeScreen .sh-music-panel--refined .sh-music-stage {
+    container-type:size;
+  }
+  #studentHomeScreen .sh-music-panel--refined .sh-music-vinyl {
+    width:min(90vw,calc(100cqh - 10px),calc(100% - 14px),385px) !important;
+    max-height:calc(100cqh - 10px) !important;
+  }
+}
