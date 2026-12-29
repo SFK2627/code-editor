@@ -313,7 +313,7 @@
   <link rel="stylesheet" href="style.css?v=20261031-v676-welcome-student-theme-choice" />
   <link rel="stylesheet" href="student-home.css?v=20261101-v2-polished" />
   <link rel="stylesheet" href="student-home-music.css?v=20261101-floating-metadata-v3" />
-  <link rel="stylesheet" href="student-music-player-v61-polish.css?v=20261229-v61-music-tabs-v1" />
+  <link rel="stylesheet" href="student-music-player-v61-polish.css?v=20261229-v70-overlay-layer-1" />
   <link rel="stylesheet" href="student-account-settings.css?v=20261101-account-v1" />
   <link rel="stylesheet" href="editor-home-nav.css?v=20261101-phone-home-hide-v5" />
   <link rel="stylesheet" href="my-projects.css?v=20261101-workspace-v1" />
@@ -665,6 +665,223 @@
 <link rel="stylesheet" href="student-account-v55.css?v=20261228-v55-1" />
 <link rel="stylesheet" href="student-account-v56.css?v=20261228-v56-1" />
 <link rel="stylesheet" href="student-home-tools-v57.css?v=20261229-v61-quick-glow-1" />
+<link rel="stylesheet" href="g8code-v71-student-polish.css?v=20261229-v71-fixed-no-scroll-1" />
+<!-- V71 Academic Popup repair: reuse the verified V70 academic-only presentation. V71 music styles untouched. -->
+<meta name="g8code-academic-snapshot" content="v71-v70-restored-20261229">
+<style id="g8code-v71-v70-academic-restored">
+/* The three statuses belong to one uncluttered, readable section. */
+#loginLackingReminderOverlay .login-reminder-highlights {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  gap:8px !important;
+  min-width:0;
+  align-items:stretch;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .lr-label-short {display:none !important;}
+#loginLackingReminderOverlay .login-reminder-highlights .lr-label-full {display:inline !important;}
+#loginLackingReminderOverlay .login-reminder-highlights > .login-reminder-progress-widget:not(.hidden) {
+  display:flex !important;
+  flex-direction:column;
+  gap:7px;
+  min-height:93px;
+  width:100% !important;
+  min-width:0;
+  padding:10px 13px !important;
+  margin:0 !important;
+  cursor:pointer;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-progress-title {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:3px !important;
+  width:100%;
+  min-width:0;
+  padding:0 !important;
+  margin:0 !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  font:inherit;
+  text-align:center;
+  cursor:pointer;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-progress-title > span:first-child {
+  display:block;
+  width:100%;
+  font-size:13px !important;
+  line-height:1.2 !important;
+  font-weight:800 !important;
+  white-space:normal !important;
+}
+#loginLackingReminderOverlay .login-reminder-highlights #loginReminderProgressValue {
+  display:block !important;
+  font-size:clamp(32px,7vw,39px) !important;
+  font-weight:950 !important;
+  letter-spacing:-.045em;
+  line-height:1 !important;
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+  white-space:nowrap;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-progress-title > [aria-hidden="true"] {display:none !important;}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-progress-track {
+  height:8px !important;
+  width:100% !important;
+  min-height:8px;
+  margin:2px 0 0 !important;
+  border-radius:99px;
+  overflow:hidden;
+}
+#loginLackingReminderOverlay .login-reminder-highlights #loginReminderProgressFill {height:100%;border-radius:inherit;}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-progress-breakdown {
+  margin:0;
+  line-height:1.35;
+  text-align:center;
+  font-size:12px;
+  font-weight:700;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-overview {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:8px !important;
+  width:100%;
+  min-width:0;
+  margin:0 !important;
+  align-items:stretch;
+}
+#loginLackingReminderOverlay .login-reminder-highlights :is(.login-reminder-standing,.login-lacking-reminder-recitation) {
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  min-height:106px;
+  height:auto !important;
+  margin:0 !important;
+  border-radius:13px;
+}
+/* Leave the original native details/summary toggle in charge of the color legend. */
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-head {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:9px !important;
+  box-sizing:border-box;
+  width:100%;
+  min-height:105px;
+  height:100%;
+  padding:10px 8px !important;
+  text-align:center !important;
+  cursor:pointer;
+  list-style:none;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-head::-webkit-details-marker {display:none;}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-head::marker {content:"";}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-copy {
+  display:block !important;
+  width:100%;
+  min-width:0;
+  text-align:center;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-copy > strong {
+  display:block !important;
+  font-size:clamp(11px,2.8vw,13px) !important;
+  line-height:1.18 !important;
+  font-weight:850;
+  white-space:normal !important;
+  text-wrap:balance;
+  overflow-wrap:normal;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-copy > small {
+  display:none !important; /* The card already states the current standing. */
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-grade-and-trend {
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  max-width:100%;
+  flex-wrap:wrap;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-badge {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  width:auto;
+  min-height:29px;
+  padding:5px 10px !important;
+  white-space:normal;
+  font-size:clamp(16px,4vw,21px) !important;
+  font-weight:900 !important;
+  line-height:1.1 !important;
+  overflow-wrap:anywhere;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-badge b {font:inherit !important;}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-hint,
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-chevron {display:none !important;}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing[data-grade-display-mode="number"] .login-reminder-standing-head {cursor:default;}
+#loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:9px !important;
+  padding:10px 8px !important;
+  text-align:center;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation-label {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  max-width:100%;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation-label strong {
+  font-size:clamp(11px,2.85vw,13px) !important;
+  line-height:1.2 !important;
+  font-weight:850 !important;
+  white-space:normal !important;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation-label small {
+  display:none !important;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation-score {
+  display:flex !important;
+  align-items:baseline !important;
+  justify-content:center !important;
+  gap:5px !important;
+  min-width:0;
+  margin:0 !important;
+  line-height:1;
+}
+#loginLackingReminderOverlay .login-reminder-highlights #loginLackingReminderRecitationPoints {
+  display:block !important;
+  font-size:clamp(29px,7vw,39px) !important;
+  line-height:1 !important;
+  letter-spacing:-.025em;
+  font-weight:950 !important;
+  font-variant-numeric:tabular-nums;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation-score > span {
+  font-size:11px !important;
+  font-weight:850 !important;
+  text-transform:uppercase;
+  line-height:1.1;
+}
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-progress-widget:focus-within,
+#loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing:focus-within {outline-offset:2px;}
+@media (max-width:370px) {
+  #loginLackingReminderOverlay .login-reminder-highlights .login-reminder-overview {gap:6px !important;}
+  #loginLackingReminderOverlay .login-reminder-highlights :is(.login-reminder-standing-head,.login-lacking-reminder-recitation) {padding:9px 5px !important;}
+  #loginLackingReminderOverlay .login-reminder-highlights .login-reminder-standing-badge {font-size:16px !important;padding:5px 6px !important;}
+  #loginLackingReminderOverlay .login-reminder-highlights .login-lacking-reminder-recitation-icon {display:none !important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #loginLackingReminderOverlay .login-reminder-highlights :is(.login-reminder-progress-widget,.login-reminder-standing,.login-lacking-reminder-recitation) {transition:none !important;}
+}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -877,6 +1094,81 @@
 
   <!-- Student Home: a separate landing page. The original My Projects remains intact. -->
   <div id="studentHomeScreen" class="student-home-screen hidden" aria-labelledby="studentHomeTitle">
+  <!-- V70 music overlay: the backdrop and dialog are siblings above the dashboard. -->
+    <section id="studentHomeMusicPanel" class="sh-music-panel sh-music-panel--refined hidden" role="dialog" aria-modal="true" aria-label="G8Code music player">
+      <div class="sh-music-topline">
+        <span class="sh-music-brand" id="studentHomeMusicBrand">
+          <span class="sh-music-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span> G8CODE MUSIC
+        </span>
+        <div class="sh-music-header-actions">
+          <button type="button" id="studentHomeMusicPlaylistToggle" class="sh-music-view-toggle" aria-label="Open playlist" aria-controls="studentHomeMusicPlaylistSection" aria-expanded="false" title="Show all songs">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h9"/><path d="M18 14v6m-2.5-2.5h5"/></svg>
+            <span id="studentHomeMusicViewToggleLabel">Playlist</span>
+          </button>
+          <button type="button" id="studentHomeMusicClose" class="sh-music-close" aria-label="Close music player" title="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div id="studentHomeMusicPlayerView" class="sh-music-player-view">
+        <div class="sh-music-stage" aria-hidden="true">
+          <span class="sh-music-stage-light"></span>
+          <span class="sh-music-orbit sh-music-orbit--outer"></span>
+          <span class="sh-music-orbit sh-music-orbit--inner"></span>
+          <div class="sh-music-vinyl">
+            <div class="sh-music-vinyl-label"><span>G8</span><i></i></div>
+          </div>
+        </div>
+        <div class="sh-music-control-stack">
+          <div class="sh-music-now-card">
+            <div class="sh-music-status" aria-hidden="true">
+              <span class="sh-music-status-dot"></span>
+              <span class="sh-music-status-playing">NOW PLAYING</span>
+              <span class="sh-music-status-idle">READY TO PLAY</span>
+            </div>
+            <div class="sh-music-heading">
+              <div class="sh-music-copy">
+                <strong id="studentHomeMusicTitle">Song Title</strong>
+                <small id="studentHomeMusicDetails" aria-live="polite">Ready to play</small>
+              </div>
+              <div class="sh-music-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="sh-music-track-stat"><span id="studentHomeMusicCounter">Playing Track 1 / 1</span></div>
+            <div class="sh-music-seek-section">
+              <label for="studentHomeMusicSeek" class="sh-music-seek-label">Song progress</label>
+              <input type="range" id="studentHomeMusicSeek" class="sh-music-seek" min="0" max="100" step="0.1" value="0" disabled aria-label="Seek within current song" />
+              <div class="sh-music-time-row"><output id="studentHomeMusicElapsed" for="studentHomeMusicSeek">0:00</output><output id="studentHomeMusicDuration" for="studentHomeMusicSeek">--:--</output></div>
+            </div>
+          </div>
+          <div class="sh-music-actions" aria-label="Music playback controls">
+            <button type="button" id="studentHomeMusicPrev" aria-label="Previous track" title="Previous track"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 1v12a1 1 0 0 1-2 0V6a1 1 0 0 1 1-1Zm13.5.7a1 1 0 0 1 1.5.85v10.9a1 1 0 0 1-1.5.85L9 12.85a1 1 0 0 1 0-1.7l9.5-5.45Z"/></svg></button>
+            <button type="button" id="studentHomeMusicPlay" class="sh-music-primary" aria-label="Play music" title="Play music">▶</button>
+            <button type="button" id="studentHomeMusicNext" aria-label="Next track" title="Next track"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M19 5a1 1 0 0 0-1 1v12a1 1 0 0 0 2 0V6a1 1 0 0 0-1-1ZM5.5 5.7A1 1 0 0 0 4 6.55v10.9a1 1 0 0 0 1.5.85l9.5-5.45a1 1 0 0 0 0-1.7L5.5 5.7Z"/></svg></button>
+          </div>
+          <div class="sh-music-volume-row">
+            <button type="button" id="studentHomeMusicMute" aria-label="Mute music" title="Mute"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></svg></button>
+            <label for="studentHomeMusicVolume" class="sh-music-volume-label">Volume</label>
+            <input id="studentHomeMusicVolume" type="range" min="0" max="100" value="55" aria-label="Music volume"/>
+            <output id="studentHomeMusicVolumeValue" for="studentHomeMusicVolume">55%</output>
+          </div>
+          <button type="button" id="studentHomeMusicOff" class="sh-music-off">Music Off</button>
+        </div>
+      </div>
+      <div id="studentHomeMusicPlaylistSection" class="sh-music-playlist-section hidden" aria-label="Available playlist" role="region">
+        <div class="sh-music-playlist-header">
+          <div><strong>Your Playlist</strong><small id="studentHomeMusicPlaylistCount">0 songs</small></div>
+          <span class="sh-music-playlist-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12M4 12h12M4 17h8"/><path d="M19 15v5m-2.5-2.5h5"/></svg></span>
+        </div>
+        <label class="sh-music-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="studentHomeMusicSearch" autocomplete="off" placeholder="Find a song or artist" aria-label="Search songs in the playlist"/></label>
+        <div id="studentHomeMusicPlaylist" class="sh-music-playlist-list" role="list" aria-label="Choose a song to play"></div>
+        <div id="studentHomeMusicPlaylistEmpty" class="sh-music-playlist-empty hidden" role="status">No matching songs. Try another search.</div>
+        <div class="sh-music-mini-player">
+          <span class="sh-music-mini-disc" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg></span>
+          <div class="sh-music-mini-copy"><small>CURRENT TRACK</small><strong id="studentHomeMusicMiniTitle">Song Title</strong></div>
+          <button type="button" id="studentHomeMusicMiniPlay" class="sh-music-mini-play" aria-label="Play music" title="Play music">▶</button>
+        </div>
+      </div>
+    </section>
+    <button type="button" id="studentHomeMusicShade" class="sh-music-shade hidden" aria-label="Close music controls"></button>
+
     <div class="sh-layout">
       <header class="sh-header">
         <div class="sh-brand" aria-label="ICT 8 Connect, Student Home">
@@ -898,51 +1190,6 @@
             <button type="button" id="studentHomeMusicToggle" class="sh-round-btn sh-music-toggle hidden" aria-label="Open music controls" aria-controls="studentHomeMusicPanel" aria-expanded="false" title="Background music">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="sh-music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
-            <section id="studentHomeMusicPanel" class="sh-music-panel sh-music-panel--refined hidden" role="dialog" aria-modal="true" aria-label="Student music player">
-              <div class="sh-music-topline">
-                <span class="sh-music-brand" id="studentHomeMusicBrand"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> MUSIC PLAYER</span>
-                <div class="sh-music-header-actions">
-                  <button type="button" id="studentHomeMusicPlaylistToggle" class="sh-music-view-toggle" aria-label="Open playlist" aria-controls="studentHomeMusicPlaylistSection" aria-expanded="false" title="Show all songs">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h9"/><path d="M18 14v6m-2.5-2.5h5"/></svg>
-                    <span id="studentHomeMusicViewToggleLabel">Playlist</span>
-                  </button>
-                  <button type="button" id="studentHomeMusicClose" class="sh-music-close" aria-label="Close music controls" title="Close">×</button>
-                </div>
-              </div>
-              <div id="studentHomeMusicPlayerView" class="sh-music-player-view">
-              <div class="sh-music-track-stat"><span class="sh-music-status-dot" aria-hidden="true"></span><span id="studentHomeMusicCounter">Playing Track 1 / 1</span></div>
-              <div class="sh-music-now-card">
-                <div class="sh-music-heading">
-                  <span class="sh-music-art" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.1"/><path d="M16 6.8a7 7 0 0 1 2 3.1"/></svg></span>
-                  <div class="sh-music-copy">
-                    
-                    <strong id="studentHomeMusicTitle">Song Title</strong>
-                    <small id="studentHomeMusicDetails" aria-live="polite">Ready to play</small>
-                  </div>
-                  <span class="sh-music-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                </div>
-                <div class="sh-music-seek-section">
-                  <label for="studentHomeMusicSeek" class="sh-music-seek-label">Song progress</label>
-                  <input type="range" id="studentHomeMusicSeek" class="sh-music-seek" min="0" max="100" step="0.1" value="0" disabled aria-label="Seek within current song" />
-                  <div class="sh-music-time-row"><output id="studentHomeMusicElapsed" for="studentHomeMusicSeek">0:00</output><output id="studentHomeMusicDuration" for="studentHomeMusicSeek">--:--</output></div>
-                </div>
-              </div>
-              <div class="sh-music-actions" aria-label="Music playback controls">
-                <button type="button" id="studentHomeMusicPrev" aria-label="Previous track" title="Previous track"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 1v12a1 1 0 0 1-2 0V6a1 1 0 0 1 1-1Zm13.5.7a1 1 0 0 1 1.5.85v10.9a1 1 0 0 1-1.5.85L9 12.85a1 1 0 0 1 0-1.7l9.5-5.45Z"/></svg></button>
-                <button type="button" id="studentHomeMusicPlay" class="sh-music-primary" aria-label="Play music" title="Play music">▶</button>
-                <button type="button" id="studentHomeMusicNext" aria-label="Next track" title="Next track"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19 5a1 1 0 0 0-1 1v12a1 1 0 0 0 2 0V6a1 1 0 0 0-1-1ZM5.5 5.7A1 1 0 0 0 4 6.55v10.9a1 1 0 0 0 1.5.85l9.5-5.45a1 1 0 0 0 0-1.7L5.5 5.7Z"/></svg></button>
-              </div>
-              <div class="sh-music-volume-row"><button type="button" id="studentHomeMusicMute" aria-label="Mute music" title="Mute">🔊</button><label for="studentHomeMusicVolume" class="sh-music-volume-label">Volume</label><input id="studentHomeMusicVolume" type="range" min="0" max="100" value="55" aria-label="Music volume"/><output id="studentHomeMusicVolumeValue" for="studentHomeMusicVolume">55%</output></div>
-              <button type="button" id="studentHomeMusicOff" class="sh-music-off">Music Off</button>
-              </div>
-              <div id="studentHomeMusicPlaylistSection" class="sh-music-playlist-section hidden" aria-label="Available playlist" role="region">
-                <div class="sh-music-playlist-header">
-                  <div><strong>All Songs</strong><small id="studentHomeMusicPlaylistCount">0 songs</small></div>
-                  <span class="sh-music-playlist-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12M4 12h12M4 17h8"/><path d="M19 15v5m-2.5-2.5h5"/></svg></span>
-                </div>
-                <div id="studentHomeMusicPlaylist" class="sh-music-playlist-list" role="list" aria-label="Choose a song to play"></div>
-              </div>
-            </section>
           </div>
           <button type="button" id="studentHomeAccountBtn" class="sh-round-btn sh-settings-trigger" data-home-action="account" title="Account Settings" aria-label="Open account settings" aria-haspopup="dialog" aria-controls="studentAccountSettingsOverlay">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5 20c.4-4.1 2.6-6.2 7-6.2s6.6 2.1 7 6.2"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></svg>
@@ -951,7 +1198,6 @@
           <button type="button" class="sh-account-btn" data-home-action="logout" title="Log out" aria-label="Log out"><span class="sh-logout-label">Log Out</span><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
         </div>
       </header>
-      <button type="button" id="studentHomeMusicShade" class="sh-music-shade hidden" aria-label="Close music controls"></button>
       <main class="sh-main">
         <section class="sh-welcome sh-reveal" aria-labelledby="studentHomeTitle">
           <div class="sh-welcome-text">
@@ -1870,7 +2116,7 @@
       <div class="login-reminder-highlights" aria-label="Your current progress, academic standing, and recitation">
       <div id="loginReminderProgressWidget" class="login-reminder-progress-widget hidden" aria-live="polite">
         <button type="button" id="loginReminderProgressToggle" class="login-reminder-progress-title" aria-expanded="false" aria-controls="loginReminderProgressBreakdown">
-          <span><span class="lr-label-full">🎯 Requirements Progress</span><span class="lr-label-short">Progress</span></span><b id="loginReminderProgressValue">—</b><span aria-hidden="true">⌄</span>
+          <span><span class="lr-label-full">🎯 Requirements Progress</span><span class="lr-label-short">Progress</span></span><b id="loginReminderProgressValue">—</b>
         </button>
         <div class="login-reminder-progress-track" role="progressbar" aria-label="Completed requirements" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loginReminderProgressFill"></div></div>
         <p id="loginReminderProgressBreakdown" class="login-reminder-progress-breakdown hidden"></p>
@@ -1883,7 +2129,7 @@
               <small data-standing-term-copy="login-subtitle">Running Grade · Current Term</small>
             </span>
             <span class="login-grade-and-trend"><span id="loginLackingReminderStandingBadge" class="login-reminder-standing-badge" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><b>NOT YET AVAILABLE</b></span><span id="loginGradeTrend" class="student-grade-trend" aria-live="polite"></span></span>
-            <span class="login-reminder-standing-hint"><span class="login-reminder-hint-closed">ⓘ View color legend</span><span class="login-reminder-hint-open">ⓘ Hide color legend</span><span class="login-reminder-standing-chevron" aria-hidden="true">⌄</span></span>
+            
           </summary>
 
         </details>
@@ -5856,7 +6102,8 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261229-v61-music-tabs-v1"></script>
+  <script src="script.js?v=20261229-v71-audio-retry-1"></script>
+<script defer src="g8code-v71-student-polish.js?v=20261229-v71-title-fit-1"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
   <script src="student-ui-v37.js?v=20261228-v37"></script>

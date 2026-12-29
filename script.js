@@ -2813,6 +2813,10 @@ const homeMusicElements = {
   playlistSection: document.getElementById('studentHomeMusicPlaylistSection'),
   playlist: document.getElementById('studentHomeMusicPlaylist'),
   playlistCount: document.getElementById('studentHomeMusicPlaylistCount'),
+  search: document.getElementById('studentHomeMusicSearch'),
+  playlistEmpty: document.getElementById('studentHomeMusicPlaylistEmpty'),
+  miniTitle: document.getElementById('studentHomeMusicMiniTitle'),
+  miniPlay: document.getElementById('studentHomeMusicMiniPlay'),
   seek: document.getElementById('studentHomeMusicSeek'),
   elapsed: document.getElementById('studentHomeMusicElapsed'),
   duration: document.getElementById('studentHomeMusicDuration'),
@@ -2874,7 +2878,7 @@ function setStudentHomeMusicView(view) {
   if (homeMusicElements.panel) homeMusicElements.panel.dataset.view = studentHomeMusicView;
   if (homeMusicElements.brand) {
     // Keep the header simple; the current song is still preserved underneath.
-    homeMusicElements.brand.lastChild.textContent = showingList ? ' YOUR PLAYLIST' : ' MUSIC PLAYER';
+    homeMusicElements.brand.lastChild.textContent = ' G8CODE MUSIC';
   }
   if (homeMusicElements.viewToggleLabel) homeMusicElements.viewToggleLabel.textContent = showingList ? 'Player' : 'Playlist';
   if (homeMusicElements.viewToggle) {
@@ -2926,6 +2930,19 @@ function renderStudentHomeMusicTimeline() {
 // The student playlist is a view into the SAME existing shuffle queue.
 // Clicking a row does not remove, reorder, or reconfigure any saved songs.
 const homeMusicPlaylistUi = { signature: '', activeIndex: -1, activePlaying: null };
+function applyStudentHomeMusicPlaylistSearch() {
+  const list = homeMusicElements.playlist;
+  if (!list) return;
+  const query = String(homeMusicElements.search?.value || '').trim().toLocaleLowerCase();
+  let visible = 0;
+  for (const row of list.querySelectorAll('button.sh-music-playlist-row')) {
+    const info = row.querySelector('.sh-music-playlist-row-copy');
+    const match = !query || String(info?.textContent || '').toLocaleLowerCase().includes(query);
+    row.hidden = !match;
+    if (match) visible++;
+  }
+  homeMusicElements.playlistEmpty?.classList.toggle('hidden', visible !== 0);
+}
 function renderStudentHomeMusicPlaylist(tracks, index, playing) {
   const list = homeMusicElements.playlist;
   if (!list) return;
@@ -2996,6 +3013,7 @@ function renderStudentHomeMusicPlaylist(tracks, index, playing) {
     homeMusicPlaylistUi.activeIndex = index;
     homeMusicPlaylistUi.activePlaying = playing;
   }
+  if (rebuilt) applyStudentHomeMusicPlaylistSearch();
   if (homeMusicElements.playlistSection) {
     homeMusicElements.playlistSection.classList.toggle('hidden', !tracks.length || studentHomeMusicView !== 'playlist');
   }
@@ -3031,12 +3049,16 @@ function renderStudentHomeMusic() {
   // Display queue position prominently. Never show a misleading Shuffle label.
   if (el.counter) el.counter.textContent = `Playing Track ${tracks.length ? index + 1 : 0} / ${tracks.length}`;
   if (el.details) el.details.textContent = song.artist || '';
+  if (el.miniTitle) { el.miniTitle.textContent = song.title; el.miniTitle.title = song.title; }
+  if (el.miniPlay) { el.miniPlay.textContent = playing ? '❚❚' : '▶'; el.miniPlay.disabled = disabled; el.miniPlay.setAttribute('aria-label', playing ? 'Pause music' : 'Play music'); }
   if (el.panel) el.panel.dataset.playing = playing ? 'true' : 'false';
+  if (el.panel) el.panel.dataset.audioError = active?.error ? 'true' : 'false';
+  if (el.play && active?.error) el.play.title = 'Audio failed to load. Tap Play to retry or Next for another song.';
   if (studentHomeMusic.popoverOpen) renderStudentHomeMusicPlaylist(tracks, index, playing);
   renderStudentHomeMusicTimeline();
   if (el.play) {
     el.play.textContent = playing ? '❚❚' : '▶';
-    el.play.title = playing ? 'Pause music' : 'Play music';
+    el.play.title = active?.error ? 'Audio unavailable. Tap to retry or Next for another song.' : playing ? 'Pause music' : 'Play music';
     el.play.setAttribute('aria-label',playing ? 'Pause music' : 'Play music');
     el.play.disabled = disabled;
   }
@@ -3044,7 +3066,14 @@ function renderStudentHomeMusic() {
     if (button) button.disabled = disabled || tracks.length <= 1;
   }
   if (el.mute) {
-    el.mute.textContent = studentHomeMusic.muted || (active && active.muted) ? '🔇' : '🔊';
+    const muteState = Boolean(studentHomeMusic.muted || (active && active.muted));
+    const iconState = muteState ? 'muted' : 'unmuted';
+    if (el.mute.dataset.icon !== iconState) {
+      el.mute.dataset.icon = iconState;
+      el.mute.innerHTML = muteState
+        ? '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></svg>';
+    }
     el.mute.setAttribute('aria-label', studentHomeMusic.muted ? 'Unmute music' : 'Mute music');
     el.mute.title = studentHomeMusic.muted ? 'Unmute' : 'Mute';
     el.mute.disabled = disabled;
@@ -3066,17 +3095,42 @@ async function playStudentHomeMusic() {
   studentHomeMusic.userPaused = false;
   studentHomeMusic.routePaused = false;
   studentHomeMusic.resumeOnReturn = false;
+  const sessionToken = loginReminderMusicSessionToken;
+  const current = loginReminderAudio;
+  // A failed/empty HTMLAudioElement cannot be resumed with .play() forever.
+  // A real tap gets one new attempt at the CURRENT queue slot, preserving
+  // order, volume, anti-silence, history and the single shared audio player.
+  const broken = !!current && (!!current.error || current.networkState === 3 ||
+    (!current.src && !current.currentSrc));
   try {
-    if (loginReminderAudio && !loginReminderAudio.ended) {
-      loginReminderAudio.muted = studentHomeMusic.muted;
-      await loginReminderAudio.play();
-    } else if (loginReminderPlayback.blockedUrl) {
+    if (current && !current.ended && !broken) {
+      current.muted = studentHomeMusic.muted;
+      current.volume = Math.max(0,Math.min(1,studentHomeMusic.volume ?? (loginReminderSettings.musicVolume / 100)));
+      await current.play();
+      if (loginReminderAudio === current && !current.paused) loginReminderPlayback.blockedUrl = '';
+    } else if (loginReminderPlayback.blockedUrl && !broken && current) {
       await playLoginReminderMusicManually();
     } else {
-      await startLoginReminderMusic(loginReminderSettings, { sessionToken: loginReminderMusicSessionToken });
+      if (broken) {
+        stopLoginReminderMusic({ preservePlaybackState:true });
+        loginReminderPlayback.blockedUrl = '';
+      }
+      // Explicit tap (rather than autoplay) starts the selected track again.
+      // Do not restart/reshuffle an existing prepared queue after an error.
+      const order = ensureLoginReminderPlaybackCycle(loginReminderSettings,loginReminderPlayback);
+      const url = order[loginReminderPlayback.position] || order[0];
+      if (url) await playLoginReminderUrl(url,loginReminderSettings,{allowSkip:true,sessionToken});
     }
   } catch (error) {
-    console.warn('Student music requires a manual playback gesture.', error);
+    // Browser policy and network errors are distinct; do not silently mark
+    // an errored audio instance as playing or persist a false paused state.
+    console.warn('Student music could not start.',error);
+    if (loginReminderAudio?.error) loginReminderPlayback.blockedUrl = '';
+  }
+  if (isLoginReminderMusicSessionActive(sessionToken)) {
+    const audio = loginReminderAudio;
+    const failed = !!audio?.error;
+    if (failed) console.warn('Student music audio URL failed to load. Check the playlist link or press Next.');
   }
   renderStudentHomeMusic();
 }
@@ -3149,6 +3203,8 @@ homeMusicElements.viewToggle?.addEventListener('click', () => {
     if (current && list) list.scrollTop = Math.max(0, current.offsetTop - list.offsetTop - (list.clientHeight - current.offsetHeight) / 2);
   }
 });
+homeMusicElements.search?.addEventListener('input', applyStudentHomeMusicPlaylistSearch);
+homeMusicElements.miniPlay?.addEventListener('click', () => homeMusicElements.play?.click());
 homeMusicElements.playlist?.addEventListener('click', event => {
   const row = event.target.closest?.('button.sh-music-playlist-row');
   if (!row || !homeMusicElements.playlist.contains(row) || studentHomeMusic.off || !homeMusicVisible()) return;
