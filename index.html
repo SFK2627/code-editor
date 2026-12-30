@@ -882,7 +882,7 @@
   #loginLackingReminderOverlay .login-reminder-highlights :is(.login-reminder-progress-widget,.login-reminder-standing,.login-lacking-reminder-recitation) {transition:none !important;}
 }
 </style>
-<link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261230-v79-heading-1" />
+<link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261230-v80-scrolltail-1" />
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -2109,8 +2109,8 @@
         <div id="loginLackingReminderIcon" class="login-lacking-reminder-icon" aria-hidden="true">📌</div>
         <div>
           <p id="loginLackingReminderEyebrow" class="section-kicker">Login Reminder</p>
-          <h2 id="loginLackingReminderTitle">Subject Status Reminder</h2>
           <p id="loginLackingReminderStudent" class="login-lacking-reminder-student"></p>
+          <h2 id="loginLackingReminderTitle">Subject Status Reminder</h2>
         </div>
       </div>
       <div id="loginLackingReminderMeta" class="login-lacking-reminder-meta" aria-label="Reminder details"></div>
@@ -2166,11 +2166,13 @@
       <div class="login-reminder-priority" aria-label="Your requirement status">
         <p id="loginLackingReminderMessage" class="login-lacking-reminder-message"></p>
         <div id="loginLackingReminderList" class="login-lacking-reminder-list" aria-live="polite"></div>
-        <button id="loginReminderViewStatusBtn" class="login-reminder-view-status hidden" type="button">📋 Open Full Subject Status <span aria-hidden="true">→</span></button>
       </div>
       <div id="loginLackingReminderMusicRow" class="login-lacking-reminder-music-row hidden">
         <button id="playLoginLackingReminderMusicBtn" class="ghost-btn" type="button">▶ Play Music</button>
         <span id="loginLackingReminderMusicStatus" class="muted-text">Music is optional.</span>
+      </div>
+      <div class="login-reminder-status-tail">
+        <button id="loginReminderViewStatusBtn" class="login-reminder-view-status hidden" type="button">📋 Open Full Subject Status <span aria-hidden="true">→</span></button>
       </div>
       </div>
       <div class="login-lacking-reminder-actions" aria-label="Continue learning">
