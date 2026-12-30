@@ -882,6 +882,7 @@
   #loginLackingReminderOverlay .login-reminder-highlights :is(.login-reminder-progress-widget,.login-reminder-standing,.login-lacking-reminder-recitation) {transition:none !important;}
 }
 </style>
+<link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261230-v79-heading-1" />
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -2116,7 +2117,7 @@
       <div class="login-reminder-highlights" aria-label="Your current progress, academic standing, and recitation">
       <div id="loginReminderProgressWidget" class="login-reminder-progress-widget hidden" aria-live="polite">
         <button type="button" id="loginReminderProgressToggle" class="login-reminder-progress-title" aria-expanded="false" aria-controls="loginReminderProgressBreakdown">
-          <span><span class="lr-label-full">🎯 Requirements Progress</span><span class="lr-label-short">Progress</span></span><b id="loginReminderProgressValue">—</b>
+          <span><span class="g8-login-tile-icon" aria-hidden="true">&#128203;</span><span class="lr-label-full">Requirements Progress</span><span class="lr-label-short">Progress</span></span><b id="loginReminderProgressValue">—</b>
         </button>
         <div class="login-reminder-progress-track" role="progressbar" aria-label="Completed requirements" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loginReminderProgressFill"></div></div>
         <p id="loginReminderProgressBreakdown" class="login-reminder-progress-breakdown hidden"></p>
@@ -2125,7 +2126,7 @@
         <details id="loginLackingReminderStanding" class="login-reminder-standing" data-standing="unavailable" aria-label="Current academic standing and color legend">
           <summary class="login-reminder-standing-head">
             <span class="login-reminder-standing-copy">
-              <strong><span class="lr-label-full">🎓 CURRENT ACADEMIC STANDING</span><span class="lr-label-short">Standing</span></strong>
+              <strong><span class="g8-login-tile-icon" aria-hidden="true">&#127891;</span><span class="lr-label-full">Academic Standing</span><span class="lr-label-short">Standing</span></strong>
               <small data-standing-term-copy="login-subtitle">Running Grade · Current Term</small>
             </span>
             <span class="login-grade-and-trend"><span id="loginLackingReminderStandingBadge" class="login-reminder-standing-badge" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><b>NOT YET AVAILABLE</b></span><span id="loginGradeTrend" class="student-grade-trend" aria-live="polite"></span></span>
@@ -2135,7 +2136,7 @@
         </details>
         <div id="loginLackingReminderRecitation" class="login-lacking-reminder-recitation" data-state="loading" aria-live="polite">
           <div class="login-lacking-reminder-recitation-label">
-            <span class="login-lacking-reminder-recitation-icon" aria-hidden="true">🎤</span>
+            <span class="login-lacking-reminder-recitation-icon" aria-hidden="true">🏅</span>
             <div>
               <strong><span class="lr-label-full">Recitation Points</span><span class="lr-label-short">Recitation</span></strong>
               <small id="loginLackingReminderRecitationTerm">Current Term</small>
@@ -3407,7 +3408,7 @@ https://example.com/song2.mp3"></textarea>
 
             <div class="login-reminder-admin-copy-intro login-reminder-field-wide">
               <strong>✏️ Edit Student Popup Messages</strong>
-              <small>Change the greeting and notices for both states. After editing, click <b>Save Reminder to Students</b>. The actual missing/complete count remains based on the published student records.</small>
+              <small>Edit the All Clear messages and the Missing Requirements list heading. The extra Missing message banner is no longer shown. After editing, click <b>Save Reminder to Students</b>. The actual missing/complete count remains based on the published student records.</small>
             </div>
             <label class="login-reminder-field">
               <span>No Lacking — Small Heading</span>
@@ -3435,12 +3436,8 @@ https://example.com/song2.mp3"></textarea>
               <input id="loginReminderWarningTitleInput" type="text" maxlength="120" value="You Have Lacking Requirements" />
             </label>
             <label class="login-reminder-field login-reminder-field-wide">
-              <span>With Lackings — List Heading</span>
-              <input id="loginReminderMissingListTitleInput" type="text" maxlength="100" value="Requirements to complete" />
-            </label>
-            <label class="login-reminder-field login-reminder-field-wide">
-              <span>Warning Message — With Lackings</span>
-              <textarea id="loginReminderWarningMessageInput" rows="4">The {term} is nearing its end. Please complete the following missing requirements as soon as possible to avoid delays in your subject completion.</textarea>
+              <span>With Lackings — Requirements List Heading</span>
+              <input id="loginReminderMissingListTitleInput" type="text" maxlength="100" value="Requirements to Complete" placeholder="Requirements to Complete" />
             </label>
           </div>
 
@@ -6102,7 +6099,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261229-v71-audio-retry-1"></script>
+  <script src="script.js?v=20261230-v79-heading-1"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261229-v71-title-fit-1"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>

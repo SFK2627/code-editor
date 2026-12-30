@@ -243,7 +243,6 @@ const loginReminderMusicTestBtn = document.getElementById('loginReminderMusicTes
 const loginReminderMusicNextBtn = document.getElementById('loginReminderMusicNextBtn');
 const loginReminderMusicPreviewTrack = document.getElementById('loginReminderMusicPreviewTrack');
 const loginReminderPositiveMessageInput = document.getElementById('loginReminderPositiveMessageInput');
-const loginReminderWarningMessageInput = document.getElementById('loginReminderWarningMessageInput');
 const loginReminderPositiveEyebrowInput = document.getElementById('loginReminderPositiveEyebrowInput');
 const loginReminderPositiveTitleInput = document.getElementById('loginReminderPositiveTitleInput');
 const loginReminderPositiveNoticeInput = document.getElementById('loginReminderPositiveNoticeInput');
@@ -1081,7 +1080,7 @@ const DEFAULT_LOGIN_REMINDER_SETTINGS = Object.freeze({
   positiveNotice: 'No missing requirements are listed in your latest published subject status.',
   warningEyebrow: 'Action Needed',
   warningTitle: 'You Have Lacking Requirements',
-  missingListTitle: 'Requirements to complete',
+  missingListTitle: 'Requirements to Complete',
   positiveMessage: 'Great! You have no lacking requirements. Keep up the good work and continue maintaining your performance.',
   warningMessage: 'The {term} is nearing its end. Please complete the following missing requirements as soon as possible to avoid delays in your subject completion.'
 });
@@ -1313,7 +1312,11 @@ window.G8CodeV61MusicDiagnostics = {
     position: loginReminderPlayback.position + 1,
     stalePlayErrors: loginReminderMusicRaceStats.stalePlayErrors,
     blockedAutoErrors: loginReminderMusicRaceStats.blockedAutoErrors,
-    recoveredQueues: loginReminderMusicRaceStats.recoveredQueues
+    recoveredQueues: loginReminderMusicRaceStats.recoveredQueues,
+    bufferedNext: loginReminderNextBuffer.audio ?
+      (loginReminderNextBuffer.audio.readyState >= 2 ? 'ready' : 'loading') : 'none',
+    preloadHits: loginReminderNextBuffer.hits,
+    preloadMisses: loginReminderNextBuffer.misses
   })
 };
 let loginReminderAdminPreviewAudio = null;
@@ -1415,7 +1418,7 @@ function getLoginReminderSettingsFromControls() {
     warningTitle: loginReminderWarningTitleInput?.value,
     missingListTitle: loginReminderMissingListTitleInput?.value,
     positiveMessage: loginReminderPositiveMessageInput?.value,
-    warningMessage: loginReminderWarningMessageInput?.value
+    warningMessage: loginReminderSettings.warningMessage
   });
 }
 
@@ -1708,7 +1711,6 @@ function syncLoginReminderSettingsControls() {
     [loginReminderWarningTitleInput, settings.warningTitle],
     [loginReminderMissingListTitleInput, settings.missingListTitle],
     [loginReminderPositiveMessageInput, settings.positiveMessage],
-    [loginReminderWarningMessageInput, settings.warningMessage]
   ].forEach(([control, text]) => {
     if (control && document.activeElement !== control) control.value = text;
   });
@@ -2244,19 +2246,27 @@ function armLoginReminderOutroSkip(audio, url, settings, sessionToken) {
     attempted = true;
     loginReminderOutroProbeBusy = true;
     Promise.resolve().then(async () => {
-      // Concurrent intro probe is given priority, but this doesn't block main audio.
+      // Do not compete with the first bytes of the playing song or its look-ahead.
+      // The existing cached outro cutoff continues to operate immediately.
+      await waitLoginReminderMs(1750);
+      if (!isCurrent() || audio.paused) return {cancelled: true};
       try { await getLoginReminderAudibleStart(url); } catch (_) {}
-      if (!isCurrent() || audio.paused) return null;
+      if (!isCurrent() || audio.paused) return {cancelled: true};
       return probeLoginReminderOutro(url, isCurrent);
     }).then(result => {
+      // A quick Pause/Next is not an unavailable track; allow reanalysis on resume.
+      if (result?.cancelled) { attempted = false; return; }
       if (result) rememberLoginReminderOutro(url,result);
       else loginReminderOutroUnavailable.set(url,Date.now()+10*60*1000);
       if (isCurrent()) refresh();
     }).catch(() => loginReminderOutroUnavailable.set(url,Date.now()+10*60*1000))
-      .finally(() => { loginReminderOutroProbeBusy = false; });
+      .finally(() => {
+        loginReminderOutroProbeBusy = false;
+        if (!attempted && isCurrent() && !audio.paused) window.setTimeout(maybeProbe, 100);
+      });
   };
   audio.addEventListener('loadedmetadata',refresh);
-  audio.addEventListener('play',maybeProbe);
+  audio.addEventListener('playing',maybeProbe);
   audio.addEventListener('timeupdate',() => {
     if (!isCurrent() || audio.paused || audio.ended || audio.seeking || transitioned) return;
     if (!attempted) maybeProbe();
@@ -2316,16 +2326,23 @@ function prewarmLoginReminderTrack(url) {
 }
 
 function prewarmLoginReminderCurrentAndNext(settings = loginReminderSettings) {
-  const safe = normalizeLoginReminderSettings(settings);
-  const order = ensureLoginReminderPlaybackCycle(safe, loginReminderPlayback);
-  if (!order.length) return;
-  const currentIndex = Math.max(0, Math.min(order.length - 1, Number(loginReminderPlayback.position || 0)));
-  const currentUrl = order[currentIndex] || '';
-  const nextUrl = order.length > 1 ? (order[(currentIndex + 1) % order.length] || '') : '';
-  if (currentUrl) prewarmLoginReminderTrack(currentUrl).catch(() => {});
-  // One-track look-ahead means playlist transitions can jump directly to the
-  // next song's first meaningful sound instead of discovering it after "ended".
-  if (nextUrl && nextUrl !== currentUrl) prewarmLoginReminderTrack(nextUrl).catch(() => {});
+  // Previous builds fetched THREE separate streams (current intro, next intro,
+  // and eventually outro) while Play was still loading. That competed with
+  // the active media request on slower mobile networks. A *real* next-track
+  // HTMLAudioElement is prepared from the playing/progress events instead.
+  const audio = loginReminderAudio;
+  if (!audio) {
+    // The first track is prepared while the status popup is opening, before
+    // the student presses Play. This uses the SAME one-element memory budget.
+    if (!studentHomeMusic.off && appSession.mode === 'student' && appSession.student) {
+      const order = ensureLoginReminderPlaybackCycle(settings, loginReminderPlayback);
+      const first = order[loginReminderPlayback.position] || '';
+      if (first) primeLoginReminderBuffer(first);
+    }
+    return;
+  }
+  if (audio.paused || audio.ended) return;
+  maybeBufferLoginReminderNextTrack(audio, settings, loginReminderMusicSessionToken);
 }
 
 // Remember a verified student's music position/preferences across reloads and
@@ -2440,6 +2457,8 @@ function beginLoginReminderMusicSession() {
 
 function stopLoginReminderMusic(options = {}) {
   if (options.invalidateSession === true) loginReminderMusicSessionToken += 1;
+  if (options.keepInitialBuffer !== true || options.invalidateSession === true)
+    clearLoginReminderNextBuffer();
   cancelLoginReminderAudibilityCheck();
   if (loginReminderAudio) {
     try { loginReminderAudio.pause(); } catch (_) {}
@@ -2466,9 +2485,104 @@ function hideLoginReminderMusicUi() {
   playLoginLackingReminderMusicBtn?.classList.add('hidden');
 }
 
+// One low-memory, next-track buffer for the STUDENT player only. The teacher
+// preview and the original queue/anti-silence functions are left unchanged.
+const loginReminderNextBuffer = {
+  url: '', audio: null, failedUrl: '', retryAfter: 0,
+  hits: 0, misses: 0, lastAttemptAt: 0
+};
+function clearLoginReminderNextBuffer() {
+  const candidate = loginReminderNextBuffer.audio;
+  loginReminderNextBuffer.audio = null;
+  loginReminderNextBuffer.url = '';
+  if (candidate && candidate !== loginReminderAudio) {
+    try { candidate.pause(); } catch (_) {}
+    try { candidate.removeAttribute('src'); candidate.load(); } catch (_) {}
+  }
+}
+function takeLoginReminderNextBuffer(url) {
+  const candidate = loginReminderNextBuffer.audio;
+  if (!candidate || loginReminderNextBuffer.url !== url) {
+    loginReminderNextBuffer.misses++;
+    if (candidate) clearLoginReminderNextBuffer();
+    return null;
+  }
+  loginReminderNextBuffer.audio = null;
+  loginReminderNextBuffer.url = '';
+  if (candidate.error || candidate.networkState === 3) {
+    loginReminderNextBuffer.misses++;
+    try { candidate.removeAttribute('src'); candidate.load(); } catch (_) {}
+    return null;
+  }
+  // Reuse the SAME audio element and downloaded bytes, even if the browser has
+  // only partially loaded it. Its events are attached by createLoginReminderAudio.
+  loginReminderNextBuffer.hits++;
+  return candidate;
+}
+function primeLoginReminderBuffer(url) {
+  if (!url || navigator.connection?.saveData) return;
+  if (loginReminderNextBuffer.url === url && loginReminderNextBuffer.audio &&
+      !loginReminderNextBuffer.audio.error) return;
+  if (loginReminderNextBuffer.failedUrl === url && Date.now() < loginReminderNextBuffer.retryAfter) return;
+  clearLoginReminderNextBuffer();
+  try {
+    const candidate = new Audio();
+    candidate.preload = 'auto';
+    candidate.playsInline = true;
+    loginReminderNextBuffer.url = url;
+    loginReminderNextBuffer.audio = candidate;
+    candidate.addEventListener('error', () => {
+      if (loginReminderNextBuffer.audio !== candidate) return;
+      loginReminderNextBuffer.failedUrl = url;
+      loginReminderNextBuffer.retryAfter = Date.now() + 30000;
+      clearLoginReminderNextBuffer();
+    }, {once:true});
+    candidate.src = url;
+    candidate.load();
+  } catch (_) {
+    loginReminderNextBuffer.failedUrl = url;
+    loginReminderNextBuffer.retryAfter = Date.now() + 30000;
+    clearLoginReminderNextBuffer();
+  }
+}
+function maybeBufferLoginReminderNextTrack(active, settings, sessionToken) {
+  if (!active || active !== loginReminderAudio || active.paused || active.ended ||
+      !isLoginReminderMusicSessionActive(sessionToken) ||
+      navigator.connection?.saveData) return;
+  const now = Date.now();
+  if (now - loginReminderNextBuffer.lastAttemptAt < 650) return;
+  loginReminderNextBuffer.lastAttemptAt = now;
+  if (active.readyState < 3) return;
+  let secondsAhead = 0;
+  try {
+    for (let i = 0; i < active.buffered.length; i++) {
+      if (active.buffered.start(i) <= active.currentTime + 0.1 &&
+          active.buffered.end(i) >= active.currentTime) {
+        secondsAhead = Math.max(secondsAhead, active.buffered.end(i) - active.currentTime);
+      }
+    }
+  } catch (_) {}
+  // Never starve the actual song to prepare the next one.
+  if (active.readyState < 4 && secondsAhead < 6) return;
+  const order = ensureLoginReminderPlaybackCycle(settings, loginReminderPlayback);
+  if (order.length < 2) return;
+  const index = Math.max(0, Math.min(order.length - 1, loginReminderPlayback.position));
+  const currentUrl = order[index];
+  try {
+    if (new URL(currentUrl, location.href).href !==
+        (active.currentSrc || active.src)) return;
+  } catch (_) { return; }
+  const next = order[(index + 1) % order.length];
+  if (!next || next === currentUrl) return;
+  if (loginReminderNextBuffer.url === next && loginReminderNextBuffer.audio &&
+      !loginReminderNextBuffer.audio.error) return;
+  if (loginReminderNextBuffer.failedUrl === next && now < loginReminderNextBuffer.retryAfter) return;
+  primeLoginReminderBuffer(next);
+}
+
 function createLoginReminderAudio(url, settings, options = {}) {
   const safe = normalizeLoginReminderSettings(settings);
-  const audio = new Audio(url);
+  const audio = takeLoginReminderNextBuffer(url) || new Audio(url);
   audio.preload = 'auto';
   audio.playsInline = true;
   audio.loop = options.loop === true;
@@ -2486,9 +2600,19 @@ function createLoginReminderAudio(url, settings, options = {}) {
       if (loginReminderAudio === audio) renderStudentHomeMusicTimeline();
     });
   }
+  const bufferAheadIfReady = () => {
+    if (loginReminderAudio === audio) {
+      maybeBufferLoginReminderNextTrack(audio, safe,
+        Number(options.sessionToken || loginReminderMusicSessionToken));
+    }
+  };
   audio.addEventListener('timeupdate', () => {
     if (loginReminderAudio === audio) persistStudentHomeMusicState();
+    bufferAheadIfReady();
   });
+  for (const event of ['playing', 'progress', 'canplaythrough']) {
+    audio.addEventListener(event, bufferAheadIfReady);
+  }
   const sessionToken = Number(options.sessionToken || loginReminderMusicSessionToken);
   audio.addEventListener('ended', () => {
     if (!isLoginReminderMusicSessionActive(sessionToken) || loginReminderAudio !== audio || audio.loop) return;
@@ -2545,7 +2669,25 @@ async function playLoginReminderUrl(url, settings = loginReminderSettings, optio
     if (activeAudio.readyState >= 1) seekOnReady();
     else activeAudio.addEventListener('loadedmetadata',seekOnReady,{once:true});
   }
-  const startPromise = getLoginReminderAudibleStart(url);
+  // Begin a new intro probe only AFTER playback has actually started.
+  // Cached verified silent offsets are still applied immediately below.
+  // This avoids a second network request fighting the active track's first bytes.
+  let startAudibilityAnalysis;
+  let analysisStarted = false;
+  const startPromise = new Promise(resolve => {
+    startAudibilityAnalysis = () => {
+      if (analysisStarted) return;
+      analysisStarted = true;
+      if (loginReminderAudio !== activeAudio || !isLoginReminderMusicSessionActive(sessionToken)) {
+        resolve(null);
+        return;
+      }
+      getLoginReminderAudibleStart(url).then(resolve, () => resolve(null));
+    };
+  });
+  activeAudio.addEventListener('playing', () => {
+    window.setTimeout(startAudibilityAnalysis, 450);
+  }, { once: true });
 
   // Apply a previously learned true-silence offset before playback whenever
   // possible, making repeat plays and playlist cycles effectively instant.
@@ -2677,7 +2819,7 @@ async function startLoginReminderMusic(settings = loginReminderSettings, options
   const signature = loginReminderPlaylistSignature(safe);
   const hasPreparedCycle = loginReminderPlayback.signature === signature && loginReminderPlayback.order.length > 0;
   const restoredPosition = hasPreparedCycle ? loginReminderPlayback.position : 0;
-  stopLoginReminderMusic({ preservePlaybackState: hasPreparedCycle });
+  stopLoginReminderMusic({ preservePlaybackState: hasPreparedCycle, keepInitialBuffer: true });
   hideLoginReminderMusicUi();
   if (!safe.musicEnabled || !tracks.length) return false;
   if (!hasPreparedCycle) buildLoginReminderPlaybackCycle(safe, loginReminderPlayback);
@@ -3507,14 +3649,32 @@ loginLackingReminderStanding?.addEventListener('click', event => {
     && event.target.closest('summary')) event.preventDefault();
 });
 
-// v651: Missing categories behave like an accordion. Expanding one collapses
-// the others, while the entire middle region remains touch-scrollable.
+// V78: start with category headings only. On phones, opening a category
+// gently scrolls the ONE middle region to that category. Do not scroll the
+// document or the fixed footer, and keep all categories independently toggleable.
 loginLackingReminderList?.addEventListener('toggle', event => {
-  const details = event.target;
-  if (!(details instanceof HTMLDetailsElement) || !details.open ||
-      !details.classList.contains('login-reminder-requirements-group')) return;
-  loginLackingReminderList.querySelectorAll('.login-reminder-requirements-group[open]')
-    .forEach(other => { if (other !== details) other.open = false; });
+  const group = event.target;
+  if (!(group instanceof HTMLDetailsElement)
+      || !group.classList.contains('login-reminder-requirements-group')
+      || !group.open
+      || !window.matchMedia('(max-width: 760px)').matches) return;
+  const region = document.getElementById('loginReminderScrollRegion');
+  if (!region || !region.contains(group)
+      || loginLackingReminderOverlay?.dataset.state !== 'missing') return;
+  // Let the expanded list complete its layout before calculating scroll offset.
+  window.requestAnimationFrame(() => {
+    if (!group.isConnected || !group.open || !region.contains(group)) return;
+    const heading = group.querySelector(':scope > summary') || group;
+    const relativeTop = heading.getBoundingClientRect().top - region.getBoundingClientRect().top;
+    const maxScroll = Math.max(0, region.scrollHeight - region.clientHeight);
+    const destination = Math.min(maxScroll, Math.max(0, region.scrollTop + relativeTop - 12));
+    if (Math.abs(destination - region.scrollTop) > 4) {
+      region.scrollTo({
+        top: destination,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
+    }
+  });
 }, true);
 
 let loginReminderViewportFitTimer = 0;
@@ -3644,6 +3804,8 @@ function renderLoginReminderMissingGroups(tasks, settings) {
     const ai = order.indexOf(a), bi = order.indexOf(b);
     return (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi);
   });
+  // V78: show compact category names/counts first; individual missing tasks
+  // become visible on the student's tap, without auto-opening the others.
   const sections = sorted.map(([category, group]) => `
     <details class="login-reminder-requirements-group">
       <summary class="login-reminder-requirements-group-header" aria-label="${escapeHTML(category)}: ${group.length} missing">
@@ -3653,7 +3815,7 @@ function renderLoginReminderMissingGroups(tasks, settings) {
       <ol>${group.map(task => `<li><span>${escapeHTML(task.title || 'Requirement')}</span><small>Needs completion</small></li>`).join('')}</ol>
     </details>`).join('');
   return `<div class="login-reminder-requirements-head">
-    <h3>Requirements to Complete</h3>
+    <h3 id="loginReminderRequirementsHeading">${escapeHTML(settings?.missingListTitle || DEFAULT_LOGIN_REMINDER_SETTINGS.missingListTitle)}</h3>
   </div><div class="login-reminder-requirements-groups">${sections}</div>`;
 }
 
@@ -3697,6 +3859,15 @@ function renderLoginLackingReminder(record = null, options = {}) {
       const toggle=document.getElementById('loginReminderProgressToggle');if(toggle)toggle.setAttribute('aria-expanded','false');
     }
   }
+  // V79: the missing-tasks heading is enough. Keep the shared message node for
+  // All Clear and Waiting states, including their teacher-managed copy.
+  if (loginLackingReminderMessage) {
+    loginLackingReminderMessage.hidden = state === 'missing';
+    if (state === 'missing') loginLackingReminderMessage.textContent = '';
+  }
+  loginLackingReminderOverlay.setAttribute('aria-describedby', state === 'missing'
+    ? (missingTasks.length ? 'loginReminderRequirementsHeading' : 'loginLackingReminderTitle')
+    : 'loginLackingReminderMessage');
   loginLackingReminderOverlay.dataset.state = state;
   loginLackingReminderOverlay.dataset.theme = settings.theme;
   loginLackingReminderOverlay.dataset.appearance = isPreview
@@ -3746,7 +3917,6 @@ function renderLoginLackingReminder(record = null, options = {}) {
     if (loginLackingReminderIcon) loginLackingReminderIcon.textContent = '⚠️';
     if (loginLackingReminderEyebrow) loginLackingReminderEyebrow.textContent = isPreview ? `Preview · ${settings.warningEyebrow}` : settings.warningEyebrow;
     if (loginLackingReminderTitle) loginLackingReminderTitle.textContent = settings.warningTitle;
-    if (loginLackingReminderMessage) loginLackingReminderMessage.textContent = formatLoginReminderTermMessage(settings.warningMessage, isPreview ? (sanitized?.term || activeTerm) : activeTerm);
     if (loginLackingReminderList) {
       if (missingTasks.length) {
         // v651: render the complete teacher-published list as grouped accordions.
@@ -36129,7 +36299,7 @@ loginReminderMusicPlaylistText?.addEventListener('input', () => {
   persistLoginReminderSettings(getLoginReminderSettingsFromControls());
 });
 [
-  loginReminderMusicUrlInput, loginReminderPositiveMessageInput, loginReminderWarningMessageInput,
+  loginReminderMusicUrlInput, loginReminderPositiveMessageInput,
   loginReminderPositiveEyebrowInput, loginReminderPositiveTitleInput, loginReminderPositiveNoticeInput,
   loginReminderWarningEyebrowInput, loginReminderWarningTitleInput, loginReminderMissingListTitleInput
 ].forEach(control => {
