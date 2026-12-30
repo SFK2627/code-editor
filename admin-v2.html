@@ -2676,6 +2676,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
 }
 </style>
   <link rel="stylesheet" href="admin-task-monitor.css?v=20261223-28">
+<link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=82" />
 </head>
 <body class="entry-gate-active admin-v2-standalone">
 <div id="admV2StartupShield" role="status" aria-live="polite">
@@ -5392,6 +5393,7 @@ https://example.com/song2.mp3"></textarea>
             <button id="refreshStudentsBtn" class="ghost-btn" type="button" title="Reload today's cached snapshot. The next full cloud snapshot rolls over after 8 PM.">↻ Refresh Cached Tracker</button>
           </div>
 
+          <button id="g8v81StudentsShortcut" type="button" class="g8v81-students-shortcut">▣ View Student After-Login Modals <span aria-hidden="true">→</span></button>
           <div class="student-admin-summary" aria-label="Student tracker summary">
             <div><strong id="adminStudentCount">0</strong><span>Students</span></div>
             <div><strong id="adminLoggedInCount">0</strong><span>Logged In</span></div>
@@ -5694,6 +5696,12 @@ https://example.com/song2.mp3"></textarea>
           <p id="complianceSyncStatus" class="helper-note compliance-sync-status" role="status">Login as teacher to load/save Compliance settings. Then check one or more sections, preview, and publish.</p>
           <div id="complianceSyncPreview" class="compliance-sync-preview" aria-live="polite"></div>
 
+
+          <section id="g8v81Launcher" class="g8v81-launcher" aria-label="Student after-login preview">
+            <div class="g8v81-launch-icon" aria-hidden="true">▣</div>
+            <div class="g8v81-launch-copy"><strong>Student After-Login Modal Viewer</strong><small>See each student's published login popup, section by section. Teacher only · Read-only.</small></div>
+            <button id="g8v81Open" type="button" class="g8v81-launch-button">Open Viewer <span aria-hidden="true">→</span></button>
+          </section>
           <div class="compliance-viewer-card" aria-labelledby="adminComplianceViewerTitle">
             <div class="compliance-viewer-header">
               <div>
@@ -9572,5 +9580,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script defer src="admin-notifications-badge.js?v=1"></script>
   <script src="admin-task-monitor.js?v=20261223-34c"></script>
   <script src="admin-task-monitor-pdf.js?v=20261223-34c"></script>
+
+<div id="g8v81Overlay" class="g8v81-overlay" role="dialog" aria-modal="true" aria-labelledby="g8v81Title" hidden>
+  <section class="g8v81-shell">
+    <header class="g8v81-header">
+      <h2 id="g8v81Title">Student Login Modal Viewer</h2>
+      <div class="g8v81-header-actions"><button id="g8v81Appearance" class="g8v81-close g8v81-theme-switch" type="button" aria-label="Switch preview appearance" title="Switch preview appearance">☾</button><button id="g8v81Close" class="g8v81-close" type="button" aria-label="Close admin preview">×</button></div>
+    </header>
+    <div class="g8v81-toolbar">
+      <label><span class="g8v82-control-label">Section</span><select id="g8v81Section"><option value="all">All Sections</option></select></label>
+      <label><span class="g8v82-control-label">Sort</span><select id="g8v81Sort"><option value="name">Name A–Z</option><option value="missing">Most Missing</option><option value="progress">Lowest Progress</option><option value="standing">Academic Standing</option></select></label>
+      <label><span class="g8v82-control-label">Filter</span><select id="g8v81Filter"><option value="all">All Students</option><option value="missing">With Missing</option><option value="clear">All Clear</option><option value="unpublished">Not Published</option></select></label>
+      <label><span class="g8v82-control-label">Find Student</span><input id="g8v81Search" type="search" placeholder="Search name or ID" autocomplete="off" /></label>
+    </div>
+    <div class="g8v81-meta"><span id="g8v81Results" aria-live="polite">Choose a section</span><span id="g8v81Published" role="status">Read-only preview</span></div>
+    <div id="g8v81StudentPreview" class="g8v81-preview" role="region" aria-live="polite"></div>
+    <footer class="g8v81-footer" aria-label="Browse students">
+      <button id="g8v81Prev" class="g8v81-nav" type="button">‹ <span>Previous</span></button>
+      <div class="g8v81-counter"><strong id="g8v81Count">0 / 0</strong><small id="g8v81ShortName" class="g8v82-sr">No student selected</small></div>
+      <button id="g8v81Next" class="g8v81-nav g8v81-next" type="button"><span>Next</span> ›</button>
+    </footer>
+  </section>
+</div>
+<script src="g8code-admin-login-viewer-v81.js?v=82"></script>
 </body>
 </html>
