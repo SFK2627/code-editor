@@ -1293,6 +1293,7 @@ const studentHomeMusic = {
   handoffPending: false, userPaused: false, routePaused: false,
   resumeOnReturn: false, off: false, muted: false, volume: null,
   popoverOpen: false,
+  studyPages: false, studyPagesKey: '',
   restoredForUid: '', pendingSeek: 0, restoring: false,
   startPromise: null, lastPersistAt: 0, suppressPersistence: false
 };
@@ -2444,15 +2445,24 @@ function clearStudentHomeMusicStoredState() {
   studentHomeMusic.pendingSeek = 0;
 }
 
+// V91: only the three existing in-document study screens may extend playback.
+function studentMusicStudyPagesEnabled() {
+  const key = studentHomeMusicStorageKey();
+  if (!key || window.G8WireframeStandalone) return false;
+  if (studentHomeMusic.studyPagesKey !== key) {
+    studentHomeMusic.studyPagesKey = key;
+    try { studentHomeMusic.studyPages = localStorage.getItem(key + '.studyPages.v1') === '1'; }
+    catch (_) { studentHomeMusic.studyPages = false; }
+  }
+  return studentHomeMusic.studyPages;
+}
 function isLoginReminderMusicSessionActive(sessionToken = loginReminderMusicSessionToken) {
   if (Number(sessionToken) !== Number(loginReminderMusicSessionToken) || studentHomeMusic.off) return false;
   const reminderVisible = Boolean(loginLackingReminderOverlay &&
     !loginLackingReminderOverlay.classList.contains('hidden') &&
     document.body.classList.contains('login-lacking-reminder-open'));
-  const homeVisible = Boolean(appSession.mode === 'student' && appSession.student &&
-    document.body.classList.contains('student-home-active') &&
-    studentHomeScreen && !studentHomeScreen.classList.contains('hidden'));
-  return reminderVisible || homeVisible || (studentHomeMusic.handoffPending && appSession.mode === 'student' && !!appSession.student);
+  return reminderVisible || studentMusicRouteAllowsPlayback() ||
+    (studentHomeMusic.handoffPending && appSession.mode === 'student' && !!appSession.student);
 }
 
 function beginLoginReminderMusicSession() {
@@ -2468,6 +2478,8 @@ function beginLoginReminderMusicSession() {
   studentHomeMusic.volume = null;
   studentHomeMusic.pendingSeek = 0;
   studentHomeMusic.restoredForUid = '';
+  studentHomeMusic.studyPagesKey = '';
+  studentMusicStudyPagesEnabled();
   studentHomeMusic.suppressPersistence = false;
   if (appSession.mode === 'student' && appSession.student) {
     // The modal must use the same new shuffled queue as Student Home, while
@@ -2969,6 +2981,7 @@ const homeMusicElements = {
   panel: document.getElementById('studentHomeMusicPanel'),
   brand: document.getElementById('studentHomeMusicBrand'),
   viewToggle: document.getElementById('studentHomeMusicPlaylistToggle'),
+  studyPages: document.getElementById('studentHomeMusicStudyPages'),
   viewToggleLabel: document.getElementById('studentHomeMusicViewToggleLabel'),
   playerView: document.getElementById('studentHomeMusicPlayerView'),
   shade: document.getElementById('studentHomeMusicShade'),
@@ -3029,9 +3042,32 @@ function homeMusicEnabled() {
   return appSession.mode === 'student' && Boolean(appSession.student) &&
     loginReminderSettings.musicEnabled && loginReminderSelectedResolvedTracks(loginReminderSettings).length > 0;
 }
-function homeMusicVisible() {
+function studentMusicAtHome() {
   return Boolean(document.body.classList.contains('student-home-active') &&
-    studentHomeScreen && !studentHomeScreen.classList.contains('hidden') && homeMusicEnabled());
+    studentHomeScreen && !studentHomeScreen.classList.contains('hidden'));
+}
+function homeMusicVisible() {
+  return studentMusicAtHome() && homeMusicEnabled();
+}
+// Route eligibility is deliberately cheap: anti-silence and next-track
+// callbacks use it frequently, without re-normalizing the whole playlist.
+function studentMusicRouteAllowsPlayback() {
+  if (appSession.mode !== 'student' || !appSession.student || window.G8WireframeStandalone) return false;
+  const body = document.body.classList;
+  if (['code-explorer-active','wireframe-maker-active','entry-gate-active',
+       'admin-open','guest-home-active'].some(flag => body.contains(flag))) return false;
+  if (studentMusicAtHome()) return true;
+  if (!studentMusicStudyPagesEnabled() || !appSession.student?.uid ||
+      getFirebaseActiveUser()?.uid !== appSession.student.uid) return false;
+  return Boolean(
+    (body.contains('student-dashboard-active') && studentDashboard && !studentDashboard.classList.contains('hidden')) ||
+    (body.contains('lesson-viewer-active') && lessonViewerScreen && !lessonViewerScreen.classList.contains('hidden')) ||
+    (body.contains('given-activities-active') && givenActivitiesScreen && !givenActivitiesScreen.classList.contains('hidden'))
+  );
+}
+// Only UI/route synchronization checks configured tracks (same as before).
+function studentMusicPlaybackAllowed() {
+  return studentMusicRouteAllowsPlayback() && homeMusicEnabled();
 }
 // Player and playlist are separate screens inside ONE existing music popover.
 // Only the song list scrolls, never the entire modal or dashboard.
@@ -3191,6 +3227,11 @@ function renderStudentHomeMusic() {
   const allowed = homeMusicVisible();
   mountStudentHomeMusicOverlay();
   el.toggle.classList.toggle('hidden', !allowed);
+  if (el.studyPages) {
+    const on = studentMusicStudyPagesEnabled();
+    el.studyPages.setAttribute('aria-pressed', String(on));
+    el.studyPages.title = on ? 'On: Home, My Projects, Lessons and Activities' : 'Off: Student Home only';
+  }
   if (!allowed) { closeStudentHomeMusicPanel(); return; }
   const active = loginReminderAudio;
   const playing = !!active && !active.paused && !active.ended && !studentHomeMusic.off;
@@ -3303,7 +3344,7 @@ async function playStudentHomeMusic() {
 // Returning to Home from a remembered Firebase session does not show the
 // after-login modal. Start from saved progress on that route too.
 function ensureStudentHomeMusicPlayback() {
-  if (!homeMusicVisible() || loginReminderPendingAfterPasswordLogin ||
+  if (!studentMusicPlaybackAllowed() || loginReminderPendingAfterPasswordLogin ||
       studentHomeMusic.handoffPending || studentHomeMusic.off || studentHomeMusic.userPaused ||
       document.body.classList.contains('login-lacking-reminder-open') ||
       loginReminderAudio || studentHomeMusic.startPromise) return;
@@ -3322,8 +3363,8 @@ function ensureStudentHomeMusicPlayback() {
   studentHomeMusic.startPromise = task;
 }
 function syncStudentHomeMusicRoute(options = {}) {
-  const inHome = homeMusicVisible();
-  if (inHome) {
+  const allowed = studentMusicPlaybackAllowed();
+  if (allowed) {
     if (!loginReminderPendingAfterPasswordLogin && !studentHomeMusic.handoffPending) restoreStudentHomeMusicState();
     studentHomeMusic.handoffPending = false;
     if (studentHomeMusic.routePaused) {
@@ -3356,6 +3397,15 @@ homeMusicElements.toggle?.addEventListener('click', () => {
   }
   homeMusicElements.toggle?.setAttribute('aria-expanded',String(studentHomeMusic.popoverOpen));
   if (studentHomeMusic.popoverOpen) homeMusicElements.play?.focus({preventScroll:true});
+});
+homeMusicElements.studyPages?.addEventListener('click', () => {
+  const key = studentHomeMusicStorageKey();
+  if (!key || !homeMusicVisible() || window.G8WireframeStandalone) return;
+  const current = studentMusicStudyPagesEnabled();
+  studentHomeMusic.studyPages = !current;
+  studentHomeMusic.studyPagesKey = key;
+  try { localStorage.setItem(key + '.studyPages.v1', studentHomeMusic.studyPages ? '1' : '0'); } catch (_) {}
+  syncStudentHomeMusicRoute();
 });
 homeMusicElements.viewToggle?.addEventListener('click', () => {
   if (!studentHomeMusic.popoverOpen) return;
@@ -3486,7 +3536,9 @@ homeMusicElements.off?.addEventListener('click', () => {
 if (studentHomeScreen && typeof MutationObserver !== 'undefined') {
   const routeObserver = new MutationObserver(() => syncStudentHomeMusicRoute());
   routeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
-  routeObserver.observe(studentHomeScreen,{attributes:true,attributeFilter:['class']});
+  for (const screen of [studentHomeScreen, studentDashboard, lessonViewerScreen, givenActivitiesScreen]) {
+    if (screen) routeObserver.observe(screen,{attributes:true,attributeFilter:['class']});
+  }
 }
 
 function closeLoginLackingReminder(options = {}) {
@@ -3495,12 +3547,14 @@ function closeLoginLackingReminder(options = {}) {
   const handoff = options.continueToHome === true && appSession.mode === 'student' &&
     Boolean(appSession.student) && loginLackingReminderOverlay?.dataset.preview !== 'true';
   if (handoff) studentHomeMusic.handoffPending = true;
-  // My Projects is NOT the music-playing Student Home. Closing its reminder
-  // always stops the modal audio, even if a previous Home handoff was pending.
-  if (options.stopMusicOnClose === true) {
+  // Keep the existing Home-only behavior when the new scope is OFF. When ON,
+  // My Projects is an allowed destination; closing its status reminder must
+  // not clear the current audio, buffering, queue, or session token.
+  const preserveStudyMusic = studentMusicStudyPagesEnabled() && studentMusicPlaybackAllowed();
+  if (options.stopMusicOnClose === true && !preserveStudyMusic) {
     studentHomeMusic.handoffPending = false;
     stopLoginReminderMusic({ invalidateSession: true });
-  } else if (!handoff && !studentHomeMusic.handoffPending && !alreadyClosed && !homeMusicVisible()) {
+  } else if (!handoff && !studentHomeMusic.handoffPending && !alreadyClosed && !studentMusicPlaybackAllowed()) {
     stopLoginReminderMusic({ invalidateSession: true });
   }
   loginLackingReminderOverlay?.classList.remove('is-visible');
@@ -3523,7 +3577,7 @@ function loginReminderDismissRoute() {
 if (loginLackingReminderOverlay && typeof MutationObserver !== 'undefined') {
   new MutationObserver(() => {
     if (loginLackingReminderOverlay.classList.contains('hidden') && loginReminderAudio &&
-        !studentHomeMusic.handoffPending && !homeMusicVisible()) {
+        !studentHomeMusic.handoffPending && !studentMusicPlaybackAllowed()) {
       syncStudentHomeMusicRoute();
     }
   }).observe(loginLackingReminderOverlay, { attributes: true, attributeFilter: ['class'] });
@@ -3913,6 +3967,12 @@ function updateLoginReminderProgressDisplay(widget, percent, animate) {
   loginReminderProgressFrame = requestAnimationFrame(step);
 }
 
+function canRetainStudyMusicForReminder(settings) {
+  return Boolean(studentMusicStudyPagesEnabled() && studentMusicPlaybackAllowed() &&
+    settings.musicEnabled && (studentHomeMusic.off || studentHomeMusic.userPaused ||
+      (loginReminderPlayback.signature === loginReminderPlaylistSignature(settings) &&
+        (loginReminderAudio || studentHomeMusic.startPromise))));
+}
 function renderLoginLackingReminder(record = null, options = {}) {
   if (!loginLackingReminderOverlay) return false;
   const openingReminder = loginLackingReminderOverlay.classList.contains('hidden');
@@ -4041,12 +4101,14 @@ function renderLoginLackingReminder(record = null, options = {}) {
 
   loginLackingReminderOverlay.classList.remove('hidden');
   document.body.classList.add('login-lacking-reminder-open');
-  const reminderMusicSessionToken = beginLoginReminderMusicSession();
+  const retainMusic = !isPreview && !options.freshLogin && canRetainStudyMusicForReminder(settings);
+  const reminderMusicSessionToken = retainMusic ? loginReminderMusicSessionToken : beginLoginReminderMusicSession();
   requestAnimationFrame(() => {
     loginLackingReminderOverlay.classList.add('is-visible');
     scheduleLoginLackingReminderViewportFit(0);
   });
-  startLoginReminderMusic(settings, { sessionToken: reminderMusicSessionToken })
+  if (retainMusic) scheduleLoginLackingReminderViewportFit(20);
+  else startLoginReminderMusic(settings, { sessionToken: reminderMusicSessionToken })
     .catch(() => {})
     .finally(() => scheduleLoginLackingReminderViewportFit(20));
   return true;
@@ -4128,7 +4190,8 @@ async function showLoginLackingReminderAfterLogin(options = {}) {
   // Start analyzing the first reminder track before the modal finishes opening.
   // If the compliance record is already in memory this still runs in parallel;
   // if a lookup is needed, that network time becomes free pre-analysis time.
-  if (settings.musicEnabled && loginReminderSelectedResolvedTracks(settings).length) {
+  if (settings.musicEnabled && loginReminderSelectedResolvedTracks(settings).length &&
+      (isFreshLogin || !canRetainStudyMusicForReminder(settings))) {
     const signature = loginReminderPlaylistSignature(settings);
     if (loginReminderPlayback.signature !== signature || !loginReminderPlayback.order.length) {
       buildLoginReminderPlaybackCycle(settings, loginReminderPlayback);
@@ -4142,7 +4205,7 @@ async function showLoginLackingReminderAfterLogin(options = {}) {
   if (studentComplianceRecord) {
     const sanitized = sanitizeComplianceStudentRecord(studentComplianceRecord);
     const state = Number(sanitized.summary?.missing || 0) > 0 ? 'missing' : 'complete';
-    const shown = renderLoginLackingReminder(studentComplianceRecord, { state, settings });
+    const shown = renderLoginLackingReminder(studentComplianceRecord, { state, settings, freshLogin: isFreshLogin });
     if (shown) refreshLoginReminderRecitationPoints().catch(() => {});
     return shown;
   }
@@ -4150,7 +4213,7 @@ async function showLoginLackingReminderAfterLogin(options = {}) {
   // If no record is currently in memory, use the cached/fallback lookup.
   const result = await getLoginReminderComplianceRecord();
   if (!visitStillCurrent()) return false;
-  const shown = renderLoginLackingReminder(result.record, { state: result.state, settings });
+  const shown = renderLoginLackingReminder(result.record, { state: result.state, settings, freshLogin: isFreshLogin });
   if (shown) refreshLoginReminderRecitationPoints().catch(() => {});
   return shown;
 }
@@ -11059,7 +11122,11 @@ document.getElementById('guestHomeReturnEditor')?.addEventListener('click',()=>{
 function hideStudentHome() {
   studentHomeScreen?.classList.add('hidden');
   document.body.classList.remove('student-home-active');
-  syncStudentHomeMusicRoute();
+  if (studentMusicStudyPagesEnabled()) {
+    // Evaluate after the existing page handler has finished changing its route
+    // classes. Never pause/play in the transient gap between two allowed pages.
+    Promise.resolve().then(() => syncStudentHomeMusicRoute());
+  } else syncStudentHomeMusicRoute();
 }
 
 function renderStudentHome() {

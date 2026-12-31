@@ -445,3 +445,34 @@ html[data-theme="dark"] #studentHomeScreen .sh-music-panel--refined .sh-music-mi
   -webkit-backdrop-filter:none !important;
   backdrop-filter:none !important;
 }
+
+/* V91: only an additional Home player setting; no route or overlay CSS. */
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicStudyPages {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+  flex:none;min-width:0;padding:0 10px!important;
+}
+#studentHomeScreen #studentHomeMusicStudyPages .sh-music-study-switch {
+  flex:none;position:relative;display:block;width:25px;height:15px;border-radius:20px;
+  background:color-mix(in srgb,var(--mp-muted) 45%,transparent);
+}
+#studentHomeScreen #studentHomeMusicStudyPages .sh-music-study-switch::after {
+  content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;
+  background:#fff;transition:transform .16s ease;
+}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicStudyPages[aria-pressed="true"] {
+  color:var(--mp-accent)!important;border-color:var(--mp-accent)!important;
+  background:color-mix(in srgb,var(--mp-accent) 14%,var(--mp-card))!important;
+}
+#studentHomeScreen #studentHomeMusicStudyPages[aria-pressed="true"] .sh-music-study-switch {background:#239d78}
+#studentHomeScreen #studentHomeMusicStudyPages[aria-pressed="true"] .sh-music-study-switch::after {transform:translateX(10px)}
+@media(max-width:700px){
+  #studentHomeScreen #studentHomeMusicPanel .sh-music-header-actions {gap:5px!important}
+  #studentHomeScreen #studentHomeMusicPanel #studentHomeMusicStudyPages {gap:5px;padding:0 7px!important;font-size:10px!important}
+  #studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylistToggle {gap:4px;padding:0 8px!important;font-size:10px!important}
+}
+@media(max-width:420px){
+  #studentHomeScreen #studentHomeMusicPanel .sh-music-brand {font-size:0!important;letter-spacing:0!important;gap:0!important}
+  #studentHomeScreen #studentHomeMusicPanel .sh-music-brand-mark {width:27px!important;height:27px!important}
+  #studentHomeScreen #studentHomeMusicPanel .sh-music-topline {gap:5px!important}
+  #studentHomeScreen #studentHomeMusicPanel #studentHomeMusicClose {min-width:34px!important;width:34px!important}
+}

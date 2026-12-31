@@ -313,7 +313,7 @@
   <link rel="stylesheet" href="style.css?v=20261031-v676-welcome-student-theme-choice" />
   <link rel="stylesheet" href="student-home.css?v=20261101-v2-polished" />
   <link rel="stylesheet" href="student-home-music.css?v=20261101-floating-metadata-v3" />
-  <link rel="stylesheet" href="student-music-player-v61-polish.css?v=20261229-v70-overlay-layer-1" />
+  <link rel="stylesheet" href="student-music-player-v61-polish.css?v=20261231-v91-study-pages" />
   <link rel="stylesheet" href="student-account-settings.css?v=20261101-account-v1" />
   <link rel="stylesheet" href="editor-home-nav.css?v=20261101-phone-home-hide-v5" />
   <link rel="stylesheet" href="my-projects.css?v=20261101-workspace-v1" />
@@ -885,6 +885,69 @@
 <link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261231-v85-adaptive-mobile-1" />
 <link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=82" />
 <link rel="stylesheet" href="g8code-premium-dark.css?v=20261231-v88" />
+<style id="g8-v92-mobile-single-line">
+/* V92: presentation only. Keep original copy and typography on desktop. */
+#studentHomeScreen .sh-welcome .g8-v92-short-copy,
+#studentDashboard .mp-hero .g8-v92-short-copy {display:none;}
+@media (max-width:720px) {
+  #studentHomeScreen .sh-welcome .g8-v92-banner-copy {
+    width:100% !important;
+    max-width:100% !important;
+    white-space:nowrap !important;
+    font-size:clamp(8.5px,2.3vw,10.5px) !important;
+    line-height:1.32 !important;
+  }
+  /* Use each actual card's inner width, not the number of pixels in the display. */
+  #studentHomeScreen .sh-summary-card {container-type:inline-size;}
+  #studentHomeScreen .sh-summary-card > small {
+    width:100%;
+    max-width:100%;
+    white-space:nowrap !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+    font-size:clamp(7px,2.2vw,9px) !important;
+    font-size:min(9px,5.5cqi) !important;
+    font-weight:500 !important;
+    line-height:1.2 !important;
+    letter-spacing:-.015em;
+    text-align:center;
+  }
+  /* The status-disabled message is the longest possible caption. */
+  #studentHomeScreen .sh-summary-card > #studentHomeGradeInfo {
+    font-size:clamp(6.7px,2.05vw,9px) !important;
+    font-size:min(9px,5cqi) !important;
+  }
+  #studentHomeScreen .sh-summary-card > #studentHomeGradeTrend {
+    max-width:100%;
+    white-space:nowrap !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+    font-size:clamp(7px,2.1vw,8.5px) !important;
+    font-size:min(8.5px,5.2cqi) !important;
+    line-height:1.15 !important;
+    letter-spacing:-.015em;
+  }
+}
+@media (max-width:600px) {
+  #studentDashboard .mp-hero .g8-v92-banner-copy {
+    width:100% !important;
+    max-width:100% !important;
+    white-space:nowrap !important;
+    font-size:clamp(8.5px,2.3vw,10.5px) !important;
+    line-height:1.32 !important;
+  }
+}
+@media (max-width:379px) {
+  #studentHomeScreen .sh-welcome .g8-v92-full-copy,
+  #studentDashboard .mp-hero .g8-v92-full-copy {display:none;}
+  #studentHomeScreen .sh-welcome .g8-v92-short-copy,
+  #studentDashboard .mp-hero .g8-v92-short-copy {display:inline;}
+  #studentHomeScreen .sh-welcome .g8-v92-banner-copy,
+  #studentDashboard .mp-hero .g8-v92-banner-copy {
+    font-size:clamp(10px,2.8vw,10.5px) !important;
+  }
+}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -1104,6 +1167,7 @@
           <span class="sh-music-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span> G8CODE MUSIC
         </span>
         <div class="sh-music-header-actions">
+          <button type="button" id="studentHomeMusicStudyPages" class="sh-music-view-toggle" aria-pressed="false" aria-label="Play music on My Projects, Lessons and Activities as well as Student Home" title="Off: Student Home only"><span>Study Pages</span><span class="sh-music-study-switch" aria-hidden="true"></span></button>
           <button type="button" id="studentHomeMusicPlaylistToggle" class="sh-music-view-toggle" aria-label="Open playlist" aria-controls="studentHomeMusicPlaylistSection" aria-expanded="false" title="Show all songs">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h9"/><path d="M18 14v6m-2.5-2.5h5"/></svg>
             <span id="studentHomeMusicViewToggleLabel">Playlist</span>
@@ -1207,7 +1271,7 @@
           <div class="sh-welcome-text">
             <span class="sh-small-kicker"><span class="sh-live-dot" aria-hidden="true"></span> YOUR LEARNING SPACE</span>
             <h1 id="studentHomeTitle">Welcome back, <span class="sh-greeting-name"><span id="studentHomeFirstName">Student</span><span class="sh-hello" aria-hidden="true"> 👋</span></span></h1>
-            <p>Everything you need for ICT is right here. Pick up where you left off!</p>
+            <p class="g8-v92-banner-copy"><span class="g8-v92-full-copy">Everything you need for ICT is right here. Pick up where you left off!</span><span class="g8-v92-short-copy">Everything for ICT. Pick up where you left off.</span></p>
             <div class="sh-profile-pills"><span id="studentHomeSection">Grade 8</span><span id="studentHomeStudentId">My learning hub</span></div>
             <nav class="sh-welcome-actions" aria-label="Student shortcuts"><button type="button" class="sh-cta" data-home-action="explorer" aria-label="Continue Learning"><span class="sh-action-icon" aria-hidden="true">🚀</span><span class="sh-action-label"><span class="sh-label-full">Continue Learning</span><span class="sh-label-short">Learn</span></span><span class="sh-learn-progress" aria-label="Code Explorer completion"><strong id="studentHomeExplorerPercent">0%</strong><span class="sh-learn-progress-track" aria-hidden="true"><span id="studentHomeExplorerProgressBar" class="sh-progress-fill" style="width:0%"></span></span></span><span class="sh-action-arrow" aria-hidden="true">→</span></button><button type="button" class="sh-ghost" data-home-action="projects" aria-label="My Projects"><span class="sh-action-icon" aria-hidden="true">📁</span><span class="sh-action-label"><span class="sh-label-full">My Projects</span><span class="sh-label-short">Projects</span></span><span id="studentHomeProjectCount" class="sh-nav-project-count" aria-label="Saved projects count">—</span><span class="sh-action-arrow" aria-hidden="true">↗</span></button><a href="messages.html" id="studentHomeMsgBtn" class="g8-home-messages" data-g8-messages-open="student" aria-label="Open private Messages"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.9-5.2a8.7 8.7 0 0 1-.9-4.3A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8.5z"/></svg><span class="sh-action-label">Messages</span><b id="studentHomeMessagesBadge" class="g8-home-msg-badge" hidden>0</b></a></nav>
           </div>
@@ -1370,7 +1434,7 @@
         <div class="mp-hero-copy">
           <span class="mp-hero-tag"><span class="mp-hero-live-dot" aria-hidden="true"></span> YOUR CREATIVE WORKSPACE</span>
           <h2 id="mpHeroTitle">Your next idea starts here.</h2>
-          <p>Build something new or pick up a project right where you left off.</p>
+          <p class="g8-v92-banner-copy"><span class="g8-v92-full-copy">Build something new or pick up a project right where you left off.</span><span class="g8-v92-short-copy">Build something new or continue a project.</span></p>
           <div class="mp-hero-caption"><span aria-hidden="true">✦</span> Create · Edit · Improve</div>
         </div>
         <div class="dashboard-hero-actions mp-hero-actions">
@@ -6111,7 +6175,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261231-v85-progress-animation-1"></script>
+  <script src="script.js?v=20261231-v91-study-pages"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
