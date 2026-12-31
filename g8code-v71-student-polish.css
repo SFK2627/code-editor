@@ -751,3 +751,312 @@ html[data-theme="dark"] #studentHomeScreen .sh-music-panel--refined .sh-music-ac
   }
   #studentHomeScreen .sh-music-panel--refined .sh-music-volume-row {padding:7px 10px !important;}
 }
+
+/* V84 — G8CODE MUSIC: own the player artwork, even with a custom student
+   theme. Paint-only refinements: retain V83 layout, title ticker, controls,
+   playback, playlist and anti-silence behavior. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined {
+  --mp-ink:#182443;
+  --mp-muted:#526583;
+  --mp-accent:#465ac7;
+  --mp-accent-light:#8b99f1;
+  --mp-border:rgba(64,83,155,.20);
+  --mp-wash:#e5ebfc;
+  --mp-card:#f8faff;
+  --v71-line:rgba(64,83,155,.18);
+  --v71-row:rgba(255,255,255,.66);
+  --v84-volume-track:rgba(67,87,148,.19);
+  --v84-fill-start:#6478d9;
+  --v84-fill-end:#7960d1;
+  --v84-thumb:#5365ce;
+  --v84-button:linear-gradient(145deg,rgba(255,255,255,.97),rgba(222,231,255,.8));
+  --v84-stage:radial-gradient(ellipse at 50% 49%,rgba(255,255,255,.75),transparent 57%),
+    radial-gradient(ellipse at 0% 0%,#9dbbfa,transparent 57%),
+    radial-gradient(ellipse at 100% 100%,#bba5f3,transparent 62%),
+    linear-gradient(150deg,#d8e4fc,#c9d4f5 52%,#e5daf9);
+  --v84-stage-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 45px rgba(68,84,176,.12),0 15px 34px rgba(61,74,140,.16);
+  --v84-volume-surface:linear-gradient(130deg,rgba(255,255,255,.93),rgba(230,234,255,.8));
+  --v84-play-bg:linear-gradient(145deg,#e4eaff 0%,#9eb2fa 39%,#816de5 100%);
+  --v84-play-shadow:0 8px 22px rgba(79,92,193,.26),inset 0 1px 0 rgba(255,255,255,.78),0 0 0 4px rgba(95,112,211,.09);
+  color:var(--mp-ink) !important;
+  background-color:#eef3ff !important;
+  background-image:
+    radial-gradient(ellipse at 0% 0%,rgba(111,145,239,.47),transparent 51%),
+    radial-gradient(ellipse at 100% 100%,rgba(166,122,231,.41),transparent 57%),
+    radial-gradient(ellipse at 95% 8%,rgba(130,216,226,.36),transparent 48%),
+    radial-gradient(ellipse at 52% 44%,rgba(255,255,255,.95),transparent 65%),
+    linear-gradient(125deg,#e7eefc,#f7f9ff 46%,#e6e3fa) !important;
+  background-size:cover !important;
+  border-color:rgba(92,109,177,.26) !important;
+  box-shadow:0 30px 84px rgba(16,27,69,.30),inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+html[data-theme="dark"] #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined {
+  --mp-ink:#f3f6ff;
+  --mp-muted:#b4c1dc;
+  --mp-accent:#b0bdff;
+  --mp-accent-light:#d4dcff;
+  --mp-border:rgba(164,187,255,.21);
+  --mp-wash:#263458;
+  --mp-card:#15213c;
+  --v71-line:rgba(167,181,248,.21);
+  --v71-row:rgba(29,42,80,.73);
+  --v84-volume-track:rgba(162,182,239,.21);
+  --v84-fill-start:#a6ccff;
+  --v84-fill-end:#a993ff;
+  --v84-thumb:#cfdaff;
+  --v84-button:linear-gradient(145deg,#2b3e69,#1b2546);
+  --v84-stage:radial-gradient(ellipse at 48% 48%,rgba(123,136,255,.35),transparent 57%),
+    radial-gradient(ellipse at 0% 0%,#354b87,transparent 60%),
+    radial-gradient(ellipse at 100% 100%,#422964,transparent 68%),
+    linear-gradient(150deg,#1d294e,#151b38 56%,#291d48);
+  --v84-stage-shadow:inset 0 1px 0 rgba(208,225,255,.19),inset 0 0 56px rgba(4,7,25,.41),0 15px 36px rgba(3,7,22,.4);
+  --v84-volume-surface:linear-gradient(130deg,rgba(31,45,79,.95),rgba(26,30,61,.93));
+  --v84-play-bg:linear-gradient(145deg,#edf4ff 0%,#adbfff 40%,#927cf3 100%);
+  --v84-play-shadow:0 9px 25px rgba(10,16,55,.48),inset 0 1px 0 rgba(255,255,255,.55),0 0 0 4px rgba(156,173,255,.12);
+  background-color:#0e152c !important;
+  background-image:
+    radial-gradient(ellipse at 0% 0%,rgba(61,91,189,.61),transparent 56%),
+    radial-gradient(ellipse at 100% 100%,rgba(112,58,175,.48),transparent 62%),
+    radial-gradient(ellipse at 100% 0%,rgba(19,111,135,.27),transparent 46%),
+    radial-gradient(ellipse at 53% 48%,rgba(38,56,108,.24),transparent 60%),
+    linear-gradient(140deg,#111932,#10172d 52%,#1b1532) !important;
+  border-color:rgba(171,194,255,.23) !important;
+  box-shadow:0 35px 90px rgba(0,0,0,.65),inset 0 1px 0 rgba(216,230,255,.15) !important;
+}
+/* Use the same artwork palette in the full-screen phone player. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-stage {
+  background:var(--v84-stage) !important;
+  box-shadow:var(--v84-stage-shadow) !important;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-stage::before {
+  border-color:color-mix(in srgb,var(--mp-accent) 22%,transparent);
+  background:
+    radial-gradient(circle at 10% 15%,color-mix(in srgb,var(--mp-accent) 67%,transparent) 0 1px,transparent 2px),
+    radial-gradient(circle at 88% 24%,color-mix(in srgb,var(--mp-accent) 45%,transparent) 0 1px,transparent 2px),
+    radial-gradient(circle at 85% 87%,color-mix(in srgb,var(--mp-accent) 67%,transparent) 0 1px,transparent 2px);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-stage-light {
+  background:radial-gradient(circle,rgba(143,172,255,.32),rgba(154,127,252,.12) 48%,transparent 70%);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-orbit {
+  border-color:color-mix(in srgb,var(--mp-accent) 36%,transparent);
+}
+/* The reflective sectors, circular grooves and asymmetrical rim engravings
+   are all painted on the spinning record itself. The center label follows
+   its parent; no independent label animation and no playback timer needed. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl {
+  background:
+    conic-gradient(from 14deg,
+      transparent 0deg,rgba(112,147,219,.06) 20deg,rgba(156,188,242,.34) 37deg,
+      rgba(98,139,200,.17) 51deg,transparent 81deg,
+      transparent 133deg,rgba(139,110,223,.17) 149deg,
+      rgba(160,183,232,.26) 162deg,transparent 194deg,
+      transparent 255deg,rgba(123,161,228,.13) 275deg,
+      rgba(183,199,240,.29) 290deg,transparent 317deg,transparent 360deg),
+    repeating-radial-gradient(circle at center,
+      #111727 0px,#111727 1.6px,#313c55 2.3px,#171f32 3px,#0e1424 4px);
+  border-color:#121b30 !important;
+  box-shadow:0 0 0 1px rgba(174,194,246,.38),0 0 0 8px rgba(141,165,245,.07),
+    0 0 27px rgba(5,12,38,.36),inset 0 0 0 1px rgba(220,230,255,.23),
+    inset 0 0 18px rgba(0,0,0,.45) !important;
+  animation-duration:5.2s;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl::before {
+  inset:9%;
+  border-color:rgba(210,225,255,.17);
+  box-shadow:0 0 0 9px rgba(205,221,255,.025),0 0 0 19px rgba(205,221,255,.035);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl::after {
+  content:"";
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 17deg,
+    transparent 0deg 3deg,#a1b3d6 3deg 4.5deg,transparent 4.5deg 7deg,
+    rgba(172,196,238,.45) 7deg 8.5deg,transparent 8.5deg 118deg,
+    rgba(149,164,215,.37) 118deg 120deg,transparent 120deg 218deg,
+    rgba(171,185,227,.36) 218deg 219.5deg,transparent 219.5deg 360deg);
+  -webkit-mask-image:radial-gradient(circle closest-side,transparent 86%,#000 87% 91%,transparent 92%);
+  mask-image:radial-gradient(circle closest-side,transparent 86%,#000 87% 91%,transparent 92%);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl-label {
+  background:radial-gradient(circle at 29% 23%,#f2f7ff,transparent 48%),
+    linear-gradient(144deg,#d2e0ff,#91a7f7 57%,#8b72e8) !important;
+  box-shadow:0 0 0 3px rgba(218,230,255,.30),0 0 0 6px #202a40,
+    inset 0 0 0 1px rgba(255,255,255,.43),inset 0 0 18px rgba(82,72,185,.24);
+}
+/* A cohesive set of metallic/translucent controls; no size changes. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined :is(.sh-music-view-toggle,.sh-music-close,.sh-music-actions button:not(.sh-music-primary)) {
+  background:var(--v84-button) !important;
+  border-color:var(--v71-line) !important;
+  color:var(--mp-ink) !important;
+  box-shadow:0 5px 15px rgba(17,27,62,.14),inset 0 1px 0 rgba(220,232,255,.20) !important;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-actions .sh-music-primary {
+  background:var(--v84-play-bg) !important;
+  color:#18234d !important;
+  box-shadow:var(--v84-play-shadow) !important;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-live i {
+  background:linear-gradient(180deg,var(--mp-accent-light),var(--v84-fill-end));
+  box-shadow:0 0 6px color-mix(in srgb,var(--mp-accent) 30%,transparent);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-volume-row {
+  background:var(--v84-volume-surface) !important;
+  border-color:var(--v71-line) !important;
+  box-shadow:0 7px 21px rgba(12,22,61,.12),inset 0 1px 0 rgba(214,228,255,.22) !important;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-volume-row button {
+  background:transparent !important;color:var(--mp-accent) !important;
+  box-shadow:none !important;
+}
+/* A custom track uses the percentage already maintained by V83's engine.
+   Eliminate the global input focus halo. Keyboard focus remains visible
+   on the thumb itself, without a frame around the entire slider. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume {
+  appearance:none !important;-webkit-appearance:none !important;
+  background:transparent !important;border:0 !important;border-radius:0 !important;
+  padding:0 !important;outline:none !important;box-shadow:none !important;
+  -webkit-tap-highlight-color:transparent;
+  height:22px;
+  cursor:pointer;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume:is(:focus,:focus-visible,:active) {
+  outline:none !important;outline-offset:0 !important;border:0 !important;
+  box-shadow:none !important;background:transparent !important;
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume::-webkit-slider-runnable-track {
+  height:6px;border:0;border-radius:999px;
+  background:
+    linear-gradient(90deg,var(--v84-fill-start),var(--v84-fill-end)) 0 0 / var(--home-music-volume,55%) 100% no-repeat,
+    var(--v84-volume-track);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume::-webkit-slider-thumb {
+  appearance:none;-webkit-appearance:none;
+  width:15px;height:15px;margin-top:-4.5px;border:0;border-radius:50%;
+  background:var(--v84-thumb);box-shadow:0 1px 5px rgba(13,23,72,.32);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume::-moz-range-track {
+  height:6px;border:0;border-radius:999px;background:var(--v84-volume-track);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume::-moz-range-progress {
+  height:6px;border:0;border-radius:999px;background:linear-gradient(90deg,var(--v84-fill-start),var(--v84-fill-end));
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume::-moz-range-thumb {
+  width:15px;height:15px;border:0;border-radius:50%;
+  background:var(--v84-thumb);box-shadow:0 1px 5px rgba(13,23,72,.32);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume:focus-visible::-webkit-slider-thumb {
+  box-shadow:0 0 0 3px var(--mp-card),0 0 0 5px var(--mp-accent);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume:focus-visible::-moz-range-thumb {
+  box-shadow:0 0 0 3px var(--mp-card),0 0 0 5px var(--mp-accent);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume:active::-webkit-slider-thumb {
+  box-shadow:0 1px 5px rgba(13,23,72,.32);
+}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume:active::-moz-range-thumb {
+  box-shadow:0 1px 5px rgba(13,23,72,.32);
+}
+@media (forced-colors:active) {
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolume:focus-visible {outline:2px solid Highlight !important;}
+}
+/* Custom app-theme chrome must not reintroduce a frame on the full-screen phone layout. */
+@media (max-width:700px) {
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined:not(.hidden) {
+    border:0 !important;border-radius:0 !important;
+  }
+}
+
+/* V86: compact phone playlist; the main player and desktop geometry remain
+   unchanged. A separate full-card tap target sits behind the circular
+   playback button, preserving independent native button behavior. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicMiniOpen {
+  display:none !important;
+}
+@media (max-width:700px) {
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-header strong {
+    font-size:20px !important;line-height:1.18 !important;font-weight:850 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-header small {
+    font-size:11px !important;line-height:1.3 !important;font-weight:550 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicSearch {
+    font-size:13px !important;line-height:1.4 !important;
+    font-weight:500 !important;letter-spacing:0 !important;
+    padding:0 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicSearch::placeholder {
+    font-size:13px !important;font-weight:500 !important;
+    color:var(--mp-muted) !important;opacity:1 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-search {
+    gap:8px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-search > svg {
+    width:16px;height:16px;flex:0 0 16px;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row {
+    grid-template-columns:29px minmax(0,1fr) 25px;
+    gap:9px !important;
+    min-height:55px !important;padding:8px 9px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-number {
+    width:27px;height:27px;font-size:10.5px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row-copy {
+    gap:3px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row-copy strong {
+    font-size:12.5px !important;line-height:1.28 !important;font-weight:750 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row-copy small {
+    font-size:11px !important;line-height:1.28 !important;font-weight:500 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row-indicator {
+    width:24px;height:24px;font-size:15px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-mini-player {
+    position:relative;isolation:isolate;
+    height:60px !important;min-height:60px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-mini-copy small {
+    font-size:9px !important;line-height:1.2 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-mini-copy strong {
+    font-size:12px !important;line-height:1.25 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicMiniOpen:not([hidden]) {
+    position:absolute !important;inset:0 !important;z-index:1 !important;
+    display:block !important;width:100% !important;height:100% !important;
+    min-width:0 !important;min-height:0 !important;max-width:none !important;max-height:none !important;
+    margin:0 !important;padding:0 !important;border:0 !important;border-radius:inherit !important;
+    background:transparent !important;box-shadow:none !important;
+    transform:none !important;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicMiniOpen:focus-visible {
+    outline:2px solid var(--mp-accent) !important;outline-offset:-2px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicMiniOpen:active {
+    background:color-mix(in srgb,var(--mp-accent) 8%,transparent) !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicMiniPlay {
+    position:relative;z-index:2;
+    box-sizing:border-box !important;
+    display:grid !important;place-items:center !important;
+    flex:0 0 44px !important;aspect-ratio:1 / 1 !important;
+    width:44px !important;min-width:44px !important;max-width:44px !important;
+    height:44px !important;min-height:44px !important;max-height:44px !important;
+    border:0 !important;border-radius:50% !important;
+    padding:0 !important;margin:0 !important;
+    background:var(--v84-play-bg) !important;color:#18234d !important;
+    font-size:17px !important;line-height:1 !important;
+    transform:none !important;
+  }
+  /* Safari may auto-zoom a focused input below 16px. Keep the compact
+     placeholder, but use its zoom-safe typing size only on iOS. */
+  @supports (-webkit-touch-callout:none) {
+    #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicSearch:focus {
+      font-size:16px !important;
+    }
+  }
+}

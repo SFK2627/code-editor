@@ -665,7 +665,7 @@
 <link rel="stylesheet" href="student-account-v55.css?v=20261228-v55-1" />
 <link rel="stylesheet" href="student-account-v56.css?v=20261228-v56-1" />
 <link rel="stylesheet" href="student-home-tools-v57.css?v=20261229-v61-quick-glow-1" />
-<link rel="stylesheet" href="g8code-v71-student-polish.css?v=20261229-upload2-desktop-fixed-title-1" />
+<link rel="stylesheet" href="g8code-v71-student-polish.css?v=20261231-v86-mobile-playlist" />
 <!-- V71 Academic Popup repair: reuse the verified V70 academic-only presentation. V71 music styles untouched. -->
 <meta name="g8code-academic-snapshot" content="v71-v70-restored-20261229">
 <style id="g8code-v71-v70-academic-restored">
@@ -882,7 +882,7 @@
   #loginLackingReminderOverlay .login-reminder-highlights :is(.login-reminder-progress-widget,.login-reminder-standing,.login-lacking-reminder-recitation) {transition:none !important;}
 }
 </style>
-<link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261230-v80-scrolltail-1" />
+<link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261231-v85-adaptive-mobile-1" />
 <link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=82" />
 </head>
 <body class="entry-gate-active">
@@ -1165,6 +1165,7 @@
         <div class="sh-music-mini-player">
           <span class="sh-music-mini-disc" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg></span>
           <div class="sh-music-mini-copy"><small>CURRENT TRACK</small><strong id="studentHomeMusicMiniTitle">Song Title</strong></div>
+          <button type="button" id="studentHomeMusicMiniOpen" aria-label="Open current track in music player" aria-controls="studentHomeMusicPlayerView" hidden></button>
           <button type="button" id="studentHomeMusicMiniPlay" class="sh-music-mini-play" aria-label="Play music" title="Play music">▶</button>
         </div>
       </div>
@@ -6109,8 +6110,8 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261231-v83-unlimited-playlists-1"></script>
-<script defer src="g8code-v71-student-polish.js?v=20261229-v71-title-fit-1"></script>
+  <script src="script.js?v=20261231-v85-progress-animation-1"></script>
+<script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
   <script src="student-ui-v37.js?v=20261228-v37"></script>

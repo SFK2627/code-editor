@@ -3848,8 +3848,74 @@ document.getElementById('loginReminderProgressToggle')?.addEventListener('click'
  if(!btn||!panel)return;
  const expanding=panel.classList.contains('hidden');panel.classList.toggle('hidden',!expanding);btn.setAttribute('aria-expanded',String(expanding));
 });
+// V85: animate the displayed progress from zero on a fresh popup opening.
+// Both the count and bar share a single timeline; the real academic percentage
+// and accessible progressbar value remain the teacher-published result.
+let loginReminderProgressFrame = 0;
+let loginReminderProgressTarget = null;
+
+function cancelLoginReminderProgressAnimation(widget) {
+  if (loginReminderProgressFrame) cancelAnimationFrame(loginReminderProgressFrame);
+  loginReminderProgressFrame = 0;
+  loginReminderProgressTarget = null;
+  widget?.setAttribute('aria-live', 'polite');
+}
+
+function updateLoginReminderProgressDisplay(widget, percent, animate) {
+  const value = document.getElementById('loginReminderProgressValue');
+  const fill = document.getElementById('loginReminderProgressFill');
+  const track = widget.querySelector('[role="progressbar"]');
+  track?.setAttribute('aria-valuenow', String(percent));
+  // A live refresh with the same target must not restart a running animation.
+  if (!animate && loginReminderProgressFrame && loginReminderProgressTarget === percent
+      && !loginLackingReminderOverlay.classList.contains('hidden')) return;
+  cancelLoginReminderProgressAnimation(widget);
+  // Avoid running the earlier CSS width transition on every animation frame.
+  fill?.style.setProperty('transition', 'none', 'important');
+  const paint = progress => {
+    if (fill) fill.style.width = progress.toFixed(2) + '%';
+    const label = Math.round(progress) + '%';
+    if (value && value.textContent !== label) value.textContent = label;
+  };
+  if (!animate || percent === 0 || !value || !fill
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    paint(percent);
+    return;
+  }
+  // Suppress a stream of intermediate percentage announcements.
+  widget.setAttribute('aria-live', 'off');
+  loginReminderProgressTarget = percent;
+  paint(0);
+  let startedAt = null;
+  const duration = 1050;
+  const step = timestamp => {
+    if (!widget.isConnected || widget.classList.contains('hidden')
+        || loginLackingReminderOverlay.classList.contains('hidden')) {
+      cancelLoginReminderProgressAnimation(widget);
+      return;
+    }
+    // Wait for the existing modal entrance to become visible.
+    if (!loginLackingReminderOverlay.classList.contains('is-visible')) {
+      loginReminderProgressFrame = requestAnimationFrame(step);
+      return;
+    }
+    if (startedAt === null) startedAt = timestamp;
+    const elapsed = Math.max(0, Math.min(1, (timestamp - startedAt) / duration));
+    const progress = percent * (1 - (1 - elapsed) ** 2);
+    if (elapsed < 1) {
+      paint(progress);
+      loginReminderProgressFrame = requestAnimationFrame(step);
+    } else {
+      cancelLoginReminderProgressAnimation(widget);
+      paint(percent);
+    }
+  };
+  loginReminderProgressFrame = requestAnimationFrame(step);
+}
+
 function renderLoginLackingReminder(record = null, options = {}) {
   if (!loginLackingReminderOverlay) return false;
+  const openingReminder = loginLackingReminderOverlay.classList.contains('hidden');
   const settings = normalizeLoginReminderSettings(options.settings || loginReminderSettings);
   const student = appSession.student || {};
   const rawSanitized = record ? sanitizeComplianceStudentRecord(record, { section: student.section || '' }) : null;
@@ -3875,12 +3941,11 @@ function renderLoginLackingReminder(record = null, options = {}) {
     if(total){
       const done=visibleTasks.filter(t=>normalizeComplianceStatus(t.status)==='complete').length;
       const percent=Math.round(done/total*100);
-      const fill=document.getElementById('loginReminderProgressFill');
-      if(fill)fill.style.width=percent+'%';
-      const track=progressWidget.querySelector('[role="progressbar"]');if(track)track.setAttribute('aria-valuenow',String(percent));
-      const value=document.getElementById('loginReminderProgressValue');if(value)value.textContent=percent+'%';
+      updateLoginReminderProgressDisplay(progressWidget, percent, openingReminder && settings.animation !== 'off');
       const breakdown=document.getElementById('loginReminderProgressBreakdown');if(breakdown){breakdown.textContent=`${done} of ${total} published tasks completed`;breakdown.classList.add('hidden')}
       const toggle=document.getElementById('loginReminderProgressToggle');if(toggle)toggle.setAttribute('aria-expanded','false');
+    } else {
+      cancelLoginReminderProgressAnimation(progressWidget);
     }
   }
   // V79: the missing-tasks heading is enough. Keep the shared message node for

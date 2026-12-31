@@ -46,3 +46,25 @@
   } else window.addEventListener('resize', schedule, {passive:true});
   schedule();
 })();
+
+
+/* V86: the mobile mini-player body opens the existing full player.
+   Do not attach a handler to the parent or the Play/Pause button: the
+   dedicated native buttons cannot accidentally trigger one another. */
+(() => {
+  'use strict';
+  const open = document.getElementById('studentHomeMusicMiniOpen');
+  const panel = document.getElementById('studentHomeMusicPanel');
+  const toggle = document.getElementById('studentHomeMusicPlaylistToggle');
+  const play = document.getElementById('studentHomeMusicPlay');
+  if (!open || !panel || !toggle) return;
+  const phone = window.matchMedia('(max-width:700px)');
+  open.addEventListener('click', () => {
+    if (!phone.matches || panel.classList.contains('hidden') || panel.dataset.view !== 'playlist') return;
+    // Reuse the established view switch: do not touch playback, audio, queue,
+    // search value, current track, or Anti-Silence settings.
+    toggle.click();
+    if (panel.dataset.view === 'player') play?.focus({preventScroll:true});
+  });
+  open.hidden = false;
+})();

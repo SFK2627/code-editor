@@ -1415,3 +1415,60 @@
     font-size:clamp(.76rem,3.4vw,.89rem) !important;
   }
 }
+
+/* V85 — Student after-login popup. On phones use the actual content height
+   instead of reserving a full-screen empty requirements region. As details
+   open, the auto-height card grows up to the safe visible viewport; only
+   its existing middle region scrolls beyond that limit. Desktop unchanged. */
+@media (max-width:760px) {
+  #loginLackingReminderOverlay[data-state] {
+    --lr-mobile-inset-top:max(8px,env(safe-area-inset-top,0px));
+    --lr-mobile-inset-bottom:max(8px,env(safe-area-inset-bottom,0px));
+    padding:var(--lr-mobile-inset-top) max(8px,env(safe-area-inset-right,0px))
+      var(--lr-mobile-inset-bottom) max(8px,env(safe-area-inset-left,0px)) !important;
+    grid-template-rows:minmax(0,1fr);
+    place-items:center !important;
+    box-sizing:border-box !important;
+  }
+  #loginLackingReminderOverlay[data-state][data-appearance] .login-lacking-reminder-panel {
+    display:flex !important;
+    flex-direction:column !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:calc(100dvh - var(--lr-mobile-inset-top) - var(--lr-mobile-inset-bottom)) !important;
+    width:100% !important;
+    max-width:100% !important;
+    overflow:hidden !important;
+    box-sizing:border-box !important;
+  }
+  #loginLackingReminderOverlay[data-state][data-appearance] .login-reminder-scroll-region {
+    flex:0 1 auto !important;
+    min-height:0 !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain !important;
+  }
+  #loginLackingReminderOverlay[data-state][data-appearance] .login-lacking-reminder-actions {
+    flex:0 0 auto !important;
+    /* The safe-area inset is already reserved by the outer overlay. */
+    padding-bottom:9px !important;
+  }
+  #loginLackingReminderOverlay[data-state="missing"] .login-reminder-status-tail {
+    margin-top:0 !important;
+    padding-top:10px !important;
+  }
+  /* If the viewport is unusually short, let the header yield enough room
+     for the requirements while keeping the navigation dock reachable. */
+  @media (max-height:470px) {
+    #loginLackingReminderOverlay[data-state][data-appearance] .login-reminder-fixed-header {
+      max-height:52dvh !important;
+      overflow-y:auto !important;
+    }
+    #loginLackingReminderOverlay[data-state][data-appearance] .login-lacking-reminder-actions {
+      padding-top:5px !important;
+      padding-bottom:5px !important;
+    }
+  }
+}
