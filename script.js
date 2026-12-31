@@ -3915,7 +3915,7 @@ document.getElementById('loginReminderProgressToggle')?.addEventListener('click'
 // V85: animate the displayed progress from zero on a fresh popup opening.
 // Both the count and bar share a single timeline; the real academic percentage
 // and accessible progressbar value remain the teacher-published result.
-const LOGIN_REMINDER_REVEAL_MS = 5000;
+const LOGIN_REMINDER_REVEAL_MS = 3000;
 let loginReminderRevealStartedAt = null;
 function loginReminderRevealStart(timestamp) {
   if (loginReminderRevealStartedAt === null) loginReminderRevealStartedAt = timestamp;
@@ -12291,7 +12291,7 @@ function renderStudentGradeDisplayParts(record = null) {
 }
 // V96: review every published task exactly once, in academic category order.
 // The list is fixed for each scan. Protected score reads only enrich its entries.
-const LOGIN_REMINDER_MIN_TASK_MS = 140;
+const LOGIN_REMINDER_MIN_TASK_MS = 60;
 const LOGIN_REMINDER_SCORE_WAIT_MS = 2000;
 const LOGIN_REMINDER_SCAN_GROUPS = Object.freeze({ WW: 'Written Works', PT: 'Performance Tasks', TA: 'Exams', OTHER: 'Other Requirements' });
 let loginReminderStandingReveal = null;
@@ -38694,18 +38694,20 @@ function renderWireframeCanvas() {
 function syncWireframeLinkTargetOptions(element) {
   if (!wireframeElementLinkTarget || !wireframeMakerState.data) return;
   const currentValue = String(element?.linkPageId || '');
-  wireframeElementLinkTarget.replaceChildren();
-  const none = document.createElement('option');
-  none.value = '';
-  none.textContent = 'No page link';
-  wireframeElementLinkTarget.appendChild(none);
-  wireframeMakerState.data.pages.forEach(page => {
-    const option = document.createElement('option');
-    option.value = page.id;
-    option.textContent = page.id === wireframeMakerState.data.startPageId ? `${page.name} (Start)` : page.name;
-    wireframeElementLinkTarget.appendChild(option);
-  });
-  wireframeElementLinkTarget.value = wireframeMakerState.data.pages.some(page => page.id === currentValue) ? currentValue : '';
+  const pages = wireframeMakerState.data.pages;
+  const entries = [['', 'No page link'], ...pages.map(page => [page.id, page.id === wireframeMakerState.data.startPageId ? `${page.name} (Start)` : page.name])];
+  const existing = wireframeElementLinkTarget.options;
+  if (existing.length !== entries.length || entries.some(([value, label], i) => existing[i].value !== value || existing[i].textContent !== label)) {
+    const options = document.createDocumentFragment();
+    for (const [value, label] of entries) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      options.appendChild(option);
+    }
+    wireframeElementLinkTarget.replaceChildren(options);
+  }
+  wireframeElementLinkTarget.value = pages.some(page => page.id === currentValue) ? currentValue : '';
 }
 
 function syncWireframeProperties() {
@@ -40665,6 +40667,33 @@ function beginWireframePointerInteraction(event) {
   event.preventDefault();
 }
 
+// V99: only geometry changes during drag; preserve text/image DOM and decoded images.
+function updateWireframeDragGeometry(element) {
+  if (!wireframeCanvas || !element) return;
+  const node = wireframeCanvas.querySelector(`[data-wireframe-element-id="${CSS.escape(element.id)}"]`);
+  if (!node) return;
+  const layout = getWireframeLayout(element);
+  node.style.left = `${layout.x}px`;
+  node.style.top = `${layout.y}px`;
+  node.style.width = `${layout.w}px`;
+  node.style.height = `${layout.h}px`;
+}
+// At most one geometry update per paint, with the last move flushed on release.
+let wireframeMoveFrame = 0;
+let wireframePendingMove = null;
+function flushWireframeMove() {
+  if (wireframeMoveFrame) cancelAnimationFrame(wireframeMoveFrame);
+  wireframeMoveFrame = 0;
+  const pending = wireframePendingMove;
+  wireframePendingMove = null;
+  if (pending && pending.drag === wireframeMakerState.drag) moveWireframePointerInteraction(pending.event);
+}
+function queueWireframeMove(event) {
+  if (!wireframeMakerState.drag) return;
+  event.preventDefault();
+  wireframePendingMove = {drag: wireframeMakerState.drag, event};
+  if (!wireframeMoveFrame) wireframeMoveFrame = requestAnimationFrame(flushWireframeMove);
+}
 function moveWireframePointerInteraction(event) {
   const drag = wireframeMakerState.drag;
   const page = getWireframePage();
@@ -40690,7 +40719,7 @@ function moveWireframePointerInteraction(event) {
     const snapped = snapWireframeResize(primary, rawW, rawH);
     layout.w = Math.max(40, Math.min(size.width - original.x, snapped.w));
     layout.h = Math.max(30, Math.min(size.height - original.y, snapped.h));
-    updateWireframeElementNode(primary);
+    updateWireframeDragGeometry(primary);
     showWireframeSmartGuides(snapped.guides);
   } else {
     const movable = drag.ids.map(id => page.elements.find(item => item.id === id)).filter(Boolean);
@@ -40716,15 +40745,15 @@ function moveWireframePointerInteraction(event) {
       const layout = getWireframeLayout(item);
       layout.x = original.x + dx;
       layout.y = original.y + dy;
-      updateWireframeElementNode(item);
+      updateWireframeDragGeometry(item);
     });
     showWireframeSmartGuides(snapped.guides);
   }
   syncWireframeProperties();
-  event.preventDefault();
 }
 
 function endWireframePointerInteraction() {
+  flushWireframeMove();
   const drag = wireframeMakerState.drag;
   if (!drag) return;
   wireframeMakerState.drag = null;
@@ -41161,7 +41190,7 @@ function installWireframeMakerEvents() {
     event.preventDefault();
     switchWireframePage(node.dataset.wireframeLinkPageId);
   });
-  window.addEventListener('pointermove', moveWireframePointerInteraction, { passive: false });
+  window.addEventListener('pointermove', queueWireframeMove, { passive: false });
   window.addEventListener('pointerup', endWireframePointerInteraction);
   window.addEventListener('pointercancel', endWireframePointerInteraction);
 

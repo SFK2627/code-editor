@@ -5,12 +5,7 @@
 (()=>{
  'use strict';
  const ROUTES=new Set(['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html']);
- const ROUTE_ASSETS={
-  'messages.html':['messages.css?v=526-watermark-only-v4c21a','messages-chat-styles.css?v=5-1-discord-actions-20261107','messages.js?v=20261219-instant-return-v4'],
-  'announcements.html':['announcements.css?v=810-scheduled-publish','announcements-post-modal.css?v=837-mobile-comments-navigation','announcements.js?v=20261219-instant-return-v4'],
-  'admin-notifications.html':['admin-notifications.css?v=20261108-v11','admin-notifications.js?v=20261219-smooth-nav-v1'],
-  'editor-v2.html':['editor-v2.css?v=20261105-v245-brand-cycle','editor-v2.js?v=20261219-smooth-nav-v1']
- };
+ const ROUTE_ASSETS={"messages.html":["messages.css?v=526-watermark-only-v4c21a","messages-chat-styles.css?v=5-1-discord-actions-20261107","messages.js?v=20261231-v99-perf"],"announcements.html":["announcements.css?v=810-scheduled-publish","announcements-post-modal.css?v=837-mobile-comments-navigation","announcements.js?v=20261231-v99-perf"],"admin-notifications.html":["admin-notifications.css?v=20261108-v11","admin-notifications.js?v=20261231-v99-perf"],"editor-v2.html":["editor-v2.css?v=20261231-v88-seamless","editor-v2-desktop-toolbar.css?v=20261222-unified-v2","editor-v2-desktop-toolbar.js?v=20261222-v18-preview-groups","editor-v2-refinements.css?v=20261222-v20-keyboard-space","editor-v2.js?v=20261231-v99-perf"]};
 
  const visitedKey='g8code.smooth.visited.v1';
  const navKey='g8code.smooth.destination.v1';
@@ -59,7 +54,7 @@
   }catch(_){}
  }
  function warm(names){
-  if(!canWarm||navigator.connection?.saveData)return;
+  if(!canWarm||document.visibilityState==='hidden'||navigator.connection?.saveData||/^(slow-2g|2g|3g)$/.test(navigator.connection?.effectiveType||'')||navigator.onLine===false)return;
   const unique=[...new Set(names)].filter(name=>ROUTES.has(name)&&name!==doc&&!sent.has(name));
   if(!unique.length)return;
   unique.forEach(name=>sent.add(name));
@@ -90,7 +85,6 @@
   hovered=setTimeout(()=>warm([target.name]),100);
  },{passive:true});
  document.addEventListener('focusin',event=>{const target=candidate(event);if(target)warm([target.name]);},{passive:true});
- document.addEventListener('touchstart',event=>{const target=candidate(event);if(target)warm([target.name]);},{passive:true});
  document.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const target=candidate(event);if(target && !(event.target?.closest?.('a[data-g8code-return]') && canReturnTo(target.url.href)))mark(target.url.href);
@@ -166,7 +160,12 @@
   : doc==='messages.html' ? ['index.html','admin-v2.html']
   : doc==='announcements.html' ? ['index.html','admin-v2.html']
   : ['admin-v2.html'];
- function idleWarm(){warm(initial);}
+ function idleWarm(deadline){
+  // On constrained hardware, reserve CPU/network for actual page requests.
+  if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))return;
+  if(deadline&&deadline.didTimeout)return;
+  warm(initial.slice(0,1));
+ }
  if(typeof requestIdleCallback==='function')requestIdleCallback(idleWarm,{timeout:3500});
  else setTimeout(idleWarm,1800);
 })();

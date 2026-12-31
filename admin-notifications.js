@@ -9,9 +9,11 @@
  const storedTheme=(()=>{try{return localStorage.getItem('g8code.adminWorkspaceAppearance.v1')||'';}catch{return '';}})();
  document.body.classList.toggle('nc-dark',storedTheme==='dark'||(!storedTheme&&matchMedia('(prefers-color-scheme:dark)').matches));
  $('ncTheme').addEventListener('click',()=>{document.body.classList.toggle('nc-dark');try{localStorage.setItem('g8code.adminWorkspaceAppearance.v1',document.body.classList.contains('nc-dark')?'dark':'light');}catch{}});
- const stamp=ms=>new Intl.DateTimeFormat('en-PH',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'}).format(new Date(Number(ms||Date.now())));
+ const stampFormat=new Intl.DateTimeFormat('en-PH',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'});
+ const stamp=ms=>stampFormat.format(new Date(Number(ms||Date.now())));
  const relative=ms=>{const mins=Math.max(0,Math.round((Date.now()-Number(ms||0))/60000));if(mins<1)return 'Just now';if(mins<60)return `${mins}m ago`;if(mins<1440)return `${Math.floor(mins/60)}h ago`;return stamp(ms);};
- const dayKey=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
+ const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'});
+ const dayKey=ms=>dayFormat.format(new Date(ms));
  const isValid=s=>/^[\w-]{1,128}$/.test(String(s||''));
  const fromLogin=new URLSearchParams(window.location.search).get('from')==='login';
  if(fromLogin){const back=$('ncBack');back.href='index.html';back.setAttribute('aria-label','Back to G8Code Login');back.querySelector('span').textContent='Login';try{sessionStorage.setItem('g8code.adminShortcutReturn.v1',String(Date.now()));}catch{}}
@@ -47,7 +49,7 @@
  function updateBadges(){
   const allGroups=groupedUnread();
   const selectedSection=$('ncSection').value||'all';
-  const groups=groupedUnread(selectedSection);
+  const groups=selectedSection==='all'?allGroups:groupedUnread(selectedSection);
   for(const cat of CATS){const amount=cat==='all'?groups.length:groups.filter(g=>g.items[0]?.category===cat).length;
    const badge=document.querySelector(`[data-badge="${cat}"]`);if(badge){badge.hidden=amount<=0;badge.textContent=amount>99?'99+':String(amount);} }
   const total=allGroups.length;
@@ -65,7 +67,7 @@
   let rows=allEvents(),q=$('ncSearch').value.trim().toLocaleLowerCase(),s=$('ncSection').value,status=$('ncStatus').value,date=$('ncDate').value;
   if(category!=='all')rows=rows.filter(e=>e.category===category);
   if(s!=='all')rows=rows.filter(e=>e.section===s);
-  if(date==='today')rows=rows.filter(e=>dayKey(e.atMs)===dayKey(Date.now()));
+  if(date==='today'){const today=dayKey(Date.now());rows=rows.filter(e=>dayKey(e.atMs)===today);}
   if(date==='week')rows=rows.filter(e=>e.atMs>=Date.now()-7*86400000);
   if(date==='month')rows=rows.filter(e=>e.atMs>=Date.now()-30*86400000);
   if(status!=='all')rows=rows.filter(e=>isUnread(e)===(status==='unread'));

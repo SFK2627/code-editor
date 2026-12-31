@@ -223,8 +223,10 @@ const byId = x => String(x || '').trim();
 // Never allow a malformed/legacy RTDB timestamp to clear the entire chat.
 const safeStamp = value => { const n=Number(value); return Number.isFinite(n) && n>0 && n<8640000000000000 ? n : Date.now(); };
 const dateOf = x => new Date(safeStamp(x));
-const formatTime = x => x ? new Intl.DateTimeFormat('en-PH',{hour:'numeric',minute:'2-digit'}).format(dateOf(x)) : '';
-const dayLabel = x => new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric'}).format(dateOf(x));
+const messageTimeFormat = new Intl.DateTimeFormat('en-PH',{hour:'numeric',minute:'2-digit'});
+const formatTime = x => x ? messageTimeFormat.format(dateOf(x)) : '';
+const messageDayFormat = new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',year:'numeric'});
+const dayLabel = x => messageDayFormat.format(dateOf(x));
 const localDayKey = ms => { const d=dateOf(ms); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 function chatDayDividerLabel(firstMessageTime){
  const today=new Date(), yesterday=new Date(today);
@@ -2143,8 +2145,9 @@ function renderMessages(){
  const previousScrollTop=log.scrollTop;
  // Preserve what the user was actually reading, not the scrollHeight delta.
  // A new message appended at the bottom must NOT move an older message.
+ const readingViewport=!g8mFollowLatest?log.getBoundingClientRect():null;
  const readingAnchor=!g8mFollowLatest?[...log.querySelectorAll('.g8m-message[data-message-id]')].find(node=>{
-  const box=node.getBoundingClientRect(),viewport=log.getBoundingClientRect();
+  const box=node.getBoundingClientRect(),viewport=readingViewport;
   return box.bottom>viewport.top+3&&box.top<viewport.bottom-3;
  }):null;
  const readingAnchorKey=readingAnchor?.dataset.chatKey||'';

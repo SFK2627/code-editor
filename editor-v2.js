@@ -101,7 +101,8 @@ function renderPreviewPages(){
  if(key!==previewPageOptionsKey){sel.innerHTML=pages.map(p=>`<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');previewPageOptionsKey=key;}
  if(sel.value!==state.previewPage)sel.value=state.previewPage;
 }
-function refreshLineNumbers(){renderHighlight();const count=input.value.split('\n').length;$('lineNumbers').textContent=Array.from({length:count},(_,i)=>i+1).join('\n');$('lineNumbers').scrollTop=input.scrollTop;$('editorStatus').textContent=input.value.length.toLocaleString()+' chars'+(state.lang==='html'&&htmlTagIssues.length?' · '+htmlTagIssues.length+' tag warning'+(htmlTagIssues.length===1?'':'s'):'');$('editorStatus').title=state.lang==='html'&&htmlTagIssues.length?'Red underline: possible missing or unmatched closing tag':''}
+let lastLineCount=0;
+function refreshLineNumbers(){renderHighlight();const value=input.value;let count=1;for(let i=0;i<value.length;i++){if(value.charCodeAt(i)===10)count++;}if(count!==lastLineCount){$('lineNumbers').textContent=Array.from({length:count},(_,i)=>i+1).join('\n');lastLineCount=count;}$('lineNumbers').scrollTop=input.scrollTop;$('editorStatus').textContent=input.value.length.toLocaleString()+' chars'+(state.lang==='html'&&htmlTagIssues.length?' · '+htmlTagIssues.length+' tag warning'+(htmlTagIssues.length===1?'':'s'):'');$('editorStatus').title=state.lang==='html'&&htmlTagIssues.length?'Red underline: possible missing or unmatched closing tag':''}
 // Lightweight HTML editor lexer with paired/unpaired tag diagnostics.
 // It highlights attribute names and values separately without touching editable text.
 const HTML_VOID_TAGS=new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
@@ -130,8 +131,12 @@ function highlightHtmlTag(tag){const raw=tag.raw;if(tag.comment)return `<span cl
  }
  html+=escapeHTML(rest.slice(cursor));return `<span class="syn-tag-group">${html}</span>`;
 }
+let lastHighlight=null;
 function renderHighlight(){
  const target=$('codeHighlight');if(!target)return;const text=input.value,escape=escapeHTML;
+ const caret=state.lang==='html'&&input.selectionStart===input.selectionEnd?input.selectionStart:-1;
+ if(lastHighlight&&lastHighlight.target===target&&lastHighlight.text===text&&lastHighlight.lang===state.lang&&lastHighlight.caret===caret){target.scrollTop=input.scrollTop;target.scrollLeft=input.scrollLeft;return;}
+ lastHighlight={target,text,lang:state.lang,caret};
  if(text.length>120000){target.textContent=text;htmlTagIssues=[];return}
  if(state.lang==='html'){
   const tags=htmlTokens(text);let result='',last=0;htmlTagIssues=[];

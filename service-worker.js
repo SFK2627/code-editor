@@ -1,7 +1,7 @@
 /* v780: retain Wireframe V14 cache assets and add the desktop-only Code Editor unified toolbar. Never cache Firebase API
  * responses, Firestore records, auth tokens, or any private message payload.
  * No new backend/paid services are required. */
-const CACHE_NAME = 'ict8-connect-v97-mobile-snapshot-1';
+const CACHE_NAME = 'ict8-connect-v99-efficient-1';
 const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html','wireframe-v2.html'];
 const APP_SHELL = ['./','./index.html','./admin-v2.html','./messages.html','./announcements.html',
   './admin-notifications.html','./editor-v2.html','./editor-v2-desktop-toolbar.css','./editor-v2-desktop-toolbar.js','./editor-v2-refinements.css','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-mobile-context.css','./wireframe-mobile-context.js','./wireframe-editing-v11.css','./wireframe-editing-v11.js','./wireframe-live-collab.js','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css','./g8code-admin-login-viewer-v81.js','./g8code-admin-login-viewer-v81.css','./g8code-premium-dark.css?v=20261231-v88'];
@@ -9,12 +9,7 @@ const STATIC_EXTENSIONS = ['html','js','css','webmanifest','json','csv','png','j
 
 // Only a few high-value CSS/JS assets are warmed for likely next pages.
 // They are public static files, never any protected database content.
-const WARM_ASSETS={
-  'messages.html':['messages.css?v=526-watermark-only-v4c21a','messages-chat-styles.css?v=5-1-discord-actions-20261107','messages.js?v=20261219-instant-return-v4'],
-  'announcements.html':['announcements.css?v=810-scheduled-publish','announcements-post-modal.css?v=837-mobile-comments-navigation','announcements.js?v=20261219-instant-return-v4'],
-  'admin-notifications.html':['admin-notifications.css?v=20261108-v11','admin-notifications.js?v=20261219-instant-return-v4'],
-  'editor-v2.html':['editor-v2.css?v=20261231-v88-seamless','editor-v2-desktop-toolbar.css?v=20261222-unified-v2','editor-v2-desktop-toolbar.js?v=20261222-unified-v2','editor-v2-refinements.css?v=20261222-v16','editor-v2.js?v=20261222-v16-results']
-};
+const WARM_ASSETS={"messages.html":["messages.css?v=526-watermark-only-v4c21a","messages-chat-styles.css?v=5-1-discord-actions-20261107","messages.js?v=20261231-v99-perf"],"announcements.html":["announcements.css?v=810-scheduled-publish","announcements-post-modal.css?v=837-mobile-comments-navigation","announcements.js?v=20261231-v99-perf"],"admin-notifications.html":["admin-notifications.css?v=20261108-v11","admin-notifications.js?v=20261231-v99-perf"],"editor-v2.html":["editor-v2.css?v=20261231-v88-seamless","editor-v2-desktop-toolbar.css?v=20261222-unified-v2","editor-v2-desktop-toolbar.js?v=20261222-v18-preview-groups","editor-v2-refinements.css?v=20261222-v20-keyboard-space","editor-v2.js?v=20261231-v99-perf"]};
 
 function shellRequest(name){return new Request(new URL(name,self.registration.scope).href);}
 function isShellRoute(url){
@@ -28,13 +23,37 @@ function navigationResponseOffline(){
   return new Response('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>G8Code offline</title><body style="font:16px system-ui;padding:30px"><h1>G8Code is offline</h1><p>This page is not cached yet. Reconnect and try again.</p><a href="index.html">G8Code Home</a></body></html>',
    {status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 }
+// V99: bounded static warmup so low-end devices are not flooded by speculative downloads.
+async function boundedSettled(items, limit, task){
+  let index=0;
+  await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{
+    while(index<items.length){const item=items[index++];try{await task(item);}catch(_){}}
+  }));
+}
+const warmPending=new Map();
+let warmTail=Promise.resolve();
+function warmPublicAsset(cache,path){
+  const key=shellRequest(path);
+  if(warmPending.has(key.url))return warmPending.get(key.url);
+  const job=warmTail.then(async()=>{
+    if(await cache.match(key))return;
+    const response=await fetch(new Request(key,{cache:'no-cache'}));
+    if(response.ok && ((response.headers.get('Content-Type')||'').includes('text/html') ||
+      ['js','css'].includes(new URL(path,self.registration.scope).pathname.split('.').pop())))
+      await cache.put(key,response);
+  });
+  warmTail=job.catch(()=>{});
+  const pending=job.finally(()=>warmPending.delete(key.url));
+  warmPending.set(key.url,pending);
+  return pending;
+}
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>
-    Promise.allSettled(APP_SHELL.map(path=>cache.add(shellRequest(path))))
+    boundedSettled(APP_SHELL,3,path=>cache.add(shellRequest(path)))
   ).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key))))
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME&&key.startsWith('ict8-connect-')).map(key=>caches.delete(key))))
     .then(()=>self.clients.claim()));
 });
 self.addEventListener('message',event=>{
@@ -43,14 +62,7 @@ self.addEventListener('message',event=>{
   const routes=Array.isArray(event.data.routes)?event.data.routes.filter(name=>SHELL_ROUTES.includes(name)).slice(0,4):[];
   if(!routes.length)return;
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>Promise.allSettled(
-    [...new Set(routes.flatMap(name=>[name,...(WARM_ASSETS[name]||[])]))].map(async path=>{
-      const key=shellRequest(path);
-      if(await cache.match(key))return;
-      const response=await fetch(new Request(key,{cache:'no-cache'}));
-      if(response.ok && ((response.headers.get('Content-Type')||'').includes('text/html') ||
-        ['js','css'].includes(new URL(path,self.registration.scope).pathname.split('.').pop())))
-        await cache.put(key,response.clone());
-    })
+    [...new Set(routes.flatMap(name=>[name,...(WARM_ASSETS[name]||[])]))].map(path=>warmPublicAsset(cache,path))
   )));
 });
 async function fastNavigation(request,event){

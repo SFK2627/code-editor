@@ -65,7 +65,10 @@
     }
     const term = document.querySelector('#lessonTermTabs [data-lesson-term].active');
     const termLabel = document.getElementById('lessonLibraryCurrentTermPill');
-    if (term && termLabel) termLabel.textContent = (term.textContent || 'Current Term').trim().replace(/\s*\d+$/, '') || 'Current Term';
+    if (term && termLabel) {
+      const next = (term.textContent || 'Current Term').trim().replace(/\s*\d+$/, '') || 'Current Term';
+      if (termLabel.textContent !== next) termLabel.textContent = next;
+    }
     const lessonVisible = !lessons.classList.contains('hidden');
     const activityVisible = !activities.classList.contains('hidden');
     if (lessonVisible && !previousLessonVisible) lessons.scrollTop = 0;

@@ -9,7 +9,8 @@ const teacherShortcut=SRC==='login'; // Matches the verified Teacher Messages Ad
 const teachers=new Set((window.MCS_TEACHER_EMAILS||[]).map(x=>String(x).toLowerCase()));
 const state={sdk:null,auth:null,db:null,user:null,teacher:false,profile:null,posts:{},seen:{},directory:{},messageSummaries:{},directoryLoaded:false,summaryLoaded:false,audienceLoadError:false,audienceDiagnostics:null,reactions:{},comments:{},unsubs:[],postUnsubs:[],filter:'all',search:'',audienceFilter:'all',reactorsPostId:'',reactorsFilter:'all',reactorsSearch:'',peopleCache:null,editingId:'',editingBase:null,files:[],selectedSections:new Set(),selectedStudents:new Set(),composerBusy:false,transferBusy:false,viewerUrl:'',viewerFile:null,viewerGallery:[],viewerIndex:0,viewerPost:null,viewerRequest:0,blobOwner:'',commentExpanded:new Set(),commentReactions:{},commentDrafts:{},commentSending:{},commentJustPosted:{},markObserver:null,displayedIds:[],commentOpen:new Set(),replyTargets:{},detailPostId:"",detailMode:"post",detailViewScroll:{post:0,comments:0},detailScrollY:0,detailTrigger:null,detailPreviousOverflow:"",detailUnsubs:[],catalog:{},pickerType:'lesson',backGuardInstalled:false};
 function node(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;}
-function stamp(ms){return ms?new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(ms)):'';}
+const announcementStampFormat=new Intl.DateTimeFormat('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function stamp(ms){return ms?announcementStampFormat.format(new Date(ms)):'';}
 function txt(v,n=200){return String(v??'').trim().slice(0,n);}
 function isTeacher(u){return teachers.has(String(u?.email||'').toLowerCase());}
 function gaFriendlyNotice(message){
