@@ -965,6 +965,21 @@ body.student-home-active.student-reminder-priority #loginLackingReminderOverlay.
   opacity:1 !important;
 }
 </style>
+<style id="g8-v96-standing-sequence">
+#loginLackingReminderOverlay :is(#loginReminderStandingScanCaption,#loginReminderStandingScanMeta)[hidden] {display:none !important;}
+#loginLackingReminderOverlay .login-reminder-standing[data-reveal="scanning"] .login-reminder-standing-head {position:relative;gap:4px !important;padding-bottom:35px !important;}
+#loginLackingReminderOverlay #loginReminderStandingScanCaption {position:absolute;bottom:5px;left:5px;right:5px;text-align:center;font-size:10px;line-height:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9;}
+#loginLackingReminderOverlay #loginReminderStandingScanMeta {position:absolute;bottom:19px;left:5px;right:5px;text-align:center;font-size:10px;line-height:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85;}
+#loginLackingReminderOverlay .login-reminder-standing[data-reveal="scanning"] .login-reminder-standing-badge {font-variant-numeric:tabular-nums;white-space:nowrap !important;max-width:100%;color:#315cb5 !important;background:#eaf0ff !important;border-color:#b8c9f2 !important;}
+#loginLackingReminderOverlay .login-reminder-standing[data-scan-tone="missing"] .login-reminder-standing-badge {color:#a52832 !important;background:#ffe5e8 !important;border-color:#f2b5be !important;}
+#loginLackingReminderOverlay .login-reminder-standing[data-scan-tone="complete"] .login-reminder-standing-badge {color:#14653c !important;background:#e1f6e8 !important;border-color:#abd9b9 !important;}
+#loginLackingReminderOverlay .login-reminder-standing[data-scan-tone="pending"] .login-reminder-standing-badge {color:#80510b !important;background:#fff2d5 !important;border-color:#edcf8e !important;}
+#loginLackingReminderOverlay .login-reminder-standing:is([data-scan-tone="missing"],[data-scan-tone="complete"],[data-scan-tone="pending"]) .login-reminder-standing-badge {font-size:clamp(11px,3.2vw,15px) !important;}
+#loginLackingReminderOverlay .login-reminder-standing[data-reveal="scanning"] .login-reminder-standing-badge i {display:none !important;}
+#loginLackingReminderOverlay .login-reminder-standing[data-reveal="settled"] .login-reminder-standing-badge {animation:g8StandingReveal .45s ease-out both;}
+@keyframes g8StandingReveal {from{transform:scale(.94);opacity:.65;} 65%{transform:scale(1.035);opacity:1;} to{transform:scale(1);opacity:1;}}
+@media(prefers-reduced-motion:reduce){#loginLackingReminderOverlay .login-reminder-standing[data-reveal="settled"] .login-reminder-standing-badge {animation:none;}}
+</style>
 <style id="g8-v93-home-refinement">
 /* Student Home only: one profile row and slightly tighter phone cards.
    Preserve card widths and all existing typography, including container-unit captions. */
@@ -997,6 +1012,16 @@ body.student-home-active.student-reminder-priority #loginLackingReminderOverlay.
     min-height: 89px;
     padding-block: 3px;
   }
+}
+</style>
+<style id="g8-v97-mobile-snapshot-order">
+/* Match the existing Student Home phone breakpoint; desktop/tablet stay unchanged. */
+@media (max-width: 720px) {
+  #studentHomeScreen .sh-summary-grid > .sh-grade { order: 0; }
+  #studentHomeScreen .sh-summary-grid > .sh-recitation { order: 1; }
+  #studentHomeScreen .sh-summary-grid > .sh-done { order: 2; }
+  #studentHomeScreen .sh-summary-grid > .sh-pending { order: 3; }
+  #studentHomeScreen .sh-summary-grid { reading-flow: grid-rows; }
 }
 </style>
 </head>
@@ -2246,7 +2271,7 @@ body.student-home-active.student-reminder-priority #loginLackingReminderOverlay.
               <strong><span class="g8-login-tile-icon" aria-hidden="true">&#127891;</span><span class="lr-label-full">Academic Standing</span><span class="lr-label-short">Standing</span></strong>
               <small data-standing-term-copy="login-subtitle">Running Grade · Current Term</small>
             </span>
-            <span class="login-grade-and-trend"><span id="loginLackingReminderStandingBadge" class="login-reminder-standing-badge" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><b>NOT YET AVAILABLE</b></span><span id="loginGradeTrend" class="student-grade-trend" aria-live="polite"></span></span>
+            <span class="login-grade-and-trend"><span id="loginLackingReminderStandingBadge" class="login-reminder-standing-badge" aria-live="polite" aria-atomic="true"><i aria-hidden="true"></i><b>NOT YET AVAILABLE</b></span><span id="loginGradeTrend" class="student-grade-trend" aria-live="polite"></span></span><span id="loginReminderStandingScanMeta" hidden aria-hidden="true"></span><span id="loginReminderStandingScanCaption" hidden aria-hidden="true"></span>
             
           </summary>
 
@@ -6225,7 +6250,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261231-v94-priority-reminder"></script>
+  <script src="script.js?v=20261231-v96-standing-sequence"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>

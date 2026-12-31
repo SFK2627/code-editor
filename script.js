@@ -3551,6 +3551,7 @@ function closeLoginLackingReminder(options = {}) {
   loginReminderHomeVisit += 1;
   releaseLoginReminderHomeGate();
   cancelLoginReminderProgressAnimation(document.getElementById('loginReminderProgressWidget'));
+  resetLoginReminderStandingReveal();
   loginReminderRecitationRequestToken += 1;
   const alreadyClosed = !loginLackingReminderOverlay || loginLackingReminderOverlay.classList.contains('hidden');
   const handoff = options.continueToHome === true && appSession.mode === 'student' &&
@@ -3914,6 +3915,12 @@ document.getElementById('loginReminderProgressToggle')?.addEventListener('click'
 // V85: animate the displayed progress from zero on a fresh popup opening.
 // Both the count and bar share a single timeline; the real academic percentage
 // and accessible progressbar value remain the teacher-published result.
+const LOGIN_REMINDER_REVEAL_MS = 5000;
+let loginReminderRevealStartedAt = null;
+function loginReminderRevealStart(timestamp) {
+  if (loginReminderRevealStartedAt === null) loginReminderRevealStartedAt = timestamp;
+  return loginReminderRevealStartedAt;
+}
 let loginReminderProgressFrame = 0;
 let loginReminderProgressTarget = null;
 
@@ -3933,7 +3940,7 @@ function updateLoginReminderProgressDisplay(widget, percent, animate, animateCha
   if (loginReminderProgressFrame && loginReminderProgressTarget === percent
       && !loginLackingReminderOverlay.classList.contains('hidden')) return;
   const previousProgress = Number.parseFloat(fill?.style.width || '');
-  const from = animate ? 0 : (Number.isFinite(previousProgress) ? Math.max(0, Math.min(100, previousProgress)) : percent);
+  const from = (animate || (loginReminderStandingReveal && !loginReminderStandingReveal.finished)) ? 0 : (Number.isFinite(previousProgress) ? Math.max(0, Math.min(100, previousProgress)) : percent);
   const shouldAnimate = animate || (animateChanges && Math.abs(from - percent) > 0.01);
   cancelLoginReminderProgressAnimation(widget);
   // Avoid running the earlier CSS width transition on every animation frame.
@@ -3953,7 +3960,8 @@ function updateLoginReminderProgressDisplay(widget, percent, animate, animateCha
   loginReminderProgressTarget = percent;
   paint(from);
   let startedAt = null;
-  const duration = 5000;
+  const duration = LOGIN_REMINDER_REVEAL_MS;
+  let synchronizedReview = null;
   const step = timestamp => {
     if (!widget.isConnected || widget.classList.contains('hidden')
         || loginLackingReminderOverlay.classList.contains('hidden')) {
@@ -3965,8 +3973,13 @@ function updateLoginReminderProgressDisplay(widget, percent, animate, animateCha
       loginReminderProgressFrame = requestAnimationFrame(step);
       return;
     }
+    const review = loginReminderStandingReveal;
+    // The real task sequence drives progress, including its bounded score-loading
+    // wait and any longer duration required to display every task once.
     if (startedAt === null) startedAt = timestamp;
-    const elapsed = Math.max(0, Math.min(1, (timestamp - startedAt) / duration));
+    if (review && (animate || !review.finished)) synchronizedReview = review;
+    const elapsed = synchronizedReview && synchronizedReview === review
+      ? review.phase : Math.max(0, Math.min(1, (timestamp - startedAt) / duration));
     const progress = from + (percent - from) * (1 - (1 - elapsed) ** 1.5);
     if (elapsed < 1) {
       paint(progress);
@@ -3988,6 +4001,7 @@ function canRetainStudyMusicForReminder(settings) {
 function renderLoginLackingReminder(record = null, options = {}) {
   if (!loginLackingReminderOverlay) return false;
   const openingReminder = loginLackingReminderOverlay.classList.contains('hidden');
+  if (openingReminder) resetLoginReminderStandingReveal();
   const settings = normalizeLoginReminderSettings(options.settings || loginReminderSettings);
   const student = appSession.student || {};
   const rawSanitized = record ? sanitizeComplianceStudentRecord(record, { section: student.section || '' }) : null;
@@ -4066,7 +4080,7 @@ function renderLoginLackingReminder(record = null, options = {}) {
 
   // Share one rendering policy with Subject Status; the popup never contains
   // a numeric grade unless current global settings explicitly allow it.
-  renderLoginGradeDisplayParts(state === 'unavailable' ? null : sanitized, { preview: isPreview });
+  renderLoginGradeDisplayParts(state === 'unavailable' ? null : sanitized, { preview: isPreview, animate: settings.animation !== 'off' });
   if (!isPreview && gradeDisplaySettings.displayMode === 'number') loadStudentReleasedGrade().catch(() => {});
 
   if (isPreview) {
@@ -12275,6 +12289,189 @@ function renderStudentGradeDisplayParts(record = null) {
     ? 'Your currently recorded grade is shown numerically when a grade has been published.'
     : 'Your exact numerical grade is not displayed here.';
 }
+// V96: review every published task exactly once, in academic category order.
+// The list is fixed for each scan. Protected score reads only enrich its entries.
+const LOGIN_REMINDER_MIN_TASK_MS = 140;
+const LOGIN_REMINDER_SCORE_WAIT_MS = 2000;
+const LOGIN_REMINDER_SCAN_GROUPS = Object.freeze({ WW: 'Written Works', PT: 'Performance Tasks', TA: 'Exams', OTHER: 'Other Requirements' });
+let loginReminderStandingReveal = null;
+function resetLoginReminderStandingReveal() {
+  loginReminderRevealStartedAt = null;
+  if (loginReminderStandingReveal?.frame) cancelAnimationFrame(loginReminderStandingReveal.frame);
+  loginReminderStandingReveal = null;
+  clearLoginReminderStandingScan();
+}
+function clearLoginReminderStandingScan() {
+  const tile = loginLackingReminderStanding;
+  if (!tile) return;
+  delete tile.dataset.reveal;
+  delete tile.dataset.scanTone;
+  loginLackingReminderStandingBadge?.setAttribute('aria-live', 'polite');
+  for (const id of ['loginReminderStandingScanCaption', 'loginReminderStandingScanMeta']) {
+    const element = document.getElementById(id);
+    if (element) { element.textContent = ''; element.hidden = true; element.removeAttribute('title'); }
+  }
+}
+function paintLoginReminderStandingFinal(final, animate = false) {
+  clearLoginReminderStandingScan();
+  loginLackingReminderStanding.dataset.standing = final.standing;
+  const content = loginLackingReminderStandingBadge.querySelector('b');
+  if (content) content.textContent = final.label;
+  if (loginGradeTrend) loginGradeTrend.innerHTML = final.trend;
+  if (animate) loginLackingReminderStanding.dataset.reveal = 'settled';
+}
+function buildLoginReminderStandingEntries(tasks) {
+  const seen = new Set();
+  const order = Object.keys(LOGIN_REMINDER_SCAN_GROUPS);
+  return (tasks || []).flatMap((task, index) => {
+    const group = complianceTaskScoreGroup(task) || (/exam/i.test(task.category) ? 'TA' : 'OTHER');
+    const key = String(task.id || '').trim().toUpperCase();
+    if (key && seen.has(key)) return [];
+    if (key) seen.add(key);
+    const idNumber = key.match(/(?:^|_)(?:WW|PT|TA)(\d+)(?:$|_)/);
+    const number = idNumber ? Number(idNumber[1]) : Number(task.number) || index + 1;
+    return [{ id: task.id, group, number, index, title: task.title, status: normalizeComplianceStatus(task.status) }];
+  }).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.number - b.number || a.index - b.index);
+}
+function loginReminderStandingEntryValue(reveal, entry) {
+  if (entry.status !== 'complete') return { text: 'MISSING', tone: 'missing' };
+  // Completion status is public to this student; numerical scores are not.
+  if (!gradeDisplaySettings[TASK_SCORE_FIELDS[entry.group]]) return { text: 'COMPLETE', tone: 'complete' };
+  const doc = reveal.scoreDocs.get(entry.group);
+  const score = doc?.scores?.[entry.id];
+  const raw = cleanComplianceScoreValue(score?.rawScore);
+  const highest = cleanComplianceScoreValue(score?.highestScore);
+  if (/^\d+(?:\.\d+)?$/.test(raw)) return { text: /^\d+(?:\.\d+)?$/.test(highest) ? `${raw}/${highest}` : raw, tone: 'score' };
+  return doc ? { text: 'NO SCORE', tone: 'pending' } : { text: 'COMPLETE', tone: 'complete' };
+}
+function paintLoginReminderStandingScan(reveal) {
+  const tile = loginLackingReminderStanding;
+  const content = loginLackingReminderStandingBadge.querySelector('b');
+  const caption = document.getElementById('loginReminderStandingScanCaption');
+  const meta = document.getElementById('loginReminderStandingScanMeta');
+  const entry = reveal.index >= 0 ? reveal.entries[reveal.index] : null;
+  // Once displayed, an entry does not swap values when a late request arrives.
+  // Revoked teacher permissions still hide a previously loaded numeric score.
+  if (entry && !reveal.entryValue) reveal.entryValue = loginReminderStandingEntryValue(reveal, entry);
+  const value = entry ? (reveal.entryValue.tone === 'score' && !gradeDisplaySettings[TASK_SCORE_FIELDS[entry.group]]
+    ? { text: 'COMPLETE', tone: 'complete' } : reveal.entryValue) : { text: '…', tone: 'waiting' };
+  tile.dataset.standing = 'unavailable';
+  tile.dataset.reveal = 'scanning';
+  tile.dataset.scanTone = value.tone;
+  loginLackingReminderStandingBadge.setAttribute('aria-live', 'off');
+  if (content && content.textContent !== value.text) content.textContent = value.text;
+  if (caption) {
+    const title = entry ? entry.title : 'Reviewing results…';
+    caption.hidden = false;
+    if (caption.textContent !== title) { caption.textContent = title; caption.title = title; }
+  }
+  if (meta) {
+    const label = entry ? `${LOGIN_REMINDER_SCAN_GROUPS[entry.group]} · ${reveal.index + 1}/${reveal.entries.length}` : 'Preparing task review';
+    meta.hidden = false;
+    if (meta.textContent !== label) meta.textContent = label;
+  }
+  if (loginGradeTrend && loginGradeTrend.innerHTML) loginGradeTrend.innerHTML = '';
+}
+function requestLoginReminderStandingScores(reveal, record) {
+  if (reveal.startedAt !== null) return;
+  const id = normalizeStudentId(record.studentIdNormalized || record.studentId || record.id);
+  const currentId = normalizeStudentId(appSession.student?.studentId || appSession.student?.studentIdNormalized || appSession.student?.id);
+  const uid = appSession.student?.uid;
+  const groups = Object.keys(TASK_SCORE_FIELDS).filter(group => gradeDisplaySettings[TASK_SCORE_FIELDS[group]] && record.tasks.some(task => complianceTaskScoreGroup(task) === group));
+  const key = JSON.stringify([id, record.term, record.updatedAtMs, groups]);
+  if (reveal.requestKey === key) return;
+  reveal.requestKey = key;
+  reveal.entries = buildLoginReminderStandingEntries(record.tasks);
+  reveal.scoreDocs = new Map();
+  reveal.scoresReady = !id || id !== currentId || !uid || !groups.length || navigator.onLine === false;
+  if (reveal.scoresReady) return;
+  const valid = () => loginReminderStandingReveal === reveal && !reveal.finished && reveal.requestKey === key &&
+    appSession.mode === 'student' && appSession.student?.uid === uid && record.term === currentAcademicTerm() &&
+    !loginLackingReminderOverlay.classList.contains('hidden');
+  (async () => {
+    if (!(await initFirebaseSync()) || !valid()) return;
+    const { getDocFromServer } = firebaseSync.modules;
+    if (typeof getDocFromServer !== 'function') return;
+    await Promise.all(groups.map(async group => {
+      try {
+        const snap = await getDocFromServer(getTaskScoreDocRef(id, group));
+        if (!valid() || !gradeDisplaySettings[TASK_SCORE_FIELDS[group]] || snap?.metadata?.fromCache === true) return;
+        const data = snapshotExists(snap) ? snapshotData(snap) : null;
+        if (!data || data.term !== record.term || Number(data.updatedAtMs) !== Number(record.updatedAtMs)) return;
+        reveal.scoreDocs.set(group, data);
+      } catch (_) { /* The public completion status remains available. */ }
+    }));
+  })().catch(() => {}).finally(() => { if (valid()) reveal.scoresReady = true; });
+}
+function updateLoginReminderStandingReveal(record, final, options) {
+  const enabled = options.animate !== false && loginLackingReminderOverlay.dataset.animation !== 'off' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const currentId = normalizeStudentId(appSession.student?.studentId || appSession.student?.studentIdNormalized || appSession.student?.id);
+  const ownRecord = record && currentId && normalizeStudentId(record.studentIdNormalized || record.studentId || record.id) === currentId;
+  const eligible = enabled && !options.preview && appSession.mode === 'student' && ownRecord &&
+    (record.tasks.length || final.standing !== 'unavailable');
+  let reveal = loginReminderStandingReveal;
+  if (!eligible) {
+    if (reveal?.frame) cancelAnimationFrame(reveal.frame);
+    if (reveal) { reveal.finished = true; reveal.phase = 1; reveal.entries = []; reveal.scoreDocs.clear(); }
+    paintLoginReminderStandingFinal(final);
+    return;
+  }
+  if (reveal?.finished) { paintLoginReminderStandingFinal(final); return; }
+  if (!reveal) {
+    reveal = { frame: 0, startedAt: null, waitStartedAt: null, slotStartedAt: null, index: -1, phase: 0,
+      entries: [], scoreDocs: new Map(), scoresReady: false, requestKey: '', finished: false, final,
+      uid: appSession.student?.uid, term: record.term, entryValue: null };
+    loginReminderStandingReveal = reveal;
+  }
+  reveal.final = final;
+  requestLoginReminderStandingScores(reveal, record);
+  paintLoginReminderStandingScan(reveal);
+  if (reveal.frame) return;
+  const step = timestamp => {
+    if (loginReminderStandingReveal !== reveal || reveal.finished) return;
+    if (loginLackingReminderOverlay.classList.contains('hidden') || appSession.mode !== 'student' ||
+        appSession.student?.uid !== reveal.uid || currentAcademicTerm() !== reveal.term) {
+      resetLoginReminderStandingReveal(); return;
+    }
+    if (!loginLackingReminderOverlay.classList.contains('is-visible')) {
+      reveal.frame = requestAnimationFrame(step); return;
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish = () => {
+      reveal.frame = 0; reveal.finished = true; reveal.phase = 1;
+      reveal.entries = []; reveal.scoreDocs.clear(); reveal.entryValue = null;
+      paintLoginReminderStandingFinal(reveal.final, !reduced);
+    };
+    if (reduced) { finish(); return; }
+    if (reveal.startedAt === null) {
+      if (reveal.waitStartedAt === null) reveal.waitStartedAt = timestamp;
+      if (!reveal.scoresReady && timestamp - reveal.waitStartedAt < LOGIN_REMINDER_SCORE_WAIT_MS) {
+        reveal.frame = requestAnimationFrame(step); return;
+      }
+      reveal.startedAt = timestamp;
+      loginReminderRevealStart(timestamp);
+      reveal.slotStartedAt = timestamp;
+      reveal.index = reveal.entries.length ? 0 : -1;
+      reveal.slotMs = Math.max(LOGIN_REMINDER_MIN_TASK_MS, LOGIN_REMINDER_REVEAL_MS / Math.max(1, reveal.entries.length));
+    }
+    const count = Math.max(1, reveal.entries.length);
+    let fraction = Math.min(1, Math.max(0, (timestamp - reveal.slotStartedAt) / reveal.slotMs));
+    if (fraction >= 1) {
+      if (reveal.index >= count - 1 || reveal.index < 0) { finish(); return; }
+      // Never jump to a later index after a dropped frame or a background tab.
+      // Give every task its own visible slot, even if this extends the review.
+      reveal.index += 1;
+      reveal.entryValue = null;
+      reveal.slotStartedAt = timestamp;
+      fraction = 0;
+    }
+    reveal.phase = Math.min(1, (Math.max(0, reveal.index) + fraction) / count);
+    paintLoginReminderStandingScan(reveal);
+    reveal.frame = requestAnimationFrame(step);
+  };
+  reveal.frame = requestAnimationFrame(step);
+}
 function renderLoginGradeDisplayParts(record = null, options = {}) {
   if (!loginLackingReminderStanding || !loginLackingReminderStandingBadge) return;
   const colorOnly = gradeDisplaySettings.displayMode === 'color';
@@ -12301,12 +12498,9 @@ function renderLoginGradeDisplayParts(record = null, options = {}) {
   const sanitized = record ? sanitizeComplianceStudentRecord(record) : null;
   const matched = sanitized && sanitized.term === activeTerm;
   const standing = matched ? safeComplianceStanding(sanitized.standingColor) : 'unavailable';
-  loginLackingReminderStanding.dataset.standing = standing;
   const label = studentGradeDisplayText(standing, matched ? sanitized : null, options);
-  const content = loginLackingReminderStandingBadge.querySelector('b');
-  if (content) content.textContent = label;
-  if (loginGradeTrend) loginGradeTrend.innerHTML = matched && standing !== 'unavailable'
-    ? buildGradeTrendMarkup(sanitized.gradeTrend, sanitized.term) : '';
+  const trend = matched && standing !== 'unavailable' ? buildGradeTrendMarkup(sanitized.gradeTrend, sanitized.term) : '';
+  updateLoginReminderStandingReveal(matched ? sanitized : null, { standing, label, trend }, options);
   if (loginGradePrivacyNote) loginGradePrivacyNote.textContent = gradeDisplaySettings.displayMode === 'number'
     ? 'Your numeric grade reflects the grade currently recorded for this term.'
     : 'Your exact numerical grade is not shown here.';
@@ -12316,7 +12510,7 @@ function refreshVisibleGradeDisplays() {
   renderStudentHome();
   if (loginLackingReminderOverlay && !loginLackingReminderOverlay.classList.contains('hidden')) {
     const preview = loginLackingReminderOverlay.dataset.preview === 'true';
-    if (!preview) renderLoginGradeDisplayParts(gradeDisplayCurrentRecord());
+    if (!preview) renderLoginGradeDisplayParts(gradeDisplayCurrentRecord() || (loginReminderStandingReveal && !loginReminderStandingReveal.finished ? getPriorityReminderCachedRecord() : null));
   }
 }
 function syncGradeDisplayAdminControls() {
