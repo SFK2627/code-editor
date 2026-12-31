@@ -701,6 +701,38 @@ html.wf-standalone-booting body > #appDialogOverlay:not(.hidden) {
 <link rel="stylesheet" href="wireframe-editing-v11.css?v=14-compact-desktop">
 <link rel="stylesheet" href="g8code-v11-collab-roles.css?v=11">
 <link rel="stylesheet" href="g8code-premium-dark.css?v=20261231-v88" />
+<style id="g8-v105-reminder-name-first">
+/* Keep the greeting prominent in every reminder state, including live updates. */
+#loginLackingReminderOverlay[data-state] .login-lacking-reminder-hero > div:last-child {
+  display:flex !important; flex-direction:column !important;
+  justify-content:center !important; min-width:0 !important;
+}
+#loginLackingReminderOverlay[data-state] .login-lacking-reminder-hero .section-kicker {order:1;}
+#loginLackingReminderOverlay[data-state] .login-lacking-reminder-hero #loginLackingReminderStudent {
+  order:2 !important; margin:2px 0 3px !important;
+  font-size:clamp(1.24rem,2.3vw,1.8rem) !important;
+  line-height:1.13 !important; font-weight:900 !important;
+  letter-spacing:-.028em !important;
+  color:var(--lr-text,var(--modal-appearance-ink,inherit)) !important;
+  overflow-wrap:anywhere !important; white-space:normal !important;
+}
+#loginLackingReminderOverlay[data-state] .login-lacking-reminder-hero #loginLackingReminderTitle {
+  order:3 !important; margin:0 !important;
+  font-size:clamp(.88rem,1.5vw,1.02rem) !important;
+  line-height:1.24 !important; font-weight:650 !important;
+  letter-spacing:0 !important;
+  color:var(--lr-sub,var(--modal-appearance-muted,inherit)) !important;
+  overflow-wrap:anywhere !important; white-space:normal !important;
+}
+@media (max-width:760px) {
+  #loginLackingReminderOverlay[data-state] .login-lacking-reminder-hero #loginLackingReminderStudent {
+    font-size:clamp(1.1rem,4.5vw,1.32rem) !important;
+  }
+  #loginLackingReminderOverlay[data-state] .login-lacking-reminder-hero #loginLackingReminderTitle {
+    font-size:clamp(.82rem,3.2vw,.93rem) !important;
+  }
+}
+</style>
 </head>
 <body class="entry-gate-active">
 <div id="wfStandaloneBootCover" role="status" aria-live="polite" aria-label="Opening Wireframe Studio">
@@ -1878,8 +1910,8 @@ html.wf-standalone-booting body > #appDialogOverlay:not(.hidden) {
         <div id="loginLackingReminderIcon" class="login-lacking-reminder-icon" aria-hidden="true">📌</div>
         <div>
           <p id="loginLackingReminderEyebrow" class="section-kicker">Login Reminder</p>
-          <h2 id="loginLackingReminderTitle">Subject Status Reminder</h2>
           <p id="loginLackingReminderStudent" class="login-lacking-reminder-student"></p>
+          <h2 id="loginLackingReminderTitle">Subject Status Reminder</h2>
         </div>
       </div>
       <div id="loginLackingReminderMeta" class="login-lacking-reminder-meta" aria-label="Reminder details"></div>

@@ -1,7 +1,7 @@
 /* v780: retain Wireframe V14 cache assets and add the desktop-only Code Editor unified toolbar. Never cache Firebase API
  * responses, Firestore records, auth tokens, or any private message payload.
  * No new backend/paid services are required. */
-const CACHE_NAME = 'ict8-connect-v104-publish-hotfix-1';
+const CACHE_NAME = 'ict8-connect-v105-reminder-name-first-1';
 const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html','wireframe-v2.html'];
 const APP_SHELL = ['./','./index.html','./admin-v2.html','./messages.html','./announcements.html',
   './admin-notifications.html','./editor-v2.html','./editor-v2-desktop-toolbar.css','./editor-v2-desktop-toolbar.js','./editor-v2-refinements.css','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-mobile-context.css','./wireframe-mobile-context.js','./wireframe-editing-v11.css','./wireframe-editing-v11.js','./wireframe-live-collab.js','./firebase-config.js','./g8-project-epochs.js','./g8code-fast-nav.js','./g8code-fast-nav.css','./g8code-admin-login-viewer-v81.js','./g8code-admin-login-viewer-v81.css','./g8code-premium-dark.css?v=20261231-v88'];
