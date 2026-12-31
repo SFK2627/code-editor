@@ -1285,6 +1285,11 @@ let loginReminderSettings = normalizeLoginReminderSettings(
   loadJSON(STORAGE_KEYS.loginReminderSettings, DEFAULT_LOGIN_REMINDER_SETTINGS)
 );
 let loginReminderPendingAfterPasswordLogin = false;
+// V94: one priority reminder decision per actual Home visit.
+let loginReminderHomeVisit = 0;
+function releaseLoginReminderHomeGate() {
+  document.body.classList.remove('student-reminder-priority');
+}
 let loginReminderAudio = null;
 let loginReminderMusicSessionToken = 0;
 // ONE audio instance is shared between the post-login reminder and Student Home.
@@ -3345,6 +3350,7 @@ async function playStudentHomeMusic() {
 // after-login modal. Start from saved progress on that route too.
 function ensureStudentHomeMusicPlayback() {
   if (!studentMusicPlaybackAllowed() || loginReminderPendingAfterPasswordLogin ||
+      document.body.classList.contains('student-reminder-priority') ||
       studentHomeMusic.handoffPending || studentHomeMusic.off || studentHomeMusic.userPaused ||
       document.body.classList.contains('login-lacking-reminder-open') ||
       loginReminderAudio || studentHomeMusic.startPromise) return;
@@ -3542,6 +3548,9 @@ if (studentHomeScreen && typeof MutationObserver !== 'undefined') {
 }
 
 function closeLoginLackingReminder(options = {}) {
+  loginReminderHomeVisit += 1;
+  releaseLoginReminderHomeGate();
+  cancelLoginReminderProgressAnimation(document.getElementById('loginReminderProgressWidget'));
   loginReminderRecitationRequestToken += 1;
   const alreadyClosed = !loginLackingReminderOverlay || loginLackingReminderOverlay.classList.contains('hidden');
   const handoff = options.continueToHome === true && appSession.mode === 'student' &&
@@ -3915,14 +3924,17 @@ function cancelLoginReminderProgressAnimation(widget) {
   widget?.setAttribute('aria-live', 'polite');
 }
 
-function updateLoginReminderProgressDisplay(widget, percent, animate) {
+function updateLoginReminderProgressDisplay(widget, percent, animate, animateChanges = false) {
   const value = document.getElementById('loginReminderProgressValue');
   const fill = document.getElementById('loginReminderProgressFill');
   const track = widget.querySelector('[role="progressbar"]');
   track?.setAttribute('aria-valuenow', String(percent));
   // A live refresh with the same target must not restart a running animation.
-  if (!animate && loginReminderProgressFrame && loginReminderProgressTarget === percent
+  if (loginReminderProgressFrame && loginReminderProgressTarget === percent
       && !loginLackingReminderOverlay.classList.contains('hidden')) return;
+  const previousProgress = Number.parseFloat(fill?.style.width || '');
+  const from = animate ? 0 : (Number.isFinite(previousProgress) ? Math.max(0, Math.min(100, previousProgress)) : percent);
+  const shouldAnimate = animate || (animateChanges && Math.abs(from - percent) > 0.01);
   cancelLoginReminderProgressAnimation(widget);
   // Avoid running the earlier CSS width transition on every animation frame.
   fill?.style.setProperty('transition', 'none', 'important');
@@ -3931,7 +3943,7 @@ function updateLoginReminderProgressDisplay(widget, percent, animate) {
     const label = Math.round(progress) + '%';
     if (value && value.textContent !== label) value.textContent = label;
   };
-  if (!animate || percent === 0 || !value || !fill
+  if (!shouldAnimate || from === percent || !value || !fill
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     paint(percent);
     return;
@@ -3939,9 +3951,9 @@ function updateLoginReminderProgressDisplay(widget, percent, animate) {
   // Suppress a stream of intermediate percentage announcements.
   widget.setAttribute('aria-live', 'off');
   loginReminderProgressTarget = percent;
-  paint(0);
+  paint(from);
   let startedAt = null;
-  const duration = 1050;
+  const duration = 5000;
   const step = timestamp => {
     if (!widget.isConnected || widget.classList.contains('hidden')
         || loginLackingReminderOverlay.classList.contains('hidden')) {
@@ -3955,7 +3967,7 @@ function updateLoginReminderProgressDisplay(widget, percent, animate) {
     }
     if (startedAt === null) startedAt = timestamp;
     const elapsed = Math.max(0, Math.min(1, (timestamp - startedAt) / duration));
-    const progress = percent * (1 - (1 - elapsed) ** 2);
+    const progress = from + (percent - from) * (1 - (1 - elapsed) ** 1.5);
     if (elapsed < 1) {
       paint(progress);
       loginReminderProgressFrame = requestAnimationFrame(step);
@@ -3997,11 +4009,12 @@ function renderLoginLackingReminder(record = null, options = {}) {
   const visibleTasks=Array.isArray(sanitized?.tasks)?sanitized.tasks:[];
   if(progressWidget){
     const total=visibleTasks.length;
+    const firstProgress = progressWidget.classList.contains('hidden');
     progressWidget.classList.toggle('hidden',!total);
     if(total){
       const done=visibleTasks.filter(t=>normalizeComplianceStatus(t.status)==='complete').length;
       const percent=Math.round(done/total*100);
-      updateLoginReminderProgressDisplay(progressWidget, percent, openingReminder && settings.animation !== 'off');
+      updateLoginReminderProgressDisplay(progressWidget, percent, (openingReminder || firstProgress) && settings.animation !== 'off', settings.animation !== 'off');
       const breakdown=document.getElementById('loginReminderProgressBreakdown');if(breakdown){breakdown.textContent=`${done} of ${total} published tasks completed`;breakdown.classList.add('hidden')}
       const toggle=document.getElementById('loginReminderProgressToggle');if(toggle)toggle.setAttribute('aria-expanded','false');
     } else {
@@ -4099,11 +4112,25 @@ function renderLoginLackingReminder(record = null, options = {}) {
     }
   }
 
+  if (options.loading === true && !sanitized && !stalePublishedTerm) {
+    if (loginLackingReminderTitle) loginLackingReminderTitle.textContent = 'Checking Your Subject Status';
+    if (loginLackingReminderMessage) loginLackingReminderMessage.textContent = 'Loading your published requirements… You may continue at any time.';
+    if (loginLackingReminderMeta) loginLackingReminderMeta.innerHTML = '<span class="neutral">Checking published status…</span>';
+    if (loginLackingReminderList) loginLackingReminderList.innerHTML = '<div class="login-lacking-reminder-empty neutral">Checking for your latest teacher update.</div>';
+  }
   loginLackingReminderOverlay.classList.remove('hidden');
   document.body.classList.add('login-lacking-reminder-open');
+  // Data updates must not restart the shared music or modal entrance.
+  if (!openingReminder && !isPreview) {
+    scheduleLoginLackingReminderViewportFit(0);
+    return true;
+  }
   const retainMusic = !isPreview && !options.freshLogin && canRetainStudyMusicForReminder(settings);
   const reminderMusicSessionToken = retainMusic ? loginReminderMusicSessionToken : beginLoginReminderMusicSession();
+  // Priority Home opening is visible in the first paint, not a later frame.
+  if (options.priority) loginLackingReminderOverlay.classList.add('is-visible');
   requestAnimationFrame(() => {
+    if (loginLackingReminderOverlay.classList.contains('hidden')) return;
     loginLackingReminderOverlay.classList.add('is-visible');
     scheduleLoginLackingReminderViewportFit(0);
   });
@@ -4144,76 +4171,65 @@ async function getLoginReminderComplianceRecord() {
 
 function studentReminderPreferenceKey(){return `g8code.reminder.everyVisit.v1.${appSession.student?.uid||'guest'}`;}
 function reminderOnEveryVisit(){try{return localStorage.getItem(studentReminderPreferenceKey())==='true'}catch{return false}}
+// Reuse only the authenticated student's own current in-memory/cache record.
+function getPriorityReminderCachedRecord() {
+  const student = appSession.student;
+  const studentId = student?.studentId || student?.studentIdNormalized || student?.id;
+  if (!studentId) return null;
+  const matches = record => record && areStudentIdsEquivalent(record.studentId || record.id, studentId);
+  if (matches(studentComplianceRecord)) return studentComplianceRecord;
+  const cached = getSelectiveFirestoreCachedValue(`subjectCompliance:${studentId}`);
+  const record = cached?.exists ? { id: cached.id || studentId, ...cached.data } : null;
+  return matches(record) ? record : null;
+}
+
 async function showLoginLackingReminderAfterLogin(options = {}) {
-  // V2.30: the Student Status Reminder belongs to Student Home only.
-  // Do NOT consume the fresh-login flag on My Projects: the first real Home
-  // entry may still need it. Also refuse delayed/asynchronous off-page popups.
-  if (options.dismissRoute === 'projects' ||
-      appSession.mode !== 'student' || !appSession.student ||
-      !document.body.classList.contains('student-home-active') ||
-      studentHomeScreen?.classList.contains('hidden')) return false;
-  const isFreshLogin = loginReminderPendingAfterPasswordLogin;
-  loginReminderPendingAfterPasswordLogin = false;
-  // Default: fresh password login; optionally every new Student Home visit.
-  if (!options.preview && !isFreshLogin && !reminderOnEveryVisit()) return false;
-  if (loginLackingReminderOverlay && !loginLackingReminderOverlay.classList.contains('hidden')) return false;
-  const dismissRoute = 'home';
-  const openingStudentUid = appSession.student.uid;
-  const visitStillCurrent = () => appSession.mode === 'student' &&
-    appSession.student?.uid === openingStudentUid &&
+  const visit = options.visit;
+  const openingStudentUid = appSession.student?.uid;
+  const visitStillCurrent = () => loginReminderHomeVisit === visit &&
+    appSession.mode === 'student' && appSession.student?.uid === openingStudentUid &&
     document.body.classList.contains('student-home-active') &&
     !studentHomeScreen?.classList.contains('hidden');
+  if (!visitStillCurrent() || !openingStudentUid) return false;
+  const isFreshLogin = loginReminderPendingAfterPasswordLogin;
+  loginReminderPendingAfterPasswordLogin = false;
+  if (!isFreshLogin && !reminderOnEveryVisit()) return false;
+  if (!loginLackingReminderOverlay?.classList.contains('hidden')) return false;
 
-  // Let the selected screen paint first so the reminder never blocks route setup.
-  await new Promise(resolve => window.setTimeout(resolve, 120));
-
-  // v652: refresh published teacher theme/text when the student opens the
-  // popup. Only one server read per minute; an offline session keeps last-known
-  // settings. No new settings panel or direct student write is introduced.
-  try {
-    const rootDoc = await readCloudActivitiesDocument({ force: navigator.onLine !== false });
-    if (rootDoc?.data?.loginReminderSettings) {
-      persistLoginReminderSettings(rootDoc.data.loginReminderSettings);
+  // Published settings saved on this device give the warm path no network wait.
+  // A cold start or last-known disabled setting gets a bounded refresh first.
+  const savedSettings = loadJSON(STORAGE_KEYS.loginReminderSettings, null);
+  const cachedRoot = getSelectiveFirestoreCachedValue('rootDocument:activities-lessons-settings');
+  const knownSettings = cachedRoot?.data?.loginReminderSettings || savedSettings;
+  if (cachedRoot?.data?.loginReminderSettings) persistLoginReminderSettings(cachedRoot.data.loginReminderSettings);
+  if (cachedRoot?.data?.academicTermSettings) persistAcademicTermSettings(cachedRoot.data.academicTermSettings);
+  const refreshSettings = (async () => {
+    try {
+      if (!(await initFirebaseSync())) return;
+      const rootDoc = await readCloudActivitiesDocument({ force: navigator.onLine !== false });
+      if (rootDoc?.data?.loginReminderSettings) persistLoginReminderSettings(rootDoc.data.loginReminderSettings);
+      if (rootDoc?.data?.academicTermSettings) persistAcademicTermSettings(rootDoc.data.academicTermSettings);
+      // A newly disabled teacher setting must not leave a stale modal open.
+      if (visitStillCurrent() && !loginReminderSettings.enabled &&
+          !loginLackingReminderOverlay.classList.contains('hidden')) {
+        closeLoginLackingReminder({ continueToHome: true });
+        syncStudentHomeMusicRoute();
+      }
+    } catch (error) {
+      console.info('Using saved Login Reminder settings while the network is unavailable.', error);
     }
-    if (rootDoc?.data?.academicTermSettings) {
-      persistAcademicTermSettings(rootDoc.data.academicTermSettings);
-    }
-  } catch (error) {
-    console.info('Using saved Login Reminder settings while the network is unavailable.', error);
+  })();
+  if (navigator.onLine !== false && (!knownSettings || knownSettings.enabled === false)) {
+    await withTimeout(refreshSettings, 1600, 'Reminder settings check timed out.').catch(() => {});
   }
-
   const settings = normalizeLoginReminderSettings(loginReminderSettings);
   if (!settings.enabled || !visitStillCurrent()) return false;
-  if (loginLackingReminderOverlay && !loginLackingReminderOverlay.classList.contains('hidden')) return false;
-  if (loginLackingReminderOverlay) loginLackingReminderOverlay.dataset.dismissRoute = dismissRoute;
-
-  // Start analyzing the first reminder track before the modal finishes opening.
-  // If the compliance record is already in memory this still runs in parallel;
-  // if a lookup is needed, that network time becomes free pre-analysis time.
-  if (settings.musicEnabled && loginReminderSelectedResolvedTracks(settings).length &&
-      (isFreshLogin || !canRetainStudyMusicForReminder(settings))) {
-    const signature = loginReminderPlaylistSignature(settings);
-    if (loginReminderPlayback.signature !== signature || !loginReminderPlayback.order.length) {
-      buildLoginReminderPlaybackCycle(settings, loginReminderPlayback);
-      loginReminderPlayback.position = 0;
-    }
-    prewarmLoginReminderCurrentAndNext(settings);
-  }
-
-  // showStudentDashboard() has already loaded Subject Status. Reuse that record
-  // when available so the popup does not add another Firestore read.
-  if (studentComplianceRecord) {
-    const sanitized = sanitizeComplianceStudentRecord(studentComplianceRecord);
-    const state = Number(sanitized.summary?.missing || 0) > 0 ? 'missing' : 'complete';
-    const shown = renderLoginLackingReminder(studentComplianceRecord, { state, settings, freshLogin: isFreshLogin });
-    if (shown) refreshLoginReminderRecitationPoints().catch(() => {});
-    return shown;
-  }
-
-  // If no record is currently in memory, use the cached/fallback lookup.
-  const result = await getLoginReminderComplianceRecord();
-  if (!visitStillCurrent()) return false;
-  const shown = renderLoginLackingReminder(result.record, { state: result.state, settings, freshLogin: isFreshLogin });
+  if (!loginLackingReminderOverlay.classList.contains('hidden')) return false;
+  loginLackingReminderOverlay.dataset.dismissRoute = 'home';
+  const record = getPriorityReminderCachedRecord();
+  const shown = renderLoginLackingReminder(record, {
+    settings, freshLogin: isFreshLogin, priority: true, loading: !record
+  });
   if (shown) refreshLoginReminderRecitationPoints().catch(() => {});
   return shown;
 }
@@ -10045,6 +10061,8 @@ function updateAppHeaderForSession({ forceTypewriter = false } = {}) {
 
 
 function hideAllStudentScreens() {
+  loginReminderHomeVisit += 1;
+  releaseLoginReminderHomeGate();
   hideGuestHome();
   studentLoginOverlay?.classList.add('hidden');
   changePasswordOverlay?.classList.add('hidden');
@@ -10311,7 +10329,7 @@ async function activateStudentSession(profile, { showDashboard = true, suppressS
     }
 
     if (showDashboard) {
-      await showStudentHome({ suppressStatusReminder, deferRefresh: fastHandoff, skipVisitReminder: fastHandoff });
+      await showStudentHome({ suppressStatusReminder, deferRefresh: fastHandoff, skipVisitReminder: fastHandoff && new URLSearchParams(window.location.search).has('gaOpen') });
     } else {
       hideEntryGate();
       closeStudentLogin();
@@ -10815,7 +10833,7 @@ async function g8mResumeStudentReturn(user, profile) {
     if (appSession.mode !== 'student' || appSession.student?.uid !== user.uid) {
       await activateStudentSession(profile, { suppressStatusReminder: true, resumeSession: true, fastHandoff: true });
     } else {
-      await showStudentHome({ suppressStatusReminder: true, skipVisitReminder: true, deferRefresh: true });
+      await showStudentHome({ suppressStatusReminder: true, skipVisitReminder: new URLSearchParams(window.location.search).has('gaOpen'), deferRefresh: true });
     }
     if (document.body.classList.contains('student-home-active')) {
       const url = new URL(window.location.href);
@@ -11120,6 +11138,8 @@ document.getElementById('guestHomeReturnEditor')?.addEventListener('click',()=>{
 // create a new collection, new grading logic, or extra student permissions.
 // ---------------------------------------------------------------------------
 function hideStudentHome() {
+  loginReminderHomeVisit += 1;
+  releaseLoginReminderHomeGate();
   studentHomeScreen?.classList.add('hidden');
   document.body.classList.remove('student-home-active');
   if (studentMusicStudyPagesEnabled()) {
@@ -11127,6 +11147,14 @@ function hideStudentHome() {
     // classes. Never pause/play in the transient gap between two allowed pages.
     Promise.resolve().then(() => syncStudentHomeMusicRoute());
   } else syncStudentHomeMusicRoute();
+}
+
+// Use the newest saved project regardless of the dashboard's display order.
+function getStudentHomeLatestProject(projects = appSession.projects) {
+  return (Array.isArray(projects) ? projects : []).reduce((latest, project) => {
+    if (!project || !String(project.id || '').trim()) return latest;
+    return !latest || getProjectUpdatedAtMs(project) > getProjectUpdatedAtMs(latest) ? project : latest;
+  }, null);
 }
 
 function renderStudentHome() {
@@ -11137,6 +11165,10 @@ function renderStudentHome() {
   put('studentHomeSection', student.section ? `Grade 8 · ${getStudentSectionNameOnly(student)}` : 'Grade 8');
   put('studentHomeStudentId', student.studentId || student.studentIdNormalized || 'ICT 8 Student');
   put('studentHomeCurrentTerm', complianceTermFriendlyLabel(currentAcademicTerm()) || 'Current Term');
+  for (const id of ['studentHomeSection', 'studentHomeStudentId', 'studentHomeCurrentTerm']) {
+    const pill = document.getElementById(id);
+    if (pill) pill.title = pill.textContent;
+  }
 
   // Respect admin-controlled numeric/color grade visibility and active term.
   // Never infer a number from a color band; this uses the same helper as the login modal.
@@ -11181,10 +11213,17 @@ function renderStudentHome() {
   const projects = Array.isArray(appSession.projects) ? appSession.projects : [];
   const projectCount = projects.length;
   put('studentHomeProjectCount', projectCount);
-  const latestProject = projects[0] || null;
+  const latestProject = getStudentHomeLatestProject(projects);
+  const recentButton = document.getElementById('studentHomeRecentProjectBtn');
   put('studentHomeRecentProject', latestProject?.name ? `Latest: ${latestProject.name}` : 'Saved code and wireframes');
   put('studentHomeLatestProject', latestProject?.name || 'No projects yet');
-  put('studentHomeLatestProjectMeta', latestProject ? 'Continue editing your saved project in My Projects.' : 'Create your first project in My Projects.');
+  put('studentHomeLatestProjectMeta', latestProject
+    ? (recentButton ? 'Continue editing your saved project.' : 'Continue editing your saved project in My Projects.')
+    : 'Create your first project in My Projects.');
+  if (recentButton) {
+    recentButton.dataset.projectId = latestProject ? String(latestProject.id) : '';
+    recentButton.textContent = latestProject ? 'Continue Project →' : 'Go to My Projects →';
+  }
 
   // Code Explorer owns its progress data; mirror its existing summary, not a new query.
   const explorerPercentText = document.getElementById('dashboardExplorerOverallText')?.textContent || '0% overall';
@@ -11215,10 +11254,16 @@ async function showStudentHome(options = {}) {
   // Re-rendering the already-open Home is not a new visit. Do not close an
   // existing reminder when the student opted into seeing it on every visit.
   if (alreadyHome && options.suppressStatusReminder) {
-    if (!reminderOnEveryVisit() || options.skipVisitReminder === true) closeLoginLackingReminder();
+    if (options.skipVisitReminder === true || (!reminderOnEveryVisit() && !document.body.classList.contains('student-reminder-priority'))) closeLoginLackingReminder();
     renderStudentHome();
     return;
   }
+  const visit = ++loginReminderHomeVisit;
+  const uid = appSession.student.uid;
+  const eligible = options.skipVisitReminder !== true &&
+    (loginReminderPendingAfterPasswordLogin || reminderOnEveryVisit());
+  // Before exposing Home, cover its contents for the complete priority visit.
+  document.body.classList.toggle('student-reminder-priority', eligible);
   // Preserve dirty editor/wireframe recovery before navigating directly Home.
   if (appSession.currentProjectId && options.skipProjectFlush !== true) {
     try {
@@ -11245,27 +11290,45 @@ async function showStudentHome(options = {}) {
   document.body.classList.remove('student-auth-open','lesson-viewer-active','given-activities-active','wireframe-maker-active');
   document.body.classList.add('student-dashboard-active','student-home-active');
   studentHomeScreen?.classList.remove('hidden');
-  syncStudentHomeMusicRoute();
   studentHomeScreen?.scrollTo({ top: 0, behavior: 'auto' });
+  // Decide/open the reminder before starting unrelated Home rendering and reads.
+  const reminder = eligible
+    ? showLoginLackingReminderAfterLogin({ visit }).catch(error => {
+        console.warn('Could not open student status reminder.', error);
+        return false;
+      })
+    : Promise.resolve(false);
+  if (!eligible) closeLoginLackingReminder();
+  const shown = await reminder;
+  const sameHome = () => appSession.student?.uid === uid &&
+    document.body.classList.contains('student-home-active') && !studentHomeScreen?.classList.contains('hidden');
+  if (!sameHome()) {
+    if (loginReminderHomeVisit === visit) releaseLoginReminderHomeGate();
+    return;
+  }
+  if (eligible && loginReminderHomeVisit === visit && !shown) releaseLoginReminderHomeGate();
+  syncStudentHomeMusicRoute();
   renderStudentHome();
   try { window.renderCodeExplorerDashboardSummary?.(); } catch (_) {}
   if (typeof window.refreshCodeInboxSnapshot === 'function') window.refreshCodeInboxSnapshot().catch(() => {});
   queueStudentPresenceUpdate({ currentView: 'dashboard', activityGroup: 'Student Home', activityLabel: 'On Student Home' }, { force: true });
   startStudentComplianceLiveUpdates().catch(() => {});
   startStudentGradeDisplayWatch().catch(() => {});
-  const refresh = Promise.allSettled([loadStudentProjects(),loadStudentComplianceStatus({silent: Boolean(studentComplianceRecord)})]);
-  if (options.deferRefresh) {
-    refresh.then(() => renderStudentHome()).catch(() => {});
-  } else {
-    await refresh;
-    renderStudentHome();
-  }
-  if (!document.body.classList.contains('student-home-active')) return;
-  // Navigation callers historically suppress the post-login popup. That
-  // suppression applies only to the default 'fresh login' behavior: the
-  // student's explicit 'Show every visit' preference takes priority on entry.
-  if (options.skipVisitReminder === true || (options.suppressStatusReminder && !reminderOnEveryVisit())) closeLoginLackingReminder();
-  else showLoginLackingReminderAfterLogin({ dismissRoute: 'home' }).catch(error => console.warn('Could not open student status reminder.', error));
+  // Home data can finish behind the already-open modal. A cold start fills the
+  // existing modal as soon as real requirements arrive, without replaying music.
+  const status = loadStudentComplianceStatus({silent: Boolean(studentComplianceRecord)}).then(record => {
+    if (eligible && shown && sameHome() && loginReminderHomeVisit === visit &&
+        !loginLackingReminderOverlay.classList.contains('hidden')) {
+      const latest = getPriorityReminderCachedRecord();
+      const current = latest || record;
+      renderLoginLackingReminder(current, { settings: loginReminderSettings });
+      refreshLoginReminderRecitationPoints().catch(() => {});
+    }
+  });
+  const refresh = Promise.allSettled([loadStudentProjects(), status]);
+  const finishRefresh = () => { if (sameHome()) renderStudentHome(); };
+  if (eligible || options.deferRefresh) refresh.then(finishRefresh).catch(() => {});
+  else { await refresh; finishRefresh(); }
 }
 
 // Student Home Account Settings — uses Firebase reauthentication for password
@@ -11437,6 +11500,16 @@ function handleStudentHomeAction(action) {
   switch (String(action || '').toLowerCase()) {
     case 'home': showStudentHome({ suppressStatusReminder: true, deferRefresh: true }); break;
     case 'projects': showStudentDashboard({ suppressStatusReminder: true, deferRefresh: true }); break;
+    case 'recent-project': {
+      // Open the exact project named in the Home card using the same verified
+      // code/wireframe route as My Projects. Never create a blank project here.
+      if (appSession.mode !== 'student' || !appSession.student) break;
+      const projectId = document.getElementById('studentHomeRecentProjectBtn')?.dataset.projectId;
+      const project = (appSession.projects || []).find(item => String(item?.id || '') === projectId);
+      if (projectId && project) void openStudentProject(projectId);
+      else showStudentDashboard({ suppressStatusReminder: true, deferRefresh: true });
+      break;
+    }
     case 'status': openStudentComplianceModal(); break;
     case 'recitation': document.getElementById('dashboardRecitationStatusBtn')?.click(); break;
     case 'lessons': openLessonLibrary('home'); break;
@@ -14149,6 +14222,7 @@ function closeStudentComplianceModal() {
 async function loadStudentComplianceStatus(options = {}) {
   const forceLatest = options.force !== false && navigator.onLine !== false;
   if (!studentCompliancePanel || !appSession.student) return null;
+  const requestUid = appSession.student.uid;
   const studentId = appSession.student.studentId || appSession.student.studentIdNormalized || appSession.student.id;
   if (!studentId) {
     renderStudentComplianceRecord(null, { message: 'No student ID found for this account.' });
@@ -14172,6 +14246,7 @@ async function loadStudentComplianceStatus(options = {}) {
       );
       return { exists: snapshotExists(snapshot), id: snapshot?.id || studentId, data: snapshotExists(snapshot) ? snapshotData(snapshot) : {} };
     }, { ...options, force: forceLatest });
+    if (appSession.student?.uid !== requestUid || appSession.mode !== 'student') return null;
     if (!complianceDoc.exists) {
       studentComplianceRecord = null;
       renderStudentComplianceRecord(null, { message: 'No published subject status yet.' });

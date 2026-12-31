@@ -948,6 +948,57 @@
   }
 }
 </style>
+<style id="g8-v94-priority-reminder">
+/* Keep the actual Home out of the first paint until the priority modal closes.
+   Visibility retains the normal responsive layout for background hydration. */
+body.student-home-active.student-reminder-priority #studentHomeScreen,
+body.student-home-active.student-reminder-priority #studentHomeMusicToggle,
+body.student-home-active.student-reminder-priority #studentHomeMusicPanel,
+body.student-home-active.student-reminder-priority #studentHomeMusicShade {
+  visibility:hidden !important;
+  pointer-events:none !important;
+}
+body.student-home-active.student-reminder-priority #studentHomeScreen * {
+  visibility:hidden !important;
+}
+body.student-home-active.student-reminder-priority #loginLackingReminderOverlay.is-visible {
+  opacity:1 !important;
+}
+</style>
+<style id="g8-v93-home-refinement">
+/* Student Home only: one profile row and slightly tighter phone cards.
+   Preserve card widths and all existing typography, including container-unit captions. */
+#studentHomeScreen .sh-profile-pills {
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+}
+#studentHomeScreen .sh-profile-pills > span {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#studentHomeScreen .sh-profile-pills > #studentHomeCurrentTerm { flex: 0 0 auto; }
+@media (max-width: 720px) {
+  #studentHomeScreen .sh-profile-pills { gap: 4px; }
+  #studentHomeScreen .sh-profile-pills > span { padding-inline: 5px; }
+  #studentHomeScreen .sh-summary-grid > .sh-summary-card {
+    min-height: 95px;
+    padding-block: 4px;
+    gap: 1px;
+  }
+}
+@media (max-width: 360px) {
+  #studentHomeScreen .sh-summary-grid > .sh-summary-card {
+    min-height: 89px;
+    padding-block: 3px;
+  }
+}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -1253,7 +1304,6 @@
           </span>
         </div>
         <div class="sh-header-tools">
-          <span id="studentHomeCurrentTerm" class="sh-term-pill">Current Term</span>
           <div class="sh-music-anchor" id="studentHomeMusicAnchor">
             <button type="button" id="studentHomeMusicToggle" class="sh-round-btn sh-music-toggle hidden" aria-label="Open music controls" aria-controls="studentHomeMusicPanel" aria-expanded="false" title="Background music">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="sh-music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -1272,7 +1322,7 @@
             <span class="sh-small-kicker"><span class="sh-live-dot" aria-hidden="true"></span> YOUR LEARNING SPACE</span>
             <h1 id="studentHomeTitle">Welcome back, <span class="sh-greeting-name"><span id="studentHomeFirstName">Student</span><span class="sh-hello" aria-hidden="true"> 👋</span></span></h1>
             <p class="g8-v92-banner-copy"><span class="g8-v92-full-copy">Everything you need for ICT is right here. Pick up where you left off!</span><span class="g8-v92-short-copy">Everything for ICT. Pick up where you left off.</span></p>
-            <div class="sh-profile-pills"><span id="studentHomeSection">Grade 8</span><span id="studentHomeStudentId">My learning hub</span></div>
+            <div class="sh-profile-pills"><span id="studentHomeSection">Grade 8</span><span id="studentHomeStudentId">My learning hub</span><span id="studentHomeCurrentTerm">Current Term</span></div>
             <nav class="sh-welcome-actions" aria-label="Student shortcuts"><button type="button" class="sh-cta" data-home-action="explorer" aria-label="Continue Learning"><span class="sh-action-icon" aria-hidden="true">🚀</span><span class="sh-action-label"><span class="sh-label-full">Continue Learning</span><span class="sh-label-short">Learn</span></span><span class="sh-learn-progress" aria-label="Code Explorer completion"><strong id="studentHomeExplorerPercent">0%</strong><span class="sh-learn-progress-track" aria-hidden="true"><span id="studentHomeExplorerProgressBar" class="sh-progress-fill" style="width:0%"></span></span></span><span class="sh-action-arrow" aria-hidden="true">→</span></button><button type="button" class="sh-ghost" data-home-action="projects" aria-label="My Projects"><span class="sh-action-icon" aria-hidden="true">📁</span><span class="sh-action-label"><span class="sh-label-full">My Projects</span><span class="sh-label-short">Projects</span></span><span id="studentHomeProjectCount" class="sh-nav-project-count" aria-label="Saved projects count">—</span><span class="sh-action-arrow" aria-hidden="true">↗</span></button><a href="messages.html" id="studentHomeMsgBtn" class="g8-home-messages" data-g8-messages-open="student" aria-label="Open private Messages"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9.3 9.3 0 0 1-4-.9L3 21l1.9-5.2a8.7 8.7 0 0 1-.9-4.3A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8.5z"/></svg><span class="sh-action-label">Messages</span><b id="studentHomeMessagesBadge" class="g8-home-msg-badge" hidden>0</b></a></nav>
           </div>
           <div class="sh-hero-art" aria-hidden="true"><div class="sh-orbit sh-orbit-one"></div><div class="sh-orbit sh-orbit-two"></div><div class="sh-art-code">&lt;/&gt;</div><div class="sh-art-tag sh-art-tag-a">{ CSS }</div><div class="sh-art-tag sh-art-tag-b">HTML ✓</div><div class="sh-art-spark">✳</div></div>
@@ -1315,7 +1365,7 @@
           <button type="button" class="sh-quick-card" data-home-action="leaderboard"><span class="sh-quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v7a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4M12 14v5m-4 2h8m-9-2h10"/></svg></span><strong>Leaderboard</strong><small>See the rankings</small><span class="sh-quick-arrow">↗</span></button>
         </section>
         <section class="sh-bottom-grid sh-reveal" aria-label="Recent activity and teacher updates">
-          <div class="sh-bottom-card"><div class="sh-bottom-title"><span>📂</span><h2>Recent project</h2></div><strong id="studentHomeLatestProject">No projects yet</strong><p id="studentHomeLatestProjectMeta">Create your first project in My Projects.</p><button type="button" class="sh-text-link" data-home-action="projects">Go to My Projects →</button></div>
+          <div class="sh-bottom-card"><div class="sh-bottom-title"><span>📂</span><h2>Recent project</h2></div><strong id="studentHomeLatestProject">No projects yet</strong><p id="studentHomeLatestProjectMeta">Create your first project in My Projects.</p><button type="button" id="studentHomeRecentProjectBtn" class="sh-text-link" data-home-action="recent-project">Go to My Projects →</button></div>
           <div class="sh-bottom-card"><div class="sh-bottom-title"><span>💬</span><h2>Teacher updates</h2></div><strong id="studentHomeFeedbackTitle">Check your Code Inbox</strong><p id="studentHomeFeedbackText">Messages and project feedback will appear in the existing G8Code tools.</p><button type="button" class="sh-text-link" data-home-action="inbox">Open Code Inbox →</button></div>
         </section>
         <footer class="sh-footer-note v55-student-footer" aria-label="G8Code credits">
@@ -6175,7 +6225,7 @@ https://example.com/song3.mp3"></textarea>
   </script>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
-  <script src="script.js?v=20261231-v91-study-pages"></script>
+  <script src="script.js?v=20261231-v94-priority-reminder"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
