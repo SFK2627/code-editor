@@ -1074,6 +1074,7 @@ function takeStudioProjectHandoff(id){
  }catch{return null;}
 }
 function applyStudioLoadedProject(project,id){
+ studioConfirmedSave=null;
  editHistory?.reset();clearSourceDiagnostics();state.project=project;state.projectId=id;
  state.lastPracticeCheck=project.studioPracticeCheck||null;state.lastAutoResult=null;
  state.code=normalizeProject(project);state.previewPage=state.code.activeHtmlPage;state.lang='html';
@@ -1189,6 +1190,8 @@ function studioLockedSaveFeedback(){
   toast(message,'error');
   status('Shared live · Only the owner can save');
 }
+let studioConfirmedSave = null;
+let studioPreventedDuplicateSaves = 0;
 async function saveProject({quiet=false}={}){
  if(studioJoinedSession()){
   // Central guard for desktop, mobile, Ctrl+S, and any programmatic save.
@@ -1200,6 +1203,17 @@ async function saveProject({quiet=false}={}){
  if(state.guest){safeLocalDraft();if(!quiet)guestLoginToSave();return false;}
  if(!state.auth||!state.profile){toast('Student account must be verified before saving to My Projects.','error');return false}
  if(state.saving){if(!quiet)toast('Project save already in progress.');return false}
+ // Skip only a redundant quiet save after a confirmed cloud + profile update.
+ // Explicit Save, pending grade checks, account/project changes and failed writes still save normally.
+ if(quiet && !state.dirty && !state.lastAutoResult && state.projectId && studioConfirmedSave &&
+    studioConfirmedSave.uid===state.auth.uid && studioConfirmedSave.id===state.projectId &&
+    studioConfirmedSave.revision===(state.changeRevision||0) && studioConfirmedSave.project===state.project &&
+    studioConfirmedSave.payload===JSON.stringify(currentSavePayload())){
+  studioPreventedDuplicateSaves++;
+  if(new URLSearchParams(location.search).get('firebaseMonitor')==='1')console.debug('Firestore quiet save avoided:',studioPreventedDuplicateSaves);
+  return true;
+ }
+ studioConfirmedSave=null;
  state.saving=true;
  status('Saving to G8Code My Projects…');
  const uid=state.auth.uid;
@@ -1228,6 +1242,8 @@ async function saveProject({quiet=false}={}){
   // Check Result may update lastResult with the requested new auto score.
   const indexSync=await invalidateLegacyProjectIndex(uid,newestId,savedProject.name);
   state.lastAutoResult=null; // Subsequent ordinary saves do not re-grade previous checked code.
+  if(indexSync && !state.dirty && (state.changeRevision||0)===savingRevision && state.project===savedProject && state.auth?.uid===uid)
+   studioConfirmedSave={uid,id,revision:savingRevision,project:savedProject,payload:JSON.stringify(currentSavePayload())};
   if(!cacheSync){
    status(state.dirty?'✓ Previous changes saved · new edits pending':'✓ Cloud saved · My Projects refresh pending');
    if(!quiet)toast('Project saved in G8Code. Reopen My Projects to refresh its list.');

@@ -4157,6 +4157,7 @@ function renderLoginLackingReminder(record = null, options = {}) {
 
 async function getLoginReminderComplianceRecord() {
   if (!appSession.student) return { state: 'unavailable', record: null };
+  const requestUid = appSession.student.uid;
   const studentId = appSession.student.studentId || appSession.student.studentIdNormalized || appSession.student.id;
   if (!studentId) return { state: 'unavailable', record: null };
   const ready = await initFirebaseSync();
@@ -4166,13 +4167,13 @@ async function getLoginReminderComplianceRecord() {
     const fresh = navigator.onLine !== false && typeof getDocFromServer === 'function';
     const complianceDoc = await withSelectiveFirestoreCache(`subjectCompliance:${studentId}`, SELECTIVE_CACHE_PUBLISHED_MS, async () => {
       const snapshot = await withTimeout(
-        (fresh ? getDocFromServer : getDoc)(getStudentComplianceDocRef(studentId)),
+        (fresh ? sharedAcademicServerRead(getStudentComplianceDocRef(studentId), 'student-status') : getDoc(getStudentComplianceDocRef(studentId))),
         Math.min(APP_NETWORK_TIMEOUT_MS, 9000),
         'Subject status check timed out.'
       );
       return { exists: snapshotExists(snapshot), id: snapshot?.id || studentId, data: snapshotExists(snapshot) ? snapshotData(snapshot) : {} };
     }, { force: navigator.onLine !== false });
-    if (!complianceDoc.exists) return { state: 'unavailable', record: null };
+    if (appSession.mode !== 'student' || appSession.student?.uid !== requestUid || !complianceDoc.exists) return { state: 'unavailable', record: null };
     const record = { id: complianceDoc.id, ...complianceDoc.data };
     studentComplianceRecord = record;
     const sanitized = sanitizeComplianceStudentRecord(record);
@@ -4212,9 +4213,8 @@ async function showLoginLackingReminderAfterLogin(options = {}) {
 
   // Published settings saved on this device give the warm path no network wait.
   // A cold start or last-known disabled setting gets a bounded refresh first.
-  const savedSettings = loadJSON(STORAGE_KEYS.loginReminderSettings, null);
   const cachedRoot = getSelectiveFirestoreCachedValue('rootDocument:activities-lessons-settings');
-  const knownSettings = cachedRoot?.data?.loginReminderSettings || savedSettings;
+  const academicEpochCheck = withTimeout(readPublishedEpoch('academic'), 1200, 'Publication check timed out.').catch(() => null);
   if (cachedRoot?.data?.loginReminderSettings) persistLoginReminderSettings(cachedRoot.data.loginReminderSettings);
   if (cachedRoot?.data?.academicTermSettings) persistAcademicTermSettings(cachedRoot.data.academicTermSettings);
   const refreshSettings = (async () => {
@@ -4233,14 +4233,30 @@ async function showLoginLackingReminderAfterLogin(options = {}) {
       console.info('Using saved Login Reminder settings while the network is unavailable.', error);
     }
   })();
-  if (navigator.onLine !== false && (!knownSettings || knownSettings.enabled === false)) {
+  if (navigator.onLine !== false) {
     await withTimeout(refreshSettings, 1600, 'Reminder settings check timed out.').catch(() => {});
   }
   const settings = normalizeLoginReminderSettings(loginReminderSettings);
   if (!settings.enabled || !visitStillCurrent()) return false;
   if (!loginLackingReminderOverlay.classList.contains('hidden')) return false;
   loginLackingReminderOverlay.dataset.dismissRoute = 'home';
-  const record = getPriorityReminderCachedRecord();
+  const epochResult = await academicEpochCheck;
+  const verifiedEpoch = validPublishedEpoch(epochResult?.state);
+  // An unavailable or pending epoch does not authorize reuse of the new private cache.
+  let record = epochResult?.state === null ? getPriorityReminderCachedRecord() : null;
+  if (verifiedEpoch) {
+    // Use only a UID-keyed, version-matched entry; never block first paint on a Firestore fetch.
+    const student = appSession.student;
+    const id = student?.studentId || student?.studentIdNormalized || student?.id;
+    const ref = id ? getStudentComplianceDocRef(id) : null;
+    if (ref && firebaseSync.auth?.currentUser?.uid === student.uid) {
+      const key = publishedEpochCacheKey('academic', ref.path, student.uid);
+      let entry = publishedEpochMemory.get(key);
+      if (!entry) try { entry = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_) {}
+      if (entry?.version === verifiedEpoch && entry.value?.exists) record = { id: entry.value.id, ...entry.value.data };
+    }
+  }
+  if (!visitStillCurrent()) return false;
   const shown = renderLoginLackingReminder(record, {
     settings, freshLogin: isFreshLogin, priority: true, loading: !record
   });
@@ -4502,6 +4518,12 @@ const FIREBASE_OP_MONITOR = (() => {
   })();
   const counters = {
     firestoreDocumentReads: 0,
+    firestoreExplicitServerReads: 0,
+    firestoreListenerEvents: 0,
+    firestoreListenerCacheEvents: 0,
+    firestoreDeleteAttempts: 0,
+    firestorePublishVerificationReads: 0,
+    firestoreUnchangedPublishStudents: 0,
     firestoreQueryReads: 0,
     firestoreDocumentsReturned: 0,
     firestoreWrites: 0,
@@ -4580,6 +4602,151 @@ const FIREBASE_OP_MONITOR = (() => {
   return api;
 })();
 
+// V101: opt-in RTDB publication epochs. Only version metadata is public.
+// Firestore stays authoritative; pending/absent/unreachable epochs never authorize reuse.
+const publishedEpochReads = new Map();
+const publishedEpochLoads = new Map();
+const publishedEpochMemory = new Map();
+const publishedEpochPrefix = 'ict8.publishedEpoch.v1.';
+const publishedEpochScopes = ['root', 'academic'];
+const publishedEpochSeen = new Set();
+let publishedEpochAuthGeneration = 0;
+function publishedEpochPath(scope) {
+  return `g8PublishedVersionsV1/${firebaseSync.documentId}/${scope}`;
+}
+function publishedEpochToken() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+function validPublishedEpoch(state) {
+  return state && typeof state.version === 'string' && /^[A-Za-z0-9-]{10,100}$/.test(state.version) && !Object.keys(state.pending || {}).length ? state.version : '';
+}
+function readPublishedEpoch(scope) {
+  if (navigator.onLine === false || !window.MCS_FIREBASE_DATABASE_URL) return Promise.resolve(null);
+  if (publishedEpochReads.has(scope)) return publishedEpochReads.get(scope);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  const path = publishedEpochPath(scope).split('/').map(encodeURIComponent).join('/');
+  const url = `${window.MCS_FIREBASE_DATABASE_URL.replace(/\/$/, '')}/${path}.json`;
+  const request = fetch(url, { cache: 'no-store', signal: controller.signal }).then(async response => {
+    if (!response.ok) return null;
+    return { state: await response.json() }; // distinguish absent node from network failure
+  }).catch(() => null).finally(() => {
+    clearTimeout(timer);
+    if (publishedEpochReads.get(scope) === request) publishedEpochReads.delete(scope);
+  });
+  publishedEpochReads.set(scope, request);
+  return request;
+}
+function publishedEpochCacheKey(scope, key, uid = '') {
+  return publishedEpochPrefix + JSON.stringify([window.MCS_FIREBASE_CONFIG?.projectId || '', firebaseSync.documentId, scope, uid, key]);
+}
+function hasPublishedRootCache() {
+  try { return !!localStorage.getItem(publishedEpochCacheKey('root', 'published-root')); } catch (_) { return false; }
+}
+function clearPublishedAcademicCache() {
+  publishedEpochAuthGeneration += 1;
+  // Never retain student status across explicit sign-out or account switching.
+  for (const key of publishedEpochMemory.keys()) if (key.includes('"academic"')) publishedEpochMemory.delete(key);
+  try { for (let i = sessionStorage.length - 1; i >= 0; --i) {
+    const key = sessionStorage.key(i);
+    if (key?.startsWith(publishedEpochPrefix) && key.includes('"academic"')) sessionStorage.removeItem(key);
+  } } catch (_) {}
+}
+async function readVersionedPublishedValue(scope, key, uid, loader) {
+  if (uid && firebaseSync.auth?.currentUser?.uid !== uid) throw new Error('Account changed.');
+  const generation = publishedEpochAuthGeneration;
+  const version = validPublishedEpoch((await readPublishedEpoch(scope))?.state);
+  if (!version) return { used: false };
+  publishedEpochSeen.add(scope);
+  const cacheKey = publishedEpochCacheKey(scope, key, uid);
+  const storage = scope === 'root' ? 'localStorage' : 'sessionStorage';
+  const sameAccount = () => !uid || (firebaseSync.auth?.currentUser?.uid === uid && publishedEpochAuthGeneration === generation);
+  if (!sameAccount()) throw new Error('Account changed.');
+  let entry = publishedEpochMemory.get(cacheKey);
+  if (!entry) try { entry = JSON.parse(window[storage].getItem(cacheKey) || 'null'); } catch (_) {}
+  if (entry?.version === version && Object.prototype.hasOwnProperty.call(entry, 'value')) {
+    FIREBASE_OP_MONITOR.bump('cacheHits');
+    return { used: true, value: entry.value };
+  }
+  const pendingKey = JSON.stringify([cacheKey, version, uid ? generation : 0]);
+  if (publishedEpochLoads.has(pendingKey)) return publishedEpochLoads.get(pendingKey);
+  const request = (async () => {
+    const value = await loader();
+    if (!sameAccount()) throw new Error('Account changed.');
+    const latest = validPublishedEpoch((await readPublishedEpoch(scope))?.state);
+    if (latest !== version) return { used: false }; // publish raced the read; use legacy fresh path
+    if (!sameAccount()) throw new Error('Account changed.');
+    const saved = { version, value };
+    publishedEpochMemory.set(cacheKey, saved);
+    try { window[storage].setItem(cacheKey, JSON.stringify(saved)); } catch (_) {}
+    return { used: true, value };
+  })().finally(() => publishedEpochLoads.delete(pendingKey));
+  publishedEpochLoads.set(pendingKey, request);
+  return request;
+}
+function publicationScopeForRef(ref) {
+  const parts = String(ref?.path || '').split('/');
+  if (parts[0] !== firebaseSync.collectionName || parts[1] !== firebaseSync.documentId) return '';
+  if (parts.length === 2) return 'root';
+  if (parts[2] === 'subjectCompliance' || parts[2] === 'gradeDisplaySettings' ||
+      (parts[2] === 'adminSettings' && /^complianceGrade_TERM_/.test(parts[3] || ''))) return 'academic';
+  return '';
+}
+async function withPublishedEpochWrite(scopes, operation) {
+  const unique = [...new Set(scopes.filter(Boolean))];
+  if (!unique.length || !isTeacherAuthenticated()) return operation();
+  const opened = [];
+  for (const scope of unique) {
+    const checked = await readPublishedEpoch(scope);
+    if (!checked) throw new Error('Cannot verify publication version. Reconnect before publishing.');
+    if (checked.state === null) continue; // opt-in not initialized, legacy Firestore mode
+    const { sdk, db } = await g8mDirectoryDatabase();
+    const ref = sdk.ref(db, publishedEpochPath(scope));
+    const token = publishedEpochToken();
+    // Prime the SDK so the first transaction callback has the current state.
+    await sdk.get(ref);
+    const result = await sdk.runTransaction(ref, state => {
+      if (!state || typeof state.version !== 'string') return;
+      return { version: publishedEpochToken(), pending: { ...(state.pending || {}), [token]: true } };
+    }, { applyLocally: false });
+    if (!result.committed) throw new Error('Publication version changed. Retry publishing.');
+    opened.push({ sdk, ref, token });
+  }
+  // If a write fails or the browser closes, leave the pending marker. Readers fall
+  // back to Firestore until an administrator resolves the interrupted publication.
+  const result = await operation();
+  for (const { sdk, ref, token } of opened) {
+    const finished = await sdk.runTransaction(ref, state => {
+      if (!state?.pending?.[token]) return;
+      const pending = { ...state.pending }; delete pending[token];
+      return { version: publishedEpochToken(), ...(Object.keys(pending).length ? { pending } : {}) };
+    }, { applyLocally: false });
+    if (!finished.committed) throw new Error('Firestore saved, but publication version could not be finalized. Readers will use Firestore.');
+  }
+  return result;
+}
+// Explicit rollout switch. Run only after deploying the supplied RTDB rules and
+// replacing ALL admin publishing clients. Do not enable with legacy writers.
+window.ICT8PublishedCache = Object.freeze({
+  async enable() {
+    if (!(await initFirebaseSync()) || !isTeacherAuthenticated()) throw new Error('Teacher login required.');
+    const { sdk, db } = await g8mDirectoryDatabase();
+    for (const scope of publishedEpochScopes) {
+      const ref = sdk.ref(db, publishedEpochPath(scope));
+      const result = await sdk.runTransaction(ref, state => state || { version: publishedEpochToken() }, { applyLocally: false });
+      if (!result.committed || !validPublishedEpoch(result.snapshot.val())) throw new Error('Publication version is not ready. Check for interrupted publication before enabling.');
+    }
+    return 'Published version caching enabled.';
+  },
+  async disable() {
+    if (!(await initFirebaseSync()) || !isTeacherAuthenticated()) throw new Error('Teacher login required.');
+    const { sdk, db } = await g8mDirectoryDatabase();
+    for (const scope of publishedEpochScopes) await sdk.remove(sdk.ref(db, publishedEpochPath(scope)));
+    return 'Published version caching disabled; Firestore fallback active.';
+  },
+  async status() { return Object.fromEntries(await Promise.all(publishedEpochScopes.map(async scope => [scope, (await readPublishedEpoch(scope))?.state ?? null]))); }
+});
+
 function installFirebaseOperationMonitor(modules) {
   if (!modules || modules.__ict8OperationMonitorWrapped) return modules;
   const wrapped = { ...modules };
@@ -4595,6 +4762,7 @@ function installFirebaseOperationMonitor(modules) {
   }
   if (typeof modules.getDocFromServer === 'function') {
     wrapped.getDocFromServer = async (...args) => {
+      FIREBASE_OP_MONITOR.bump('firestoreExplicitServerReads');
       FIREBASE_OP_MONITOR.bump('firestoreDocumentReads');
       const snapshot = await modules.getDocFromServer(...args);
       if (snapshotExists(snapshot)) FIREBASE_OP_MONITOR.bump('firestoreDocumentsReturned');
@@ -4609,11 +4777,21 @@ function installFirebaseOperationMonitor(modules) {
       return snapshot;
     };
   }
+  if (typeof modules.getDocsFromServer === 'function') {
+    wrapped.getDocsFromServer = async (...args) => {
+      FIREBASE_OP_MONITOR.bump('firestoreExplicitServerReads');
+      FIREBASE_OP_MONITOR.bump('firestoreQueryReads');
+      const snapshot = await modules.getDocsFromServer(...args);
+      FIREBASE_OP_MONITOR.bump('firestoreDocumentsReturned', Number(snapshot?.size ?? snapshot?.docs?.length ?? 0));
+      return snapshot;
+    };
+  }
   ['setDoc', 'updateDoc', 'deleteDoc', 'addDoc'].forEach(name => {
     if (typeof modules[name] !== 'function') return;
     wrapped[name] = (...args) => {
+      if (name === 'deleteDoc') FIREBASE_OP_MONITOR.bump('firestoreDeleteAttempts');
       FIREBASE_OP_MONITOR.bump('firestoreWrites');
-      return modules[name](...args);
+      return withPublishedEpochWrite([publicationScopeForRef(args[0])], () => modules[name](...args));
     };
   });
   if (typeof modules.onSnapshot === 'function') {
@@ -4622,6 +4800,8 @@ function installFirebaseOperationMonitor(modules) {
       const callback = hasOptions ? callbackOrError : optionsOrCallback;
       const errorCallback = hasOptions ? maybeError : callbackOrError;
       const monitoredCallback = snapshot => {
+      FIREBASE_OP_MONITOR.bump('firestoreListenerEvents');
+      if (snapshot?.metadata?.fromCache === true) FIREBASE_OP_MONITOR.bump('firestoreListenerCacheEvents');
       if (Array.isArray(snapshot?.docs)) {
         FIREBASE_OP_MONITOR.bump('firestoreQueryReads');
         FIREBASE_OP_MONITOR.bump('firestoreDocumentsReturned', Number(snapshot.size ?? snapshot.docs.length ?? 0));
@@ -4641,16 +4821,19 @@ function installFirebaseOperationMonitor(modules) {
       const batch = modules.writeBatch(...args);
       if (!batch || batch.__ict8OperationMonitorWrapped) return batch;
       const proxy = Object.create(batch);
+      const publicationScopes = new Set();
       Object.defineProperty(proxy, '__ict8OperationMonitorWrapped', { value: true });
       ['set', 'update', 'delete'].forEach(method => {
         if (typeof batch[method] !== 'function') return;
         proxy[method] = (...methodArgs) => {
+          if (method === 'delete') FIREBASE_OP_MONITOR.bump('firestoreDeleteAttempts');
           FIREBASE_OP_MONITOR.bump('firestoreWrites');
+          publicationScopes.add(publicationScopeForRef(methodArgs[0]));
           const result = batch[method](...methodArgs);
           return result === batch ? proxy : result;
         };
       });
-      if (typeof batch.commit === 'function') proxy.commit = (...commitArgs) => batch.commit(...commitArgs);
+      if (typeof batch.commit === 'function') proxy.commit = (...commitArgs) => withPublishedEpochWrite([...publicationScopes], () => batch.commit(...commitArgs));
       return proxy;
     };
   }
@@ -4666,6 +4849,7 @@ function installFirebaseOperationMonitor(modules) {
       ['set', 'update', 'delete'].forEach(method => {
         if (typeof transaction[method] !== 'function') return;
         tx[method] = (...args) => {
+          if (method === 'delete') FIREBASE_OP_MONITOR.bump('firestoreDeleteAttempts');
           FIREBASE_OP_MONITOR.bump('firestoreWrites');
           const result = transaction[method](...args);
           return result === transaction ? tx : result;
@@ -7143,6 +7327,7 @@ function initFirebaseWithCompatSDK() {
         return { id: snap.id, exists: () => snap.exists, data: () => snap.data() || {}, ref: snap.ref, metadata: snap.metadata };
       },
       getDocs: ref => ref.get(),
+      getDocsFromServer: ref => ref.get({ source: 'server' }),
       setDoc: (ref, data, options = {}) => ref.set(data, options),
       updateDoc: (ref, data) => ref.update(data),
       deleteDoc: ref => ref.delete(),
@@ -7299,6 +7484,22 @@ function getCloudActivitiesDocRef() {
 let publishedRootLastServerReadAtMs = 0;
 async function readCloudActivitiesDocument(options = {}) {
   const { getDoc, getDocFromServer } = firebaseSync.modules;
+  if (!isTeacherAuthenticated() && navigator.onLine !== false && typeof getDocFromServer === 'function') {
+    const cached = await readVersionedPublishedValue('root', 'published-root', '', async () => {
+      const snap = await getDocFromServer(getCloudActivitiesDocRef());
+      if (snap?.metadata?.fromCache === true) throw new Error('Published settings not verified.');
+      return { exists: snapshotExists(snap), data: snapshotExists(snap) ? snapshotData(snap) : {} };
+    });
+    if (cached.used) {
+      setSelectiveFirestoreCache('rootDocument:activities-lessons-settings', cached.value, SELECTIVE_CACHE_MEDIUM_MS);
+      return cached.value;
+    }
+    if (publishedEpochSeen.has('root') || hasPublishedRootCache()) {
+      publishedRootLastServerReadAtMs = 0;
+      clearSelectiveFirestoreCache('rootDocument:');
+      options = { ...options, force: true };
+    }
+  }
   // Root document contains lessons/activities too. Refresh published settings
   // promptly, but avoid reading the full root repeatedly on every page action.
   const shouldForceServer = options.force === true && navigator.onLine !== false
@@ -7306,7 +7507,9 @@ async function readCloudActivitiesDocument(options = {}) {
   return withSelectiveFirestoreCache('rootDocument:activities-lessons-settings', SELECTIVE_CACHE_MEDIUM_MS, async () => {
     // A forced server read bypasses both persistent and Firebase SDK caches.
     const reader = shouldForceServer && getDocFromServer ? getDocFromServer : getDoc;
-    const snap = await reader(getCloudActivitiesDocRef());
+    const rootRef = getCloudActivitiesDocRef();
+    const snap = await (reader === getDocFromServer && firebaseSync.auth?.currentUser?.uid
+      ? sharedAcademicServerRead(rootRef, 'published-root') : reader(rootRef));
     if (reader === getDocFromServer) publishedRootLastServerReadAtMs = Date.now();
     return {
       exists: snapshotExists(snap),
@@ -7951,6 +8154,12 @@ async function watchTeacherAuth() {
 
   const { onAuthStateChanged } = firebaseSync.authModule;
   onAuthStateChanged(firebaseSync.auth, user => {
+    if (firebaseSync.currentUser?.uid !== user?.uid) {
+      invalidateAcademicServerReads();
+      if (!user || firebaseSync.currentUser?.uid) clearPublishedAcademicCache();
+      studentComplianceRecord = null;
+      compliancePublishProofs.clear();
+    }
     firebaseSync.currentUser = user;
     updateTeacherLoginUI(user);
     handleStudentAuthObserver(user).catch(error => console.warn('Student auth observer failed.', error));
@@ -11009,6 +11218,8 @@ async function logoutStudent() {
     await appAlert('We could not sign you out. Please check your connection and try again.', { title: 'Logout not completed', icon: '🔒' });
     return;
   }
+  clearPublishedAcademicCache();
+  studentComplianceRecord = null;
   studentHomeMusic.suppressPersistence = true;
   clearStudentHomeMusicStoredState();
   studentHomeMusic.handoffPending = false;
@@ -12394,7 +12605,7 @@ function requestLoginReminderStandingScores(reveal, record) {
     if (typeof getDocFromServer !== 'function') return;
     await Promise.all(groups.map(async group => {
       try {
-        const snap = await getDocFromServer(getTaskScoreDocRef(id, group));
+        const snap = await sharedStudentTaskScoreRead(id, group, record);
         if (!valid() || !gradeDisplaySettings[TASK_SCORE_FIELDS[group]] || snap?.metadata?.fromCache === true) return;
         const data = snapshotExists(snap) ? snapshotData(snap) : null;
         if (!data || data.term !== record.term || Number(data.updatedAtMs) !== Number(record.updatedAtMs)) return;
@@ -12528,6 +12739,7 @@ function applyGradeDisplaySettings(value = {}) {
   const next = normalizeGradeDisplaySettings(value);
   const changed = next.displayMode !== gradeDisplaySettings.displayMode;
   const scoreChanged = Object.values(TASK_SCORE_FIELDS).some(field => next[field] !== gradeDisplaySettings[field]);
+  if (changed || scoreChanged) invalidateAcademicServerReads();
   gradeDisplaySettings = next;
   if (changed) {
     gradeDisplayVersion += 1;
@@ -12537,7 +12749,13 @@ function applyGradeDisplaySettings(value = {}) {
   }
   if (!taskScoreSaveInProgress) syncGradeDisplayAdminControls();
   refreshVisibleGradeDisplays();
-  if (scoreChanged && appSession.mode === 'student' && studentComplianceList) refreshStudentTaskScores(gradeDisplayCurrentRecord()).catch(() => {});
+  if (scoreChanged && appSession.mode === 'student' && studentComplianceList) {
+    if (!studentComplianceOverlay?.classList.contains('hidden')) refreshStudentTaskScores(gradeDisplayCurrentRecord()).catch(() => {});
+    else {
+      ++taskScoreRenderVersion;
+      studentComplianceList.querySelectorAll('[data-task-score-id]').forEach(el => { el.textContent = ''; el.hidden = true; el.style.display = 'none'; });
+    }
+  }
   if (next.displayMode === 'number' && appSession.mode === 'student') {
     loadStudentReleasedGrade().catch(() => {});
   }
@@ -12622,6 +12840,7 @@ async function startStudentGradeDisplayWatch() {
   } finally { if (generation === gradeDisplayWatchGeneration) gradeDisplayWatchStarting = false; }
 }
 function stopStudentGradeDisplayWatch() {
+  invalidateAcademicServerReads();
   gradeDisplayWatchGeneration += 1;
   gradeDisplayWatchStarting = false;
   gradeDisplayVersion += 1;
@@ -12639,15 +12858,17 @@ async function loadStudentReleasedGrade(options = {}) {
   const id = normalizeStudentId(record.studentIdNormalized || record.studentId || record.id);
   const term = record.term;
   const key = `${id}:${term}`;
-  if (!options.force && (studentReleasedGradeKey === key || studentReleasedGradeRead === key)) return;
   const version = gradeDisplayVersion;
-  studentReleasedGradeRead = key;
+  const readKey = JSON.stringify([appSession.student.uid, key, record.updatedAtMs, version]);
+  if (studentReleasedGradeRead === readKey) { FIREBASE_OP_MONITOR.bump('preventedDuplicateReads'); return; }
+  if (!options.force && studentReleasedGradeKey === key) return;
+  studentReleasedGradeRead = readKey;
   try {
     if (!(await initFirebaseSync())) return;
     // Never obtain sensitive grade bytes from SDK offline cache. If the
     // teacher has since switched to color-only, Firestore must decide access.
     if (navigator.onLine === false || typeof firebaseSync.modules.getDocFromServer !== 'function') return;
-    const snapshot = await firebaseSync.modules.getDocFromServer(getTeacherComplianceGradeDocRef(id, term));
+    const snapshot = await sharedAcademicServerRead(getTeacherComplianceGradeDocRef(id, term), JSON.stringify(['student-grade', record.updatedAtMs, version]));
     if (version !== gradeDisplayVersion || gradeDisplaySettings.displayMode !== 'number'
       || appSession.mode !== 'student' || gradeDisplayCurrentRecord()?.term !== term
       || normalizeStudentId(appSession.student?.studentId || appSession.student?.studentIdNormalized || appSession.student?.id) !== id) return;
@@ -12655,9 +12876,14 @@ async function loadStudentReleasedGrade(options = {}) {
     studentReleasedGradeKey = key;
     refreshVisibleGradeDisplays();
   } catch (error) {
+    if (version === gradeDisplayVersion && studentReleasedGradeRead === readKey) {
+      studentReleasedGrade = null;
+      studentReleasedGradeKey = '';
+      refreshVisibleGradeDisplays();
+    }
     console.info('Numerical grade is not available for this student with current permissions.', error);
   } finally {
-    if (studentReleasedGradeRead === key) studentReleasedGradeRead = '';
+    if (studentReleasedGradeRead === readKey) studentReleasedGradeRead = '';
   }
 }
 
@@ -13219,6 +13445,55 @@ function complianceTaskScoreGroup(task = {}) {
   if (isCompliancePerformanceTask(task) || /peta/i.test(category)) return 'PT';
   return '';
 }
+// V100: share simultaneous academic server reads, never retain private score bytes
+// in a persistent or time-based cache. Auth and visibility changes partition requests.
+const academicServerReadPending = new Map();
+let academicServerReadEpoch = 0;
+function invalidateAcademicServerReads() {
+  academicServerReadEpoch += 1;
+  academicServerReadPending.clear();
+}
+function sharedAcademicServerRead(ref, scope = '') {
+  const modules = firebaseSync.modules;
+  const uid = firebaseSync.auth?.currentUser?.uid;
+  if (!uid || !ref?.path || typeof modules?.getDocFromServer !== 'function')
+    return Promise.reject(new Error('Authenticated server read unavailable.'));
+  const epoch = academicServerReadEpoch;
+  const key = JSON.stringify([uid, epoch, scope, ref.path]);
+  const pending = academicServerReadPending.get(key);
+  if (pending) { FIREBASE_OP_MONITOR.bump('preventedDuplicateReads'); return pending; }
+  const request = Promise.resolve().then(async () => {
+    if (firebaseSync.auth?.currentUser?.uid !== uid) throw new Error('Account changed.');
+    if (scope === 'student-status' && appSession.mode === 'student' && appSession.student?.uid === uid) {
+      const versioned = await readVersionedPublishedValue('academic', ref.path, uid, async () => {
+        const snap = await modules.getDocFromServer(ref);
+        if (snap?.metadata?.fromCache === true) throw new Error('Student status not verified.');
+        return { exists: snapshotExists(snap), id: snap.id, data: snapshotExists(snap) ? snapshotData(snap) : {} };
+      });
+      if (versioned.used) {
+        if (firebaseSync.auth?.currentUser?.uid !== uid || appSession.student?.uid !== uid) throw new Error('Account changed.');
+        const row = versioned.value;
+        return { id: row.id, exists: () => row.exists, data: () => row.data, metadata: { fromCache: true, hasPendingWrites: false } };
+      }
+    }
+    return modules.getDocFromServer(ref);
+  }).then(snapshot => {
+    if (firebaseSync.auth?.currentUser?.uid !== uid || (scope.includes('score') || scope.includes('student-grade')) && epoch !== academicServerReadEpoch) throw new Error('Academic access changed.');
+    return snapshot;
+  }).finally(() => {
+    if (academicServerReadPending.get(key) === request) academicServerReadPending.delete(key);
+  });
+  academicServerReadPending.set(key, request);
+  return request;
+}
+function sharedStudentTaskScoreRead(id, group, record) {
+  const uid = appSession.student?.uid;
+  const ownId = normalizeStudentId(appSession.student?.studentId || appSession.student?.studentIdNormalized || appSession.student?.id);
+  if (appSession.mode !== 'student' || !uid || firebaseSync.auth?.currentUser?.uid !== uid ||
+      ownId !== id || !gradeDisplaySettings[TASK_SCORE_FIELDS[group]] || record.term !== currentAcademicTerm() || navigator.onLine === false)
+    return Promise.reject(new Error('Task score access unavailable.'));
+  return sharedAcademicServerRead(getTaskScoreDocRef(id, group), JSON.stringify(['student-score', record.term, record.updatedAtMs]));
+}
 function getTaskScoreDocRef(studentId, group) {
   const { doc } = firebaseSync.modules;
   return doc(firebaseSync.db, firebaseSync.collectionName, firebaseSync.documentId, 'subjectCompliance', normalizeStudentId(studentId), 'taskScores', group);
@@ -13251,7 +13526,7 @@ async function refreshStudentTaskScores(record) {
   if (typeof getDocFromServer !== 'function') return;
   await Promise.all(groups.map(async group => {
     try {
-      const snap = await getDocFromServer(getTaskScoreDocRef(id, group));
+      const snap = await sharedStudentTaskScoreRead(id, group, record);
       const data = snapshotExists(snap) ? snapshotData(snap) : null;
       const current = gradeDisplayCurrentRecord();
       if (version !== taskScoreRenderVersion || !current || appSession.mode !== 'student' ||
@@ -13436,7 +13711,7 @@ function renderStudentComplianceRecord(record = null, options = {}) {
       </details>`;
     }).join('') : '<div class="student-compliance-empty">No visible requirements were published yet.</div>';
   }
-  refreshStudentTaskScores(record).catch(() => {});
+  if (!studentComplianceOverlay?.classList.contains('hidden')) refreshStudentTaskScores(record).catch(() => {});
   if (studentComplianceLackingList) {
     studentComplianceLackingList.innerHTML = lackingTasks.length
       ? `<details class="student-lackings-accordion">
@@ -13603,7 +13878,8 @@ async function loadAdminTaskScores(record, target, options = {}) {
   const read = getDocFromServer || getDoc;
   const scores = Object.assign({}, ...await Promise.all(Object.keys(TASK_SCORE_FIELDS).map(async group => {
     try {
-      const snap = await read(getTaskScoreDocRef(record.studentIdNormalized, group));
+      const ref = getTaskScoreDocRef(record.studentIdNormalized, group);
+      const snap = getDocFromServer ? await sharedAcademicServerRead(ref, JSON.stringify(['teacher-score', record.term, record.updatedAtMs])) : await read(ref);
       const data = snapshotExists(snap) ? snapshotData(snap) : null;
       return data?.term === record.term && Number(data.updatedAtMs) === Number(record.updatedAtMs) ? data.scores || {} : {};
     } catch (_) { return {}; }
@@ -14345,7 +14621,68 @@ function stopStudentComplianceLiveUpdates() {
   activeComplianceWatchId = '';
 }
 
+let publishedStatusWatchStarting = false;
 async function startStudentComplianceLiveUpdates() {
+  if (appSession.mode !== 'student' || !appSession.student || publishedStatusWatchStarting) return;
+  const uid = appSession.student.uid;
+  const id = normalizeStudentId(appSession.student.studentId || appSession.student.studentIdNormalized || appSession.student.id);
+  if (!id || (activeComplianceWatchId === id && activeComplianceUnsubscribe)) return;
+  publishedStatusWatchStarting = true;
+  const current = () => appSession.mode === 'student' && appSession.student?.uid === uid && firebaseSync.auth?.currentUser?.uid === uid;
+  try {
+    let version = validPublishedEpoch((await readPublishedEpoch('academic'))?.state);
+    if (!current()) return;
+    if (!version) return await startLegacyStudentComplianceLiveUpdates();
+    const { sdk, db } = await g8mDirectoryDatabase();
+    if (!current()) return;
+    stopStudentComplianceLiveUpdates();
+    activeComplianceWatchId = id;
+    let disposed = false, checking = false, queued = false, unsubscribe = () => {};
+    const fallback = () => {
+      if (disposed) return;
+      stopStudentComplianceLiveUpdates();
+      if (current()) void startLegacyStudentComplianceLiveUpdates();
+    };
+    const check = async () => {
+      if (disposed || !current()) return;
+      if (checking) { queued = true; return; }
+      checking = true;
+      try {
+        do {
+          queued = false;
+          const next = validPublishedEpoch((await readPublishedEpoch('academic'))?.state);
+          if (disposed || !current()) return;
+          if (!next) { fallback(); return; }
+          if (next !== version) {
+            version = next;
+            invalidateAcademicServerReads();
+            const latest = await loadStudentComplianceStatus({ silent: true, force: true });
+            if (disposed || !current()) return;
+            if (loginLackingReminderOverlay && !loginLackingReminderOverlay.classList.contains('hidden') && loginLackingReminderOverlay.dataset.preview !== 'true') {
+              renderLoginLackingReminder(latest, { settings: loginReminderSettings });
+            }
+            renderStudentHome();
+          }
+        } while (queued && !disposed);
+      } catch (_) { fallback(); }
+      finally { checking = false; }
+    };
+    const checkOnReturn = () => { if (!document.hidden) void check(); };
+    const onOffline = () => fallback();
+    activeComplianceUnsubscribe = () => {
+      disposed = true; unsubscribe();
+      window.removeEventListener('online', checkOnReturn);
+      window.removeEventListener('offline', onOffline);
+      document.removeEventListener('visibilitychange', checkOnReturn);
+    };
+    unsubscribe = sdk.onValue(sdk.ref(db, publishedEpochPath('academic')), () => void check(), fallback);
+    window.addEventListener('online', checkOnReturn);
+    window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', checkOnReturn);
+  } catch (_) { if (current()) await startLegacyStudentComplianceLiveUpdates(); }
+  finally { publishedStatusWatchStarting = false; }
+}
+async function startLegacyStudentComplianceLiveUpdates() {
   if (appSession.mode !== 'student' || !appSession.student) return;
   const studentId = normalizeStudentId(appSession.student.studentId || appSession.student.studentIdNormalized || appSession.student.id);
   if (!studentId || (activeComplianceWatchId === studentId && activeComplianceUnsubscribe)) return;
@@ -14397,6 +14734,9 @@ function openStudentComplianceModal() {
   }
   if (!studentComplianceOverlay) return;
   updateStudentComplianceTitle(studentComplianceRecord);
+  // Hide previously loaded private score text until the new server status check.
+  ++taskScoreRenderVersion;
+  studentComplianceList?.querySelectorAll('[data-task-score-id]').forEach(el => { el.textContent = ''; el.hidden = true; el.style.display = 'none'; });
   studentComplianceOverlay.classList.remove('hidden');
   queueStudentPresenceUpdate({ currentView: 'subject_status', activityGroup: 'Subject Status', activityLabel: 'Viewing subject status' }, { force: true });
   document.body.classList.add('student-auth-open');
@@ -14408,6 +14748,8 @@ function openStudentComplianceModal() {
 }
 
 function closeStudentComplianceModal() {
+  ++taskScoreRenderVersion;
+  studentComplianceList?.querySelectorAll('[data-task-score-id]').forEach(el => { el.textContent = ''; el.hidden = true; el.style.display = 'none'; });
   studentComplianceOverlay?.classList.add('hidden');
   document.body.classList.remove('student-auth-open');
   queueStudentPresenceUpdate({}, { force: true });
@@ -14434,7 +14776,7 @@ async function loadStudentComplianceStatus(options = {}) {
     const fresh = navigator.onLine !== false && typeof getDocFromServer === 'function';
     const complianceDoc = await withSelectiveFirestoreCache(`subjectCompliance:${studentId}`, SELECTIVE_CACHE_PUBLISHED_MS, async () => {
       const snapshot = await withTimeout(
-        (fresh ? getDocFromServer : getDoc)(getStudentComplianceDocRef(studentId)),
+        (fresh ? sharedAcademicServerRead(getStudentComplianceDocRef(studentId), 'student-status') : getDoc(getStudentComplianceDocRef(studentId))),
         APP_NETWORK_TIMEOUT_MS,
         'Loading subject status is taking too long. Please check the internet connection.'
       );
@@ -14446,16 +14788,17 @@ async function loadStudentComplianceStatus(options = {}) {
       renderStudentComplianceRecord(null, { message: 'No published subject status yet.' });
       return null;
     }
+    const previousCompliance = studentComplianceRecord;
     studentComplianceRecord = { id: complianceDoc.id, ...complianceDoc.data };
-    // A newly published Term Grade replaces any old numerical value in memory.
-    if (options.force !== false && (studentReleasedGradeKey || studentReleasedGradeRead)) {
+    // Only a new publication invalidates an in-flight grade for the old publication.
+    if ((previousCompliance?.term !== studentComplianceRecord.term || Number(previousCompliance?.updatedAtMs) !== Number(studentComplianceRecord.updatedAtMs)) && (studentReleasedGradeKey || studentReleasedGradeRead)) {
       gradeDisplayVersion += 1; // never allow a stale grade fetch to win
       studentReleasedGradeRead = '';
       studentReleasedGradeKey = '';
       studentReleasedGrade = null;
     }
     renderStudentComplianceRecord(studentComplianceRecord);
-    if (gradeDisplaySettings.displayMode === 'number') loadStudentReleasedGrade({ force: options.force === true }).catch(() => {});
+    if (gradeDisplaySettings.displayMode === 'number') loadStudentReleasedGrade({ force: forceLatest }).catch(() => {});
     return studentComplianceRecord;
   } catch (error) {
     console.warn('Could not load subject compliance status.', error);
@@ -15068,6 +15411,7 @@ async function rebuildPublishedGradeTrends() {
       const trend = gradeTrendFromValues(publishedCurrent, values.previous);
       if (trend === 'unavailable') { missing++; return null; }
       ready++;
+      if (snapshotData(snap).gradeTrend === trend) { FIREBASE_OP_MONITOR.bump('preventedDuplicateWrites'); return null; }
       return { ref: snap.ref, trend };
     }, (done, total) => {
       if (gradeDisplaySettingsStatus) gradeDisplaySettingsStatus.textContent = `Comparing current AW vs PREV. GRADES BA… ${done}/${total}`;
@@ -15079,13 +15423,69 @@ async function rebuildPublishedGradeTrends() {
     }
     clearSelectiveFirestoreCache('subjectCompliance:');
     if (gradeDisplaySettingsStatus) gradeDisplaySettingsStatus.textContent =
-      `Updated ${ready} grade trend(s) directly from the Google Sheets PREV. GRADES column (BA). ${missing} missing matches/grades, ${stale} unpublished AW changes. ${issues.length ? issues.length + ' section lookup issue(s); check browser console.' : ''} No numerical previous grades were published to students.`;
+      `Updated ${updates.length} grade trend(s) (${ready - updates.length} unchanged) directly from the Google Sheets PREV. GRADES column (BA). ${missing} missing matches/grades, ${stale} unpublished AW changes. ${issues.length ? issues.length + ' section lookup issue(s); check browser console.' : ''} No numerical previous grades were published to students.`;
   } catch (error) {
     console.warn('Could not refresh published grade trends.', error);
     if (gradeDisplaySettingsStatus) gradeDisplaySettingsStatus.textContent = `Trend refresh failed: ${error?.message || error}`;
   } finally { if (rebuildGradeTrendsBtn) rebuildGradeTrendsBtn.disabled = false; }
 }
 
+// V100: only candidates identical to a successful atomic publish in this tab are
+// checked for no-op publishing. Verify all five server docs before skipping.
+// This avoids reading every student's five docs on a first or changed publish.
+const compliancePublishProofs = new Map();
+function stableCompliancePublishValue(value) {
+  if (Array.isArray(value)) return value.map(stableCompliancePublishValue);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableCompliancePublishValue(value[key])]));
+  return value;
+}
+function compliancePublishSignature(value) { return JSON.stringify(stableCompliancePublishValue(value)); }
+function compliancePublishContent(value) {
+  const { updatedAt, updatedAtMs, updatedAtText, ...content } = value;
+  return content;
+}
+async function verifyUnchangedCompliancePublish(student, writes, ownerUid) {
+  const read = firebaseSync.modules.getDocFromServer;
+  const key = `${ownerUid}:${student.studentIdNormalized}`;
+  let signature = '';
+  if (globalThis.crypto?.subtle) {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(compliancePublishSignature(writes.map(item => compliancePublishContent(item.data)))));
+      signature = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    } catch (_) { /* no fingerprint: perform the normal write */ }
+  }
+  const previous = compliancePublishProofs.get(key);
+  const result = { key, signature, unchanged: false, publicData: null };
+  if (!ownerUid || !signature || typeof read !== 'function' || !previous || previous.signature !== signature) return result;
+  try {
+    if (firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed.');
+    const snapshots = await Promise.all(writes.map(item => {
+      FIREBASE_OP_MONITOR.bump('firestorePublishVerificationReads');
+      return read(item.ref);
+    }));
+    if (firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed.');
+    const docs = snapshots.map(snap => snapshotExists(snap) && snap?.metadata?.fromCache !== true ? snapshotData(snap) : null);
+    const publicData = docs[1];
+    if (!publicData || Number(publicData.updatedAtMs) !== previous.publishedAt) return result;
+    const matches = writes.every((item, i) => {
+      const actual = docs[i];
+      if (!actual || Number(actual.updatedAtMs) !== previous.publishedAt) return false;
+      const expected = compliancePublishContent(item.data);
+      // Compare exact values of all fields this merge writes; score group docs
+      // are replaced, so compare the entire content of those docs.
+      const content = compliancePublishContent(actual);
+      const selected = i < 2 ? Object.fromEntries(Object.keys(expected).map(field => [field, content[field]])) : content;
+      return compliancePublishSignature(selected) === compliancePublishSignature(expected);
+    });
+    if (matches) return { ...result, unchanged: true, publicData };
+  } catch (error) { console.info('No-op publish verification unavailable; publishing normally.', error?.code || error?.message); }
+  return result;
+}
+function rememberCompliancePublish(proof, publishedAt) {
+  if (!proof.signature) return;
+  if (compliancePublishProofs.size >= 5000) compliancePublishProofs.clear();
+  compliancePublishProofs.set(proof.key, { signature: proof.signature, publishedAt });
+}
 async function publishComplianceSync() {
   if (!isTeacherAuthenticated()) {
     setComplianceSyncStatus('Login as teacher first, then publish Google Sheets status.', 'warning');
@@ -15145,34 +15545,53 @@ async function publishComplianceSync() {
       publishedBy: verifiedTeacher.email
     });
 
+    const ownerUid = firebaseSync.auth?.currentUser?.uid;
+    const writesFor = student => [
+      { ref: getTeacherComplianceGradeDocRef(student.studentIdNormalized, settingsTermForPublishedGrade(student)), data: buildTeacherGradeSaveData(student), merge: true },
+      { ref: getStudentComplianceDocRef(student.studentIdNormalized), data: buildComplianceSaveData(student), merge: true },
+      ...Object.keys(TASK_SCORE_FIELDS).map(group => ({ ref: getTaskScoreDocRef(student.studentIdNormalized, group), data: buildTaskScoreDocument(student, group, syncedAtMs), merge: false }))
+    ];
+    const unchangedRecords = [];
+    const changedStudents = [];
+    // Keep the normal batch size and five-document version alignment intact.
+    // The non-batch fallback deliberately does not skip any writes.
     if (typeof writeBatch === 'function') {
-      // Five writes per student: status, grade, and three protected score groups.
       const batchSize = 80;
       for (let start = 0; start < payload.students.length; start += batchSize) {
-        const batch = writeBatch(firebaseSync.db);
         const chunk = payload.students.slice(start, start + batchSize);
-        chunk.forEach(student => {
-          batch.set(getTeacherComplianceGradeDocRef(student.studentIdNormalized, settingsTermForPublishedGrade(student)),
-            buildTeacherGradeSaveData(student), { merge: true });
-          batch.set(getStudentComplianceDocRef(student.studentIdNormalized), buildComplianceSaveData(student), { merge: true });
-          for (const group of Object.keys(TASK_SCORE_FIELDS)) batch.set(getTaskScoreDocRef(student.studentIdNormalized, group), buildTaskScoreDocument(student, group, syncedAtMs));
+        const planned = await mapWithGradeLimit(chunk, 8, async student => {
+          const writes = writesFor(student);
+          return { student, writes, proof: await verifyUnchangedCompliancePublish(student, writes, ownerUid) };
         });
-        await batch.commit();
-        saved += chunk.length;
-        setComplianceSyncStatus(`Publishing status... ${saved}/${payload.students.length}`, '');
+        if (!ownerUid || firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed; please sign in again.');
+        const changed = planned.filter(item => !item.proof.unchanged);
+        const unchanged = planned.filter(item => item.proof.unchanged);
+        if (changed.length) {
+          const batch = writeBatch(firebaseSync.db);
+          changed.forEach(({ writes }) => writes.forEach(item => item.merge ? batch.set(item.ref, item.data, { merge: true }) : batch.set(item.ref, item.data)));
+          await batch.commit();
+          changed.forEach(({ student, proof }) => { changedStudents.push(student); rememberCompliancePublish(proof, syncedAtMs); });
+        }
+        unchanged.forEach(({ proof }) => unchangedRecords.push(sanitizeComplianceStudentRecord(proof.publicData)));
+        FIREBASE_OP_MONITOR.bump('firestoreUnchangedPublishStudents', unchanged.length);
+        FIREBASE_OP_MONITOR.bump('preventedDuplicateWrites', unchanged.length * 5);
+        saved += changed.length;
+        setComplianceSyncStatus(`Publishing status... ${saved + unchangedRecords.length}/${payload.students.length} (${unchangedRecords.length} unchanged)`, '');
       }
     } else {
       for (const student of payload.students) {
-        await setDoc(getTeacherComplianceGradeDocRef(student.studentIdNormalized, settingsTermForPublishedGrade(student)),
-          buildTeacherGradeSaveData(student), { merge: true });
-        for (const group of Object.keys(TASK_SCORE_FIELDS)) await setDoc(getTaskScoreDocRef(student.studentIdNormalized, group), buildTaskScoreDocument(student, group, syncedAtMs));
-        await setDoc(getStudentComplianceDocRef(student.studentIdNormalized), buildComplianceSaveData(student), { merge: true });
+        if (!ownerUid || firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed; please sign in again.');
+        const [grade, status, ...scores] = writesFor(student);
+        await setDoc(grade.ref, grade.data, { merge: true });
+        for (const item of scores) await setDoc(item.ref, item.data);
+        await setDoc(status.ref, status.data, { merge: true });
+        changedStudents.push(student);
         saved += 1;
         if (saved % 10 === 0) setComplianceSyncStatus(`Publishing status... ${saved}/${payload.students.length}`, '');
       }
     }
     const issueText = Array.isArray(payload.errors) && payload.errors.length ? ` ${payload.errors.length} sheet issue(s) were skipped; check preview.` : '';
-    setComplianceSyncStatus(`Published ${saved} Student Status records and ${saved} private Teacher Grade records. A recorded score of 0 is Complete; only blank is Missing.${issueText}`, 'success');
+    setComplianceSyncStatus(`Published ${saved} changed Student Status and Teacher Grade records. ${unchangedRecords.length} verified unchanged; ${unchangedRecords.length * 5} document writes avoided. A recorded score of 0 is Complete; only blank is Missing.${issueText}`, 'success');
 
     // Cache private numerical grades only inside this authenticated Admin session.
     // They are never included in student-readable records or cached public snapshots.
@@ -15183,14 +15602,14 @@ async function publishComplianceSync() {
     // v654: publishing one section must NEVER replace the complete viewer
     // snapshot (or its cache) with only that section's records.
     clearSelectiveFirestoreCache('subjectCompliance:');
-    const justPublished = payload.students.map(student => sanitizeComplianceStudentRecord({
+    const justPublished = changedStudents.map(student => sanitizeComplianceStudentRecord({
       ...student,
       studentIdOriginal: student.studentId,
       studentId: student.studentIdNormalized,
       studentAuthEmail: studentIdToAuthEmail(student.studentIdNormalized),
       updatedAtMs: syncedAtMs,
       updatedAt: new Date(syncedAtMs).toISOString()
-    })).filter(record => record.studentIdNormalized);
+    })).filter(record => record.studentIdNormalized).concat(unchangedRecords);
     adminComplianceViewerRecords = mergeAdminSnapshotRows(adminComplianceViewerRecords, justPublished,
       record => normalizeStudentId(record?.studentIdNormalized || record?.studentId || ''))
       .sort((a, b) => String(a.section || '').localeCompare(String(b.section || ''))
