@@ -1,0 +1,414 @@
+/* G8CODE V88 — Premium seamless appearance.
+   One paint-only stylesheet, loaded last by each production surface.
+   No sizing, spacing, overflow, z-index, transforms, or JS changes.
+   Never target music-player controls, grade indicators, project previews,
+   editable wireframe elements, chat bubble styles, or PDF page content.
+   Explicit local light choices take precedence over inherited dark mode. */
+:root {
+  --pd-base:#0c1428;
+  --pd-surface:#18253f;
+  --pd-raised:#223453;
+  --pd-field:#111d34;
+  --pd-ink:#eef4ff;
+  --pd-muted:#b4c3df;
+  --pd-edge:#3b5075;
+  --pd-edge-soft:rgba(132,159,217,.24);
+  --pd-page-fill:radial-gradient(ellipse 75% 43% at 6% 0%,rgba(49,85,169,.40),transparent 76%),
+    radial-gradient(ellipse 61% 64% at 100% 88%,rgba(100,54,167,.27),transparent 77%),
+    radial-gradient(ellipse 49% 40% at 97% 4%,rgba(16,103,128,.14),transparent 78%),
+    linear-gradient(148deg,#111c35 0%,#0b1428 49%,#15152e 100%);
+  --pd-card-fill:linear-gradient(145deg,#253654 0%,#192740 50%,#17213a 100%);
+  --pd-header-fill:linear-gradient(115deg,#233456 0%,#19263e 62%,#292641 100%);
+  --pd-subtle-fill:linear-gradient(155deg,#1a2a46,#142039 68%,#1d203b);
+  --pd-field-fill:linear-gradient(145deg,#13213a,#101a30);
+  --pd-shadow:0 8px 24px rgba(2,6,18,.24),inset 0 1px 0 rgba(196,214,255,.07);
+  --pd-dialog-shadow:0 22px 66px rgba(1,4,15,.55),inset 0 1px 0 rgba(196,214,255,.10);
+  --pd-glow:0 0 0 1px rgba(130,162,255,.10),0 7px 20px rgba(43,63,133,.20);
+}
+/* Blend the published dark theme's accent into the atmospheric treatment.
+   Theme geometry, icon hues and semantic colors are intentionally retained. */
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"])[data-student-app-theme]:not([data-student-app-theme="original"]) {
+  --pd-card-fill:linear-gradient(145deg,color-mix(in srgb,var(--sat-card,#253654) 78%,#32446b),color-mix(in srgb,var(--sat-card,#17213a) 84%,#090f22));
+  --pd-header-fill:linear-gradient(115deg,color-mix(in srgb,var(--sat-card,#233456) 78%,var(--sat-primary,#233456)),var(--sat-card,#19263e) 68%,color-mix(in srgb,var(--sat-card,#19263e) 85%,#48356b));
+  --pd-page-fill:radial-gradient(ellipse 75% 43% at 6% 0%,color-mix(in srgb,var(--sat-primary,#4e72c7) 22%,transparent),transparent 76%),
+   radial-gradient(ellipse 61% 64% at 100% 88%,rgba(100,54,167,.27),transparent 77%),
+   linear-gradient(148deg,color-mix(in srgb,var(--sat-bg,#111c35) 81%,#22345a),var(--sat-bg,#0b1428) 49%,color-mix(in srgb,var(--sat-bg,#15152e) 90%,#3a2857));
+}
+
+/* 1. Student page backgrounds — single continuous, non-tiled canvas. */
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #guestHomeScreen.guest-home-screen,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen,
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #codeExplorerScreen.code-explorer-screen {
+  background-color:var(--pd-base) !important;
+  background-image:var(--pd-page-fill) !important;
+  background-repeat:no-repeat !important;
+  background-size:100% 100% !important;
+  background-position:center !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"])[data-student-app-theme]:not([data-student-app-theme="original"]) :is(#studentHomeScreen,#guestHomeScreen,#studentDashboard,#givenActivitiesScreen,#codeExplorerScreen,#wireframeMakerScreen),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"])[data-student-app-theme]:not([data-student-app-theme="original"]) #lessonViewerScreen:not([data-lesson-appearance="light"]) {
+  background-image:var(--pd-page-fill) !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+}
+
+#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"] {
+  --lv-page:var(--pd-base) !important;--lv-header:var(--pd-surface) !important;
+  --lv-panel:var(--pd-surface) !important;--lv-raised:var(--pd-raised) !important;
+  --lv-control:var(--pd-field) !important;--lv-ink:var(--pd-ink) !important;
+  --lv-muted:var(--pd-muted) !important;--lv-border:var(--pd-edge) !important;
+}
+
+/* 2. Home: subtle face lighting and depth, existing shortcut perimeter animation retained. */
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]):is(:not([data-student-app-theme]),[data-student-app-theme="original"]) #studentHomeScreen.student-home-screen .sh-welcome {
+  background-image:radial-gradient(ellipse at 91% 6%,rgba(133,109,238,.31),transparent 61%),
+  radial-gradient(ellipse at 0% 100%,rgba(45,123,195,.22),transparent 69%),
+  linear-gradient(125deg,#243d70,#1b2b50 56%,#2e2452) !important;
+  border-color:var(--pd-edge) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen :is(.sh-summary-card,.sh-feature-card,.sh-bottom-card),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:not(:hover),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #guestHomeScreen.guest-home-screen :is(.guest-home-card,.guest-feature-card) {
+  background-image:var(--pd-card-fill) !important;
+  border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-main > .sh-quick-grid > .sh-quick-card.sh-quick-card:hover {
+  background-image:linear-gradient(145deg,color-mix(in srgb,var(--g8-edge-accent,#6387ef) 14%,#263754),#17223b) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-main > .sh-quick-grid > .sh-quick-card .sh-quick-icon {
+  background:color-mix(in srgb,var(--g8v37-tool,#598cf1) 27%,#16243d) !important;
+  color:color-mix(in srgb,var(--g8v37-tool,#598cf1) 39%,#e5edff 61%) !important;
+  box-shadow:inset 0 1px 0 rgba(224,234,255,.10),0 3px 10px rgba(3,11,30,.20) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-header {
+  border-color:var(--pd-edge-soft) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-header-tools > :is(.sh-round-btn,.sh-account-btn):not(.sh-music-toggle) {
+  background-image:var(--pd-subtle-fill) !important;
+  border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-bottom-nav {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-summary-card .sh-card-label,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen.student-home-screen .sh-bottom-card > p {
+  color:var(--pd-muted) !important;
+}
+
+/* 3. Lessons, Activities and My Projects: content-first cards. */
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) .lesson-library-header,
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) .learning-header-inner,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen .learning-header-inner,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen .given-activities-header,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-unified-header-inner,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-header {
+  border-color:var(--pd-edge-soft) !important;
+}
+
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) :is(.lesson-card,.lesson-library-card,.lesson-library-empty,.lesson-continue-card),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen :is(.given-activity-card,.given-activities-card,.given-activities-empty),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen #studentProjectsGrid.mp-project-grid > .student-project-card {
+  background-image:var(--pd-card-fill) !important;
+  border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) :is(.lesson-library-controls,.lesson-library-welcome-card),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen :is(.given-activities-controls,.given-activities-welcome),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-library .mp-project-toolbar {
+  border-color:var(--pd-edge-soft) !important;
+}
+
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) :is(.lesson-library-search,.g8v39-sort-trigger,.g8v39-sort-menu),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen :is(.lesson-library-search,.g8v39-sort-trigger,.g8v39-sort-menu),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-project-toolbar :is(.mp-search-box,.mp-v42-filter-trigger,.mp-v42-filter-menu) {
+  background-image:var(--pd-field-fill) !important;
+  border-color:var(--pd-edge) !important;
+  color:var(--pd-ink) !important;
+}
+
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) .lesson-library-search input,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen .lesson-library-search input,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-search-box input {
+  background:transparent !important;color:var(--pd-ink) !important;
+}
+
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) .lesson-library-search input::placeholder,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen .lesson-library-search input::placeholder,
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-search-box input::placeholder {
+  color:var(--pd-muted) !important;opacity:1 !important;
+}
+
+:is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) :is(.learning-bottom-nav,.lesson-library-bottom-nav),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen :is(.learning-bottom-nav,.given-activities-bottom-nav),
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen .mp-unified-bottom-nav {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+/* 4. Explorer and secondary student dialogs — chrome only. */
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #codeExplorerScreen.code-explorer-screen :is(.code-explorer-course-card,.code-explorer-topic-card,.code-explorer-dashboard-card,.code-explorer-lesson-panel,.code-explorer-learn-card,.code-explorer-practice-card,.code-explorer-quiz-card,.code-explorer-final-card,.code-explorer-mini-game-card,.code-explorer-desktop-settings-panel,.code-explorer-audio-menu-panel) {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #codeExplorerScreen.code-explorer-screen :is(.code-explorer-header,.code-explorer-mobile-stage-nav,.code-explorer-lesson-nav) {
+  border-color:var(--pd-edge-soft) !important;
+}
+
+:is(#studentAccountSettingsOverlay[data-student-app-appearance="dark"],#codeInboxOverlay[data-student-app-appearance="dark"],#codeSendOverlay[data-student-app-appearance="dark"],#studentComplianceOverlay[data-student-app-appearance="dark"],#givenActivityViewerOverlay[data-student-app-appearance="dark"],#lessonPdfOverlay[data-student-app-appearance="dark"],#recitationStatusOverlay[data-student-app-appearance="dark"],:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) :is(#studentAccountSettingsOverlay,#codeInboxOverlay,#codeSendOverlay,#studentComplianceOverlay,#givenActivityViewerOverlay,#lessonPdfOverlay,#recitationStatusOverlay):not([data-student-app-appearance="light"]),#lessonViewerScreen[data-lesson-appearance="dark"] #lessonPdfOverlay):not(#lessonViewerScreen[data-lesson-appearance="light"] *) :is(.sh-settings-dialog,.sh-settings-panel,.sh-settings-card,.student-compliance-panel,.recitation-status-card,.code-transfer-card,.given-activity-viewer-card,.lesson-pdf-card) {
+  background-image:var(--pd-card-fill) !important;
+  border-color:var(--pd-edge-soft) !important;box-shadow:var(--pd-dialog-shadow) !important;
+}
+
+:is(#studentAccountSettingsOverlay[data-student-app-appearance="dark"],#codeInboxOverlay[data-student-app-appearance="dark"],#codeSendOverlay[data-student-app-appearance="dark"],#studentComplianceOverlay[data-student-app-appearance="dark"],#givenActivityViewerOverlay[data-student-app-appearance="dark"],#lessonPdfOverlay[data-student-app-appearance="dark"],#recitationStatusOverlay[data-student-app-appearance="dark"],:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) :is(#studentAccountSettingsOverlay,#codeInboxOverlay,#codeSendOverlay,#studentComplianceOverlay,#givenActivityViewerOverlay,#lessonPdfOverlay,#recitationStatusOverlay):not([data-student-app-appearance="light"]),#lessonViewerScreen[data-lesson-appearance="dark"] #lessonPdfOverlay):not(#lessonViewerScreen[data-lesson-appearance="light"] *) :is(.sh-settings-header,.student-compliance-header,.recitation-status-header,.given-activity-viewer-header,.lesson-pdf-header,.code-transfer-head) {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+:is(#studentAccountSettingsOverlay[data-student-app-appearance="dark"],#codeInboxOverlay[data-student-app-appearance="dark"],#codeSendOverlay[data-student-app-appearance="dark"],#studentComplianceOverlay[data-student-app-appearance="dark"],#givenActivityViewerOverlay[data-student-app-appearance="dark"],#lessonPdfOverlay[data-student-app-appearance="dark"],#recitationStatusOverlay[data-student-app-appearance="dark"],:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) :is(#studentAccountSettingsOverlay,#codeInboxOverlay,#codeSendOverlay,#studentComplianceOverlay,#givenActivityViewerOverlay,#lessonPdfOverlay,#recitationStatusOverlay):not([data-student-app-appearance="light"]),#lessonViewerScreen[data-lesson-appearance="dark"] #lessonPdfOverlay):not(#lessonViewerScreen[data-lesson-appearance="light"] *) :is(.sh-settings-info-grid,.sh-settings-reminder-pref,.student-requirements-group,.student-status-about-details,.student-lackings-accordion,.given-activity-viewer-instructions) {
+  background-image:var(--pd-subtle-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+/* 5. Independently configured login and after-login dialog. */
+:is(#entryGate[data-appearance="dark"],html[data-theme="dark"] #entryGate:not([data-appearance="light"])):is(:not([data-design-theme]),[data-design-theme="classic"],[data-design-theme="original"]) {
+  background-color:var(--pd-base) !important;background-image:var(--pd-page-fill) !important;
+}
+
+:is(#entryGate[data-appearance="dark"],html[data-theme="dark"] #entryGate:not([data-appearance="light"])):is(:not([data-design-theme]),[data-design-theme="classic"],[data-design-theme="original"]) .entry-card {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;box-shadow:var(--pd-dialog-shadow) !important;
+}
+
+:is(#studentLoginOverlay[data-appearance="dark"],html[data-theme="dark"] #studentLoginOverlay:not([data-appearance="light"])):is(:not([data-design-theme]),[data-design-theme="classic"],[data-design-theme="original"]) .student-auth-card {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-dialog-shadow) !important;
+}
+
+#loginLackingReminderOverlay[data-appearance="dark"]:is(:not([data-theme]),[data-theme="classic"],[data-theme="original"]) .login-lacking-reminder-panel {
+  background-image:var(--pd-page-fill) !important;box-shadow:var(--pd-dialog-shadow) !important;
+  border-color:var(--pd-edge-soft) !important;
+}
+
+#loginLackingReminderOverlay[data-appearance="dark"]:is(:not([data-theme]),[data-theme="classic"],[data-theme="original"]) :is(.login-reminder-fixed-header,.login-reminder-scroll-region,.login-lacking-reminder-actions) {
+  background-color:transparent !important;background-image:none !important;
+}
+
+#loginLackingReminderOverlay[data-appearance="dark"]:is(:not([data-theme]),[data-theme="classic"],[data-theme="original"]) .login-reminder-fixed-header .login-reminder-highlights :is(.login-reminder-progress-widget,.login-reminder-standing,.login-lacking-reminder-recitation) {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+#loginLackingReminderOverlay[data-appearance="dark"]:is(:not([data-theme]),[data-theme="classic"],[data-theme="original"]) .login-reminder-requirements-group-header {
+  background-image:var(--pd-subtle-fill) !important;
+}
+
+#loginLackingReminderOverlay[data-appearance="dark"]:is(:not([data-theme]),[data-theme="classic"],[data-theme="original"]) .login-lacking-reminder-nav-card {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+/* 6. Teacher workspace follows its own admin appearance, not student preference. */
+:is(#adminOverlay,#adminComplianceDetailOverlay,#sperfRosterOverlay,#codeExplorerAdminDetailOverlay,#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminWireframeViewerOverlay,#adminProjectFullscreenOverlay,#engagementAnalyticsOverlay)[data-admin-appearance="dark"] {
+  --g8adm-page:var(--pd-base);--g8adm-card:var(--pd-surface);
+  --g8adm-raised:var(--pd-raised);--g8adm-soft:#26395a;
+  --g8adm-ink:var(--pd-ink);--g8adm-muted:var(--pd-muted);
+  --g8adm-border:var(--pd-edge-soft);--g8adm-border-strong:var(--pd-edge);
+  --g8adm-shadow:var(--pd-dialog-shadow);
+}
+
+#adminOverlay[data-admin-appearance="dark"] :is(.admin-modal,.admin-form,.pin-screen) {
+  background-image:var(--pd-page-fill) !important;
+}
+
+#adminOverlay[data-admin-appearance="dark"] :is(.modal-header,.admin-tabs-wrap,.admin-tabs) {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+#adminOverlay[data-admin-appearance="dark"] :is(.admin-tab-panel,.admin-settings-card,.student-accounts-admin-card,.compliance-admin-card,.compliance-setup-block,.given-activities-admin-card,.code-explorer-admin-award-card,.code-explorer-admin-pubmat-card,.manual-rubric-card,.teacher-login-card) {
+  background-image:var(--pd-card-fill) !important;
+  border-color:var(--pd-edge-soft) !important;box-shadow:var(--pd-shadow) !important;
+}
+
+#adminOverlay[data-admin-appearance="dark"] .admin-tab-btn:is(.active,[aria-selected="true"]) {
+  background-image:linear-gradient(140deg,#344e7c,#252b50) !important;
+}
+
+#g8v81Overlay[data-appearance="dark"] {
+  --lr-text:var(--pd-ink);--lr-sub:var(--pd-muted);--lr-line:var(--pd-edge-soft);
+  --lr-card:var(--pd-card-fill);--lr-outer:var(--pd-page-fill);
+  --lr-accent:var(--pd-ink);--lr-input:var(--pd-field);--lr-chip:var(--pd-raised);
+  --lr-btn:var(--pd-subtle-fill);--lr-category:rgba(105,143,223,.13);
+}
+
+/* 7. Code Editor and Wireframe Studio: shell outside working content. */
+body[data-appearance="dark"]:has(> #studioShell) {
+  --bg:var(--pd-base) !important;--surface:var(--pd-surface) !important;
+  --surface-alt:var(--pd-raised) !important;--ink:var(--pd-ink) !important;
+  --muted:var(--pd-muted) !important;--border:var(--pd-edge-soft) !important;
+  --shadow:var(--pd-shadow) !important;
+  background-color:var(--pd-base);
+}
+
+body[data-appearance="dark"]:has(> #studioShell) #studioShell {
+  background-image:var(--pd-page-fill) !important;
+}
+
+body[data-appearance="dark"]:has(> #studioShell) #studioShell :is(.topbar,.workspace-toolbar,.pane-header,.panel-heading,.studio-console-header) {
+  background-image:var(--pd-header-fill) !important;
+  border-color:var(--pd-edge-soft) !important;
+}
+
+body[data-appearance="dark"]:has(> #studioShell) #studioShell :is(.files-panel,.code-panel,.preview-panel,.studio-console-panel) {
+  background-image:var(--pd-card-fill) !important;
+  border-color:var(--pd-edge-soft) !important;
+}
+
+body[data-appearance="dark"]:has(> #studioShell) .dialog {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;box-shadow:var(--pd-dialog-shadow) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) :is(#wireframeMakerScreen.wf-refined,#wfCollab) {
+  --wf-shell:var(--pd-base);--wf-surface:var(--pd-surface);
+  --wf-side:var(--pd-surface);--wf-ink:var(--pd-ink);
+  --wf-sub:var(--pd-muted);--wf-line:var(--pd-edge-soft);
+  --wf-hover:var(--pd-raised);--wf-active:#32446f;
+  --wf-shadow:var(--pd-shadow);
+  background-image:var(--pd-page-fill) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"])[data-student-app-theme]:not([data-student-app-theme="original"]) #wireframeMakerScreen.wf-refined {
+  background-image:var(--pd-page-fill) !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) :is(#wireframeMakerScreen.wf-refined,#wfCollab) :is(.wireframe-maker-topbar,.wireframe-pagebar,.wireframe-stage-toolbar) {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) :is(#wireframeMakerScreen.wf-refined,#wfCollab) :is(.wireframe-palette,.wireframe-properties) {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+/* 8. Standalone Messages: preserve chat style and message bubble identity. */
+.g8m-app[data-theme="dark"] {
+  --paper:var(--pd-surface);--field:var(--pd-field);--bg:var(--pd-base);
+  --ink:var(--pd-ink);--muted:var(--pd-muted);--line:var(--pd-edge-soft);
+  --side:#121f37;--shadow:var(--pd-shadow);
+  background-image:var(--pd-page-fill);
+}
+
+.g8m-app[data-theme="dark"] :is(.g8m-top,.g8m-chat-head,.g8m-panel-head,.g8m-compose) {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+.g8m-app[data-theme="dark"] :is(.g8m-sections,.g8m-students,.g8m-gate,.g8m-project-card) {
+  background-image:var(--pd-subtle-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+.g8m-app[data-theme="dark"]:is(:not([data-chat-style]),[data-chat-style="default"]) .g8m-messages {
+  background-image:radial-gradient(ellipse at 12% 0%,rgba(57,88,164,.15),transparent 65%),radial-gradient(ellipse at 100% 100%,rgba(91,69,158,.12),transparent 67%) !important;
+}
+
+.g8m-app[data-theme="dark"] .g8m-search {
+  background-image:var(--pd-field-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+/* 9. Announcements, selected feed style retained. */
+body.ga-dark {
+  --ga-bg:var(--pd-base);--ga-surface:var(--pd-surface);--ga-raised:var(--pd-raised);
+  --ga-ink:var(--pd-ink);--ga-muted:var(--pd-muted);--ga-border:var(--pd-edge-soft);
+  --ga-shadow:var(--pd-shadow);
+  background-color:var(--pd-base);background-image:var(--pd-page-fill);
+  background-repeat:no-repeat;
+}
+
+body.ga-dark :is(.ga-top,.ga-dialog-header,.ga-post-dialog-header) {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+body.ga-dark :is(.ga-gate-card,.ga-feed-style-menu,.ga-search) {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+body.ga-dark:is(:not([data-ga-feed-style]),[data-ga-feed-style="default"],[data-ga-feed-style="facebook"]) #gaFeed .ga-card {
+  background-image:var(--pd-card-fill) !important;border-color:var(--pd-edge-soft) !important;
+  box-shadow:var(--pd-shadow) !important;
+}
+
+/* 10. Admin Notifications. */
+body.nc-dark {
+  --bg:var(--pd-base);--surface:var(--pd-surface);--ink:var(--pd-ink);
+  --muted:var(--pd-muted);--border:var(--pd-edge-soft);--sidebar:#101c35;
+  --shadow:var(--pd-shadow);
+  background-color:var(--pd-base);background-image:var(--pd-page-fill);background-repeat:no-repeat;
+}
+
+body.nc-dark :is(.nc-sidebar,.nc-top,.nc-mobile-toolbar) {
+  background-image:var(--pd-header-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+body.nc-dark :is(.nc-feed,.nc-detail,.nc-search-wrap) {
+  background-image:var(--pd-subtle-fill) !important;border-color:var(--pd-edge-soft) !important;
+}
+
+/* No new animation loops or animated wallpaper; hover elevation only on pointer devices. */
+@media (hover:hover) and (pointer:fine) {
+  :is(:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #lessonViewerScreen.lesson-viewer-screen:not([data-lesson-appearance="light"]),#lessonViewerScreen.lesson-viewer-screen[data-lesson-appearance="dark"]) :is(.lesson-card,.lesson-library-card):not(:disabled):hover,
+  :is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #givenActivitiesScreen.given-activities-screen .given-activity-card:not(:disabled):hover,
+  :is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentDashboard.student-dashboard-screen #studentProjectsGrid.mp-project-grid > .student-project-card:hover {
+    border-color:rgba(153,183,255,.52) !important;
+    box-shadow:var(--pd-glow) !important;
+  }
+}
+
+/* V88: no wallpaper tiles anywhere on site chrome, in either appearance.
+   Published themes retain their accent colors, typography, and distinctive
+   card shapes, but not repeated decorative images. Student content, music,
+   game controls, and the optional wireframe design grid are not targeted. */
+:is(#studentHomeScreen,#guestHomeScreen,#studentDashboard,#lessonViewerScreen,
+    #givenActivitiesScreen,#codeExplorerScreen,#wireframeMakerScreen,.app-shell,
+    #entryGate,#studentLoginOverlay,#loginThemePreviewOverlay,
+    .student-app-theme-preview-window,.student-app-theme-preview-content,
+    .student-theme-demo-hero,.login-theme-mini-preview) {
+  background-repeat:no-repeat !important;
+}
+#loginLackingReminderOverlay:is([data-theme],[data-appearance]) .login-lacking-reminder-panel::before,
+#loginLackingReminderOverlay[data-theme][data-animation] .login-lacking-reminder-panel::before,
+.login-reminder-theme-sample.login-reminder-theme-sample[data-theme]::before {
+  background:radial-gradient(ellipse 75% 58% at 94% 2%,color-mix(in srgb,var(--ds-accent,var(--lr-primary,#6389c8)) 12%,transparent),transparent 78%) !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+  animation:none !important;
+}
+#loginLackingReminderOverlay[data-theme] .login-lacking-reminder-hero {
+  background-image:radial-gradient(ellipse 75% 75% at 95% 2%,color-mix(in srgb,var(--lr-primary,#6389c8) 9%,transparent),transparent 76%) !important;
+  background-repeat:no-repeat !important;
+  background-size:100% 100% !important;
+}
+/* Neutral workspace backdrop, distinct from the student's actual canvas. */
+:is(.wireframe-viewport,.admin-wireframe-viewport,.device-qa-viewport-shell),
+#wireframeMakerScreen.wf-refined .wireframe-viewport {
+  background-image:none !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+}
+body:has(> #studioShell) #studioShell .preview-viewport {
+  background-image:none !important;
+  background-size:100% 100% !important;
+  background-repeat:no-repeat !important;
+}
+
+/* A stale V87 theme asset must not restore its old wallpaper while updating. */
+:is(body[data-student-app-theme],#studentAppThemePreviewOverlay[data-student-app-theme],#entryGate[data-design-theme],#studentLoginOverlay[data-design-theme],#loginThemePreviewOverlay[data-design-theme],#loginLackingReminderOverlay[data-theme],.login-theme-mini-preview[data-design-theme]) { --it-pattern:none !important; --it-pattern-size:100% 100% !important; }

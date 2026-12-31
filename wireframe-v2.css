@@ -208,8 +208,8 @@ body[data-student-app-appearance="dark"] #wfCollab {
  flex:1 1 auto!important;min-width:0!important;min-height:0!important;
  width:100%!important;overflow:auto!important;padding:18px!important;
  background-color:var(--wf-stage)!important;
- background-image:radial-gradient(circle,var(--wf-line) .9px,transparent .9px)!important;
- background-size:18px 18px!important;
+ background-image:none!important;
+ background-size:100% 100%!important;background-repeat:no-repeat!important;
  scrollbar-color:var(--wf-line) transparent;
 }
 #wireframeMakerScreen.wf-refined .wireframe-canvas-scaler {box-shadow:var(--wf-shadow)!important}
