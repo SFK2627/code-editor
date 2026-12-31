@@ -1,15 +1,15 @@
 /* v780: retain Wireframe V14 cache assets and add the desktop-only Code Editor unified toolbar. Never cache Firebase API
  * responses, Firestore records, auth tokens, or any private message payload.
  * No new backend/paid services are required. */
-const CACHE_NAME = 'ict8-connect-v102-quota-optimization-1';
+const CACHE_NAME = 'ict8-connect-v103-version-cache-1';
 const SHELL_ROUTES = ['index.html','admin-v2.html','admin-notifications.html','messages.html','announcements.html','editor-v2.html','wireframe-v2.html'];
 const APP_SHELL = ['./','./index.html','./admin-v2.html','./messages.html','./announcements.html',
-  './admin-notifications.html','./editor-v2.html','./editor-v2-desktop-toolbar.css','./editor-v2-desktop-toolbar.js','./editor-v2-refinements.css','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-mobile-context.css','./wireframe-mobile-context.js','./wireframe-editing-v11.css','./wireframe-editing-v11.js','./wireframe-live-collab.js','./firebase-config.js','./g8code-fast-nav.js','./g8code-fast-nav.css','./g8code-admin-login-viewer-v81.js','./g8code-admin-login-viewer-v81.css','./g8code-premium-dark.css?v=20261231-v88'];
+  './admin-notifications.html','./editor-v2.html','./editor-v2-desktop-toolbar.css','./editor-v2-desktop-toolbar.js','./editor-v2-refinements.css','./wireframe-v2.html','./wireframe-v2.css','./wireframe-v2.js','./wireframe-mobile-context.css','./wireframe-mobile-context.js','./wireframe-editing-v11.css','./wireframe-editing-v11.js','./wireframe-live-collab.js','./firebase-config.js','./g8-project-epochs.js','./g8code-fast-nav.js','./g8code-fast-nav.css','./g8code-admin-login-viewer-v81.js','./g8code-admin-login-viewer-v81.css','./g8code-premium-dark.css?v=20261231-v88'];
 const STATIC_EXTENSIONS = ['html','js','css','webmanifest','json','csv','png','jpg','jpeg','webp','svg','gif','ico','mp3','wav','ogg','m4a','woff','woff2','ttf'];
 
 // Only a few high-value CSS/JS assets are warmed for likely next pages.
 // They are public static files, never any protected database content.
-const WARM_ASSETS={"messages.html":["messages.css?v=526-watermark-only-v4c21a","messages-chat-styles.css?v=5-1-discord-actions-20261107","messages.js?v=20261231-v99-perf"],"announcements.html":["announcements.css?v=810-scheduled-publish","announcements-post-modal.css?v=837-mobile-comments-navigation","announcements.js?v=20261231-v99-perf"],"admin-notifications.html":["admin-notifications.css?v=20261108-v11","admin-notifications.js?v=20261231-v99-perf"],"editor-v2.html":["editor-v2.css?v=20261231-v88-seamless","editor-v2-desktop-toolbar.css?v=20261222-unified-v2","editor-v2-desktop-toolbar.js?v=20261222-v18-preview-groups","editor-v2-refinements.css?v=20261222-v20-keyboard-space","editor-v2.js?v=20261231-v100-firestore"]};
+const WARM_ASSETS={"messages.html":["messages.css?v=526-watermark-only-v4c21a","messages-chat-styles.css?v=5-1-discord-actions-20261107","messages.js?v=20261231-v99-perf"],"announcements.html":["announcements.css?v=810-scheduled-publish","announcements-post-modal.css?v=837-mobile-comments-navigation","announcements.js?v=20261231-v99-perf"],"admin-notifications.html":["admin-notifications.css?v=20261108-v11","admin-notifications.js?v=20261231-v99-perf"],"editor-v2.html":["editor-v2.css?v=20261231-v88-seamless","editor-v2-desktop-toolbar.css?v=20261222-unified-v2","editor-v2-desktop-toolbar.js?v=20261222-v18-preview-groups","editor-v2-refinements.css?v=20261222-v20-keyboard-space","editor-v2.js?v=20261231-v103-version-cache"]};
 
 function shellRequest(name){return new Request(new URL(name,self.registration.scope).href);}
 function isShellRoute(url){
@@ -128,7 +128,7 @@ self.addEventListener('fetch',event=>{
     return;
   }
   const filename=url.pathname.split('/').pop();
-  const critical=new Set(['script.js','style.css','firebase-config.js','manifest.webmanifest',
+  const critical=new Set(['script.js','g8-project-epochs.js','editor-v2.js','style.css','firebase-config.js','manifest.webmanifest',
     'g8code-fast-nav.js','g8code-fast-nav.css','g8code-push.js','g8code-push-config.js',
     'g8code-learning-badges.js','messages.js','messages-chat-styles.js',
     'announcements.js','admin-notifications.js','admin-notifications-badge.js']);

@@ -1149,16 +1149,9 @@ async function synchronizeOriginalMyProjects(uid, savedProject){
  if(isFresh){
   projects=previous.projects.map(p=>({...p}));
  }else{
-  // No complete trustworthy local list? Read ALL saved projects before
-  // populating My Projects cache. Never replace the list with one V2 project.
-  try{
-   const collection=projectsRef();
-   const snapshot=await collection.get({source:'server'});
-   projects=(snapshot.docs||[]).map(d=>({id:d.id,...d.data()}));
-  }catch(err){
-   console.warn('Studio saved project, but full My Projects cache refresh is unavailable:',err);
-   return false;
-  }
+  // A save is not a library visit. Defer the full inventory query until
+  // My Projects is opened; never publish a partial one-project cache.
+  return false;
  }
  const index=projects.findIndex(p=>String(p.id)===String(savedProject.id));
  if(index>=0)projects[index]={...projects[index],...savedProject};
@@ -1225,7 +1218,11 @@ async function saveProject({quiet=false}={}){
   const existsBefore=Boolean(state.project?.createdAt);
   const write={...payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
    ...(existsBefore?{}:{createdAt:firebase.firestore.FieldValue.serverTimestamp()})};
-  await ref.set(write,{mergeFields:Object.keys(write)});
+  if(!window.G8ProjectEpochs)throw Error('Project version module unavailable. Reload the app.');
+  await window.G8ProjectEpochs.write(rootPath()[1],uid,state.auth,()=>{
+   if(state.auth?.uid!==uid || auth.currentUser?.uid!==uid)throw Error('Project account changed.');
+   return ref.set(write,{mergeFields:Object.keys(write)});
+  });
   // A successful cloud write is the only time we report that My Projects owns
   // the project. Guest drafts and failed writes never reach the shared cache.
   const now=new Date().toISOString();

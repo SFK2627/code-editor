@@ -4747,6 +4747,33 @@ window.ICT8PublishedCache = Object.freeze({
   async status() { return Object.fromEntries(await Promise.all(publishedEpochScopes.map(async scope => [scope, (await readPublishedEpoch(scope))?.state ?? null]))); }
 });
 
+// V103: project versions are opt-in; all current shared project writers use the same pre/post protocol.
+function projectVersionOwnerForRef(ref) {
+  const parts = String(ref?.path || '').split('/');
+  return parts.length === 6 && parts[0] === firebaseSync.collectionName && parts[1] === firebaseSync.documentId && parts[2] === 'students' && parts[4] === 'projects' ? parts[3] : '';
+}
+function withProjectVersionWrites(owners, operation) {
+  const unique = [...new Set(owners.filter(Boolean))];
+  if (!unique.length) return operation();
+  if (!window.G8ProjectEpochs) throw new Error('Project version module unavailable. Reload the updated app before saving.');
+  const user = firebaseSync.auth?.currentUser;
+  const execute = index => {
+    if (!user?.uid || firebaseSync.auth?.currentUser?.uid !== user.uid) throw new Error('Project account changed.');
+    return index === unique.length ? operation() : window.G8ProjectEpochs.write(firebaseSync.documentId, unique[index], user, () => execute(index + 1));
+  };
+  return execute(0);
+}
+window.ICT8ProjectCache = Object.freeze({
+  async enable() {
+    if (!(await initFirebaseSync()) || !isTeacherAuthenticated()) throw new Error('Teacher login required.');
+    return window.G8ProjectEpochs.enable(firebaseSync.documentId, firebaseSync.auth.currentUser);
+  },
+  async disable() {
+    if (!(await initFirebaseSync()) || !isTeacherAuthenticated()) throw new Error('Teacher login required.');
+    return window.G8ProjectEpochs.disable(firebaseSync.documentId, firebaseSync.auth.currentUser);
+  },
+  async status() { return { enabled: Boolean(await window.G8ProjectEpochs.control(firebaseSync.documentId)) }; }
+});
 function installFirebaseOperationMonitor(modules) {
   if (!modules || modules.__ict8OperationMonitorWrapped) return modules;
   const wrapped = { ...modules };
@@ -4791,7 +4818,7 @@ function installFirebaseOperationMonitor(modules) {
     wrapped[name] = (...args) => {
       if (name === 'deleteDoc') FIREBASE_OP_MONITOR.bump('firestoreDeleteAttempts');
       FIREBASE_OP_MONITOR.bump('firestoreWrites');
-      return withPublishedEpochWrite([publicationScopeForRef(args[0])], () => modules[name](...args));
+      return withPublishedEpochWrite([publicationScopeForRef(args[0])], () => withProjectVersionWrites([projectVersionOwnerForRef(args[0])], () => modules[name](...args)));
     };
   });
   if (typeof modules.onSnapshot === 'function') {
@@ -4822,6 +4849,7 @@ function installFirebaseOperationMonitor(modules) {
       if (!batch || batch.__ict8OperationMonitorWrapped) return batch;
       const proxy = Object.create(batch);
       const publicationScopes = new Set();
+      const projectVersionOwners = new Set();
       Object.defineProperty(proxy, '__ict8OperationMonitorWrapped', { value: true });
       ['set', 'update', 'delete'].forEach(method => {
         if (typeof batch[method] !== 'function') return;
@@ -4829,11 +4857,12 @@ function installFirebaseOperationMonitor(modules) {
           if (method === 'delete') FIREBASE_OP_MONITOR.bump('firestoreDeleteAttempts');
           FIREBASE_OP_MONITOR.bump('firestoreWrites');
           publicationScopes.add(publicationScopeForRef(methodArgs[0]));
+          projectVersionOwners.add(projectVersionOwnerForRef(methodArgs[0]));
           const result = batch[method](...methodArgs);
           return result === batch ? proxy : result;
         };
       });
-      if (typeof batch.commit === 'function') proxy.commit = (...commitArgs) => withPublishedEpochWrite([...publicationScopes], () => batch.commit(...commitArgs));
+      if (typeof batch.commit === 'function') proxy.commit = (...commitArgs) => withPublishedEpochWrite([...publicationScopes], () => withProjectVersionWrites([...projectVersionOwners], () => batch.commit(...commitArgs)));
       return proxy;
     };
   }
@@ -9112,6 +9141,7 @@ async function fetchCanonicalStudentProjectDocuments(uid) {
   }
   const generation = publishedEpochAuthGeneration;
   const task = (async () => {
+    const before = await readProjectInventoryEpoch(uid);
     const reference = getStudentProjectsCollectionRef(uid);
     const modules = firebaseSync.modules;
     const request = typeof modules.getDocsFromServer === 'function'
@@ -9124,7 +9154,11 @@ async function fetchCanonicalStudentProjectDocuments(uid) {
       throw new Error('Project account changed.');
     if (snapshot?.metadata?.fromCache === true || snapshot?.metadata?.hasPendingWrites === true)
       throw new Error('Cloud project inventory is not yet verified.');
-    return Array.from(snapshot?.docs || []).map(row => ({ id: row.id, ...snapshotData(row) }));
+    const rows = Array.from(snapshot?.docs || []).map(row => ({ id: row.id, ...snapshotData(row) }));
+    const after = before?.generation ? await readProjectInventoryEpoch(uid) : null;
+    if (firebaseSync.auth?.currentUser?.uid !== owner || publishedEpochAuthGeneration !== generation) throw new Error('Project account changed.');
+    if (sameProjectInventoryEpoch(before, after)) Object.defineProperty(rows, '__verifiedEpoch', { value: after });
+    return rows;
   })();
   studentCanonicalProjectReads.set(key, task);
   try { return await task; }
@@ -9550,15 +9584,26 @@ function loadStudentProjectsCache() {
 // V102: reuse only an inventory actually verified by a server query, never
 // treat a daily profile index or an ordinary local save as a verification.
 function projectInventoryProofKey(uid) { return `${getStudentProjectCacheKey(uid)}.verified.v102`; }
-function hasRecentVerifiedProjectInventory(uid) {
+const PROJECT_VERSION_SAFETY_SCAN_MS = 24 * 60 * 60 * 1000;
+function readProjectInventoryEpoch(uid) {
+  return window.G8ProjectEpochs ? window.G8ProjectEpochs.read(firebaseSync.documentId, uid, firebaseSync.auth?.currentUser) : Promise.resolve({unverified:true});
+}
+function sameProjectInventoryEpoch(a, b) {
+  return !!a?.generation && !!a?.version && a.generation === b?.generation && a.version === b?.version;
+}
+async function hasRecentVerifiedProjectInventory(uid) {
   if (!uid || firebaseSync.auth?.currentUser?.uid !== uid) return false;
+  const authGeneration = publishedEpochAuthGeneration;
   try {
     const record = loadStudentProjectsCacheRecord();
     const proof = JSON.parse(localStorage.getItem(projectInventoryProofKey(uid)) || 'null');
     const age = Date.now() - Number(proof?.checkedAt || 0);
     const invalidatedAt = Number(appSession.student?.projectIndexInvalidatedAtMs || 0);
-    return !!record && record.savedAt === proof?.savedAt && age >= 0 && age < STUDENT_PROJECT_INDEX_REVALIDATE_MS &&
-      invalidatedAt <= Number(proof.checkedAt);
+    if (!record || record.savedAt !== proof?.savedAt || (proof.epoch && proof.signature !== lightweightValueSignature(buildProjectIndex(record.projects))) || age < 0 || age >= PROJECT_VERSION_SAFETY_SCAN_MS || invalidatedAt > Number(proof.checkedAt)) return false;
+    const current = await readProjectInventoryEpoch(uid);
+    if (firebaseSync.auth?.currentUser?.uid !== uid || publishedEpochAuthGeneration !== authGeneration || loadStudentProjectsCacheRecord()?.savedAt !== record.savedAt) return false;
+    if (current?.disabled) return age < STUDENT_PROJECT_INDEX_REVALIDATE_MS;
+    return sameProjectInventoryEpoch(proof.epoch, current);
   } catch (_) { return false; }
 }
 function markVerifiedProjectInventory(uid, canonicalProjects) {
@@ -9567,7 +9612,7 @@ function markVerifiedProjectInventory(uid, canonicalProjects) {
     const record = loadStudentProjectsCacheRecord();
     if (!record || lightweightValueSignature(buildProjectIndex(record.projects)) !==
         lightweightValueSignature(buildProjectIndex(canonicalProjects))) return;
-    localStorage.setItem(projectInventoryProofKey(uid), JSON.stringify({ savedAt: record.savedAt, checkedAt: Date.now() }));
+    localStorage.setItem(projectInventoryProofKey(uid), JSON.stringify({ savedAt: record.savedAt, checkedAt: Date.now(), epoch: canonicalProjects.__verifiedEpoch || null, signature: lightweightValueSignature(buildProjectIndex(record.projects)) }));
   } catch (_) { /* storage unavailable: use normal server path */ }
 }
 
@@ -9601,7 +9646,7 @@ async function revalidateStudentProjectIndexFromCloud(options = {}) {
   const uid = String(appSession.student?.uid || '');
   if (!uid || appSession.mode !== 'student' || navigator.onLine === false || window.G8WireframeStandalone) return false;
   const force = options.force === true;
-  if (!force && hasRecentVerifiedProjectInventory(uid)) {
+  if (!force && await hasRecentVerifiedProjectInventory(uid)) {
     FIREBASE_OP_MONITOR.bump('cacheHits');
     return false;
   }
@@ -11944,7 +11989,10 @@ async function loadStudentProjects(options = {}) {
     // This prevents every My Projects return/reload from listing all project docs.
     if (!options.force) {
       const localRecord = loadStudentProjectsCacheRecord();
-      if (localRecord && Date.now() - localRecord.savedAt < SELECTIVE_CACHE_SHORT_MS) {
+      const locallyFresh = localRecord && Date.now() - localRecord.savedAt < SELECTIVE_CACHE_SHORT_MS;
+      const versionVerified = !locallyFresh && localRecord && await hasRecentVerifiedProjectInventory(student.uid);
+      if (!sameStudent()) return [];
+      if (localRecord && (locallyFresh || versionVerified)) {
         appSession.projects = localRecord.projects.map(project => ({ ...project })).sort((a, b) => {
           const aTime = timestampToDate(a.updatedAt)?.getTime() || 0;
           const bTime = timestampToDate(b.updatedAt)?.getTime() || 0;
@@ -11952,7 +12000,8 @@ async function loadStudentProjects(options = {}) {
         });
         setSelectiveFirestoreCache(`studentProjects:${student.uid}`, appSession.projects.map(project => ({ ...project })), SELECTIVE_CACHE_SHORT_MS);
         renderStudentProjects();
-        void revalidateStudentProjectIndexFromCloud();
+        if (!versionVerified) void revalidateStudentProjectIndexFromCloud();
+        else FIREBASE_OP_MONITOR.bump('cacheHits');
         return appSession.projects;
       }
     }
@@ -13523,7 +13572,7 @@ function sharedAcademicServerRead(ref, scope = '') {
     if (scope === 'student-status' && appSession.mode === 'student' && appSession.student?.uid === uid) {
       const versioned = await readVersionedPublishedValue('academic', ref.path, uid, async () => {
         const snap = await modules.getDocFromServer(ref);
-        if (snap?.metadata?.fromCache === true) throw new Error('Student status not verified.');
+        if (snap?.metadata?.fromCache === true || snap?.metadata?.hasPendingWrites === true) throw new Error('Student status not verified.');
         return { exists: snapshotExists(snap), id: snap.id, data: snapshotExists(snap) ? snapshotData(snap) : {} };
       });
       if (versioned.used) {
@@ -15500,7 +15549,7 @@ function compliancePublishContent(value) {
   const { updatedAt, updatedAtMs, updatedAtText, ...content } = value;
   return content;
 }
-async function verifyUnchangedCompliancePublish(student, writes, ownerUid) {
+async function verifyUnchangedCompliancePublish(student, writes, ownerUid, verifiedEpoch = "") {
   const read = firebaseSync.modules.getDocFromServer;
   const key = `${ownerUid}:${student.studentIdNormalized}`;
   let signature = '';
@@ -15515,6 +15564,10 @@ async function verifyUnchangedCompliancePublish(student, writes, ownerUid) {
   if (!ownerUid || typeof read !== 'function' || writes.length !== 5) return result;
   // Known changed input: write directly, no needless verification reads.
   if (previous?.signature && signature && previous.signature !== signature) return result;
+  if (verifiedEpoch && signature && previous?.signature === signature && previous?.epoch === verifiedEpoch && previous?.publicData && Date.now() - previous.checkedAt >= 0 && Date.now() - previous.checkedAt < 5 * 60 * 1000) {
+    FIREBASE_OP_MONITOR.bump('preventedDuplicateReads', 5);
+    return {...result, unchanged:true, publicData:previous.publicData, publishedAt:previous.publishedAt, checkedAt:previous.checkedAt, reusedProof:true};
+  }
   const generation = publishedEpochAuthGeneration;
   const assertTeacher = () => {
     if (firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated() || publishedEpochAuthGeneration !== generation)
@@ -15547,10 +15600,10 @@ async function verifyUnchangedCompliancePublish(student, writes, ownerUid) {
   } catch (error) { console.info('No-op publish verification unavailable; publishing normally.', error?.code || error?.message); }
   return result;
 }
-function rememberCompliancePublish(proof, publishedAt) {
+function rememberCompliancePublish(proof, publishedAt, epoch = "") {
   if (!proof.signature) return;
   if (compliancePublishProofs.size >= 5000) compliancePublishProofs.clear();
-  compliancePublishProofs.set(proof.key, { signature: proof.signature, publishedAt });
+  compliancePublishProofs.set(proof.key, { signature: proof.signature, publishedAt, epoch, checkedAt: proof.reusedProof ? proof.checkedAt : Date.now(), publicData: epoch ? proof.publicData : null });
 }
 async function publishComplianceSync() {
   if (!isTeacherAuthenticated()) {
@@ -15625,9 +15678,15 @@ async function publishComplianceSync() {
       const batchSize = 80;
       for (let start = 0; start < payload.students.length; start += batchSize) {
         const chunk = payload.students.slice(start, start + batchSize);
+        const proofEpoch = validPublishedEpoch((await readPublishedEpoch('academic'))?.state);
         const planned = await mapWithGradeLimit(chunk, 8, async student => {
           const writes = writesFor(student);
-          return { student, writes, proof: await verifyUnchangedCompliancePublish(student, writes, ownerUid) };
+          return { student, writes, proof: await verifyUnchangedCompliancePublish(student, writes, ownerUid, proofEpoch) };
+        });
+        const proofStillCurrent = !!proofEpoch && proofEpoch === validPublishedEpoch((await readPublishedEpoch('academic'))?.state);
+        // A changed/unreachable epoch never authorizes a skip from memory. Recheck the five docs.
+        if (!proofStillCurrent) await mapWithGradeLimit(planned.filter(item => item.proof.reusedProof), 8, async item => {
+          item.proof = await verifyUnchangedCompliancePublish(item.student, item.writes, ownerUid, '');
         });
         if (!ownerUid || firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed; please sign in again.');
         const changed = planned.filter(item => !item.proof.unchanged);
@@ -15640,7 +15699,7 @@ async function publishComplianceSync() {
         }
         unchanged.forEach(({ proof }) => {
           unchangedRecords.push(sanitizeComplianceStudentRecord(proof.publicData));
-          rememberCompliancePublish(proof, proof.publishedAt);
+          rememberCompliancePublish(proof, proof.publishedAt, proofStillCurrent && !changed.length ? proofEpoch : "");
         });
         FIREBASE_OP_MONITOR.bump('firestoreUnchangedPublishStudents', unchanged.length);
         FIREBASE_OP_MONITOR.bump('preventedDuplicateWrites', unchanged.length * 5);
