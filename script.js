@@ -1056,7 +1056,7 @@ const LOGIN_REMINDER_SIGNATURE_DESCRIPTIONS = Object.freeze({
   bauhaus: 'Bold Bauhaus geometry with primary-color blocks, clean sans-serif type, and crisp black outlines.'
 });
 
-const LOGIN_REMINDER_MUSIC_MAX_TRACKS = 120;
+// V83: no fixed playlist-size cap; only the optional teacher-selected playback limit applies.
 const DEFAULT_LOGIN_REMINDER_SETTINGS = Object.freeze({
   enabled: true,
   musicEnabled: false,
@@ -1127,7 +1127,6 @@ function extractLoginReminderMusicUrls(rawText = '') {
     if (!candidate || !resolveLoginReminderMusicUrl(candidate) || seen.has(candidate)) continue;
     seen.add(candidate);
     urls.push(candidate);
-    if (urls.length >= LOGIN_REMINDER_MUSIC_MAX_TRACKS) break;
   }
   return urls;
 }
@@ -1141,7 +1140,6 @@ function normalizeLoginReminderMusicPlaylist(input) {
     if (!value || !resolveLoginReminderMusicUrl(value) || seen.has(value)) continue;
     seen.add(value);
     out.push(value);
-    if (out.length >= LOGIN_REMINDER_MUSIC_MAX_TRACKS) break;
   }
   return out;
 }
@@ -1162,13 +1160,29 @@ function normalizeLoginReminderTrackMetadata(raw, activeUrls = []) {
   }
   return output;
 }
+let publishedLoginMusicMetaIndex = null;
 function loginReminderSongInfo(url = '', index = 0, settings = loginReminderSettings) {
   const metadata = settings?.musicTrackMeta && typeof settings.musicTrackMeta === 'object' ? settings.musicTrackMeta : {};
   const original = String(url || '');
   let record = metadata[original];
   if (!record) {
     const resolved = resolveLoginReminderMusicUrl(original);
-    const sourceUrl = Object.keys(metadata).find(key => resolveLoginReminderMusicUrl(key) === resolved);
+    let sourceUrl;
+    if (settings === loginReminderSettings) {
+      // Build once per published metadata object. This avoids scanning thousands
+      // of title records for every missing song title in the player list.
+      if (publishedLoginMusicMetaIndex?.source !== metadata) {
+        const byResolvedUrl = new Map();
+        for (const key of Object.keys(metadata)) {
+          const direct = resolveLoginReminderMusicUrl(key);
+          if (!byResolvedUrl.has(direct)) byResolvedUrl.set(direct, key);
+        }
+        publishedLoginMusicMetaIndex = { source: metadata, byResolvedUrl };
+      }
+      sourceUrl = publishedLoginMusicMetaIndex.byResolvedUrl.get(resolved);
+    } else {
+      sourceUrl = Object.keys(metadata).find(key => resolveLoginReminderMusicUrl(key) === resolved);
+    }
     if (sourceUrl) record = metadata[sourceUrl];
   }
   return {
@@ -1196,8 +1210,8 @@ function normalizeLoginReminderSettings(value = {}) {
   const musicMode = explicitMode === 'playlist' ? 'playlist' : 'single';
   const musicPlayback = String(source.musicPlayback || source.playback || '').toLowerCase() === 'shuffle' ? 'shuffle' : 'in-order';
   const rawLimit = Math.floor(Number(source.musicTrackLimit || source.trackLimit || 0));
-  const maxLimit = playlist.length || LOGIN_REMINDER_MUSIC_MAX_TRACKS;
-  const musicTrackLimit = rawLimit > 0 ? Math.max(1, Math.min(maxLimit, LOGIN_REMINDER_MUSIC_MAX_TRACKS, rawLimit)) : 0;
+  const musicTrackLimit = Number.isFinite(rawLimit) && rawLimit > 0
+    ? (playlist.length ? Math.min(playlist.length, rawLimit) : rawLimit) : 0;
   const rawVolume = Number(source.musicVolume);
   return {
     enabled: source.enabled !== false,
@@ -1238,13 +1252,20 @@ function loginReminderSelectedRawTracks(settings = loginReminderSettings) {
   return safe.musicUrl ? [safe.musicUrl] : [];
 }
 
+let publishedLoginResolvedTracksCache = null;
 function loginReminderSelectedResolvedTracks(settings = loginReminderSettings) {
+  const isPublished = settings === loginReminderSettings;
+  if (isPublished && publishedLoginResolvedTracksCache?.source === settings) {
+    return publishedLoginResolvedTracksCache.tracks.slice();
+  }
   const seen = new Set();
-  return loginReminderSelectedRawTracks(settings).map(resolveLoginReminderMusicUrl).filter(url => {
+  const tracks = loginReminderSelectedRawTracks(settings).map(resolveLoginReminderMusicUrl).filter(url => {
     if (!url || seen.has(url)) return false;
     seen.add(url);
     return true;
   });
+  if (isPublished) publishedLoginResolvedTracksCache = { source: settings, tracks };
+  return tracks.slice();
 }
 
 function loginReminderMusicTrackLabel(rawUrl = '', index = 0) {
@@ -1629,7 +1650,8 @@ function renderLoginReminderPlaylistSummary(settings = loginReminderSettings) {
   const selected = safe.musicMode === 'playlist' ? loginReminderSelectedRawTracks(safe) : [];
   if (loginReminderMusicDetected) loginReminderMusicDetected.textContent = `${detected} detected`;
   if (loginReminderMusicTrackLimit) {
-    loginReminderMusicTrackLimit.max = String(Math.max(1, detected || LOGIN_REMINDER_MUSIC_MAX_TRACKS));
+    if (detected) loginReminderMusicTrackLimit.max = String(detected);
+    else loginReminderMusicTrackLimit.removeAttribute('max');
     loginReminderMusicTrackLimit.placeholder = detected ? `All ${detected}` : 'All';
   }
   if (loginReminderMusicPlaylistSummary) {
@@ -2365,7 +2387,7 @@ function persistStudentHomeMusicState(force = false) {
   try {
     localStorage.setItem(key, JSON.stringify({
       signature: loginReminderPlaylistSignature(loginReminderSettings),
-      order: tracks.slice(0, LOGIN_REMINDER_MUSIC_MAX_TRACKS),
+      order: tracks.slice(), // Remember every selected track, including tracks beyond the former 120 cap.
       position,
       currentUrl: tracks[position] || '',
       seconds: Number.isFinite(audio?.currentTime) ? Math.max(0, audio.currentTime) : 0,
@@ -2400,8 +2422,10 @@ function restoreStudentHomeMusicState() {
     studentHomeMusic.pendingSeek = 0;
   } else {
     // Preserve the existing in-order resume behavior.
+    const configuredSet = new Set(configured);
     if (savedOrder.length && savedOrder.length === configured.length &&
-        savedOrder.every((url,i) => typeof url === 'string' && configured.includes(url) && savedOrder.indexOf(url) === i)) {
+        new Set(savedOrder).size === savedOrder.length &&
+        savedOrder.every(url => typeof url === 'string' && configuredSet.has(url))) {
       loginReminderPlayback.order = savedOrder.slice();
       loginReminderPlayback.signature = snapshot.signature;
       loginReminderPlayback.position = Math.max(0,Math.min(savedOrder.length-1,Number(snapshot.position)||0));
@@ -54565,7 +54589,7 @@ window.MCS_PHONE_MENU_STATUS = () => ({
   // Backward compatible with the original { enabled, url, volume } setting.
   // Playlist mode stores parsed direct audio URLs on the existing root document;
   // students still perform zero extra Firestore writes for playback.
-  const CODE_EXPLORER_MUSIC_MAX_TRACKS = 120;
+  // V83: Code Explorer uses the same uncapped playlist-count policy.
   const CODE_EXPLORER_MUSIC_DEFAULTS = Object.freeze({
     enabled: true,
     mode: 'single',
@@ -54637,7 +54661,6 @@ window.MCS_PHONE_MENU_STATUS = () => ({
       if (seen.has(candidate)) continue;
       seen.add(candidate);
       urls.push(candidate);
-      if (urls.length >= CODE_EXPLORER_MUSIC_MAX_TRACKS) break;
     }
     return urls;
   }
@@ -54653,7 +54676,6 @@ window.MCS_PHONE_MENU_STATUS = () => ({
       if (!value || !resolveCodeExplorerMusicUrl(value) || seen.has(value)) continue;
       seen.add(value);
       out.push(value);
-      if (out.length >= CODE_EXPLORER_MUSIC_MAX_TRACKS) break;
     }
     return out;
   }
@@ -54668,8 +54690,8 @@ window.MCS_PHONE_MENU_STATUS = () => ({
     const mode = explicitMode === 'playlist' ? 'playlist' : 'single';
     const playback = String(source.playback || source.order || '').toLowerCase() === 'shuffle' ? 'shuffle' : 'in-order';
     const rawLimit = Math.floor(Number(source.trackLimit || 0));
-    const maxLimit = playlist.length || CODE_EXPLORER_MUSIC_MAX_TRACKS;
-    const trackLimit = rawLimit > 0 ? Math.max(1, Math.min(maxLimit, CODE_EXPLORER_MUSIC_MAX_TRACKS, rawLimit)) : 0;
+    const trackLimit = Number.isFinite(rawLimit) && rawLimit > 0
+      ? (playlist.length ? Math.min(playlist.length, rawLimit) : rawLimit) : 0;
     return {
       enabled: source.enabled !== false,
       mode: mode,
@@ -54774,7 +54796,8 @@ window.MCS_PHONE_MENU_STATUS = () => ({
     const selected = safe.mode === 'playlist' ? codeExplorerMusicSelectedRawTracks(safe) : [];
     if (dom.adminMusicDetected) dom.adminMusicDetected.textContent = `${detected} detected`;
     if (dom.adminMusicTrackLimit) {
-      dom.adminMusicTrackLimit.max = String(Math.max(1, detected || CODE_EXPLORER_MUSIC_MAX_TRACKS));
+      if (detected) dom.adminMusicTrackLimit.max = String(detected);
+      else dom.adminMusicTrackLimit.removeAttribute('max');
       dom.adminMusicTrackLimit.placeholder = detected ? `All ${detected}` : 'All';
     }
     if (dom.adminMusicPlaylistSummary) {
