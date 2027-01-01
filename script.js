@@ -1300,7 +1300,8 @@ const studentHomeMusic = {
   popoverOpen: false,
   studyPages: false, studyPagesKey: '',
   restoredForUid: '', pendingSeek: 0, restoring: false,
-  startPromise: null, lastPersistAt: 0, suppressPersistence: false
+  startPromise: null, lastPersistAt: 0, suppressPersistence: false,
+  recoveryNeeded: false, gestureRetry: null
 };
 // Student Reminder only: trim ONLY genuine leading silence in the SAME song.
 // Quiet music, ambience, speech, fade-ins, or any detectable waveform must play
@@ -2409,6 +2410,13 @@ function restoreStudentHomeMusicState() {
   const key = studentHomeMusicStorageKey();
   if (!key || studentHomeMusic.restoredForUid === key || loginReminderAudio) return;
   studentHomeMusic.restoredForUid = key;
+  // A new UID must never inherit another student's in-memory OFF/Pause state.
+  studentHomeMusic.off = false;
+  studentHomeMusic.userPaused = false;
+  studentHomeMusic.muted = false;
+  studentHomeMusic.volume = null;
+  studentHomeMusic.recoveryNeeded = false;
+  studentHomeMusic.suppressPersistence = false;
   let snapshot;
   try { snapshot = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return; }
   if (!snapshot || typeof snapshot !== 'object' ||
@@ -2479,6 +2487,8 @@ function beginLoginReminderMusicSession() {
   studentHomeMusic.handoffPending = false;
   studentHomeMusic.routePaused = false;
   studentHomeMusic.resumeOnReturn = false;
+  studentHomeMusic.recoveryNeeded = false;
+  studentHomeMusic.gestureRetry = null;
   studentHomeMusic.userPaused = false;
   studentHomeMusic.off = false;
   studentHomeMusic.muted = false;
@@ -2501,7 +2511,10 @@ function beginLoginReminderMusicSession() {
 function stopLoginReminderMusic(options = {}) {
   homeNowPlaying.pending = null;
   hideHomeNowPlaying();
-  if (options.invalidateSession === true) loginReminderMusicSessionToken += 1;
+  if (options.invalidateSession === true) {
+    loginReminderMusicSessionToken += 1;
+    studentHomeMusic.gestureRetry = null;
+  }
   if (options.keepInitialBuffer !== true || options.invalidateSession === true)
     clearLoginReminderNextBuffer();
   cancelLoginReminderAudibilityCheck();
@@ -2648,7 +2661,11 @@ function createLoginReminderAudio(url, settings, options = {}) {
   // Actual playback, not a play() request or a metadata/UI refresh.
   audio.addEventListener('playing', () => {
     if (loginReminderAudio !== audio) return;
+    loginReminderPlayback.blockedUrl = '';
+    studentHomeMusic.recoveryNeeded = false;
     homeNowPlaying.confirmed.set(audio, url);
+    hideLoginReminderMusicUi();
+    renderStudentHomeMusic();
     announceHomeNowPlaying(audio, true);
   });
   for (const event of ['pause', 'ended', 'error', 'emptied', 'volumechange']) {
@@ -2759,7 +2776,7 @@ async function playLoginReminderUrl(url, settings = loginReminderSettings, optio
 
   try {
     await activeAudio.play();
-    if (!isLoginReminderMusicSessionActive(sessionToken) || loginReminderAudio !== activeAudio) { try { activeAudio.pause(); } catch (_) {} return false; }
+    if (!isLoginReminderMusicSessionActive(sessionToken) || loginReminderAudio !== activeAudio || studentHomeMusic.userPaused) { try { activeAudio.pause(); } catch (_) {} return false; }
     loginReminderPlayback.blockedUrl = '';
     persistStudentHomeMusicState(true);
     hideLoginReminderMusicUi();
@@ -2809,6 +2826,7 @@ async function playLoginReminderUrl(url, settings = loginReminderSettings, optio
       activeAudio.volume = targetVolume;
       loginReminderPlayback.blockedUrl = url;
       showLoginReminderManualPlayButton('▶ Play Music', 'Your browser blocked automatic audio. Tap Play Music once to start it.');
+      renderStudentHomeMusic();
       return false;
     }
     if (options.allowSkip !== false) {
@@ -2841,7 +2859,8 @@ async function advanceLoginReminderTrack(direction = 1, settings = loginReminder
       if (loginReminderRecentAudioErrors.length >= LOGIN_REMINDER_MAX_AUTO_ERRORS) {
         loginReminderAutoAdvancedAudio.add(current);
         loginReminderMusicRaceStats.blockedAutoErrors++;
-        studentHomeMusic.userPaused = true;
+        // V111: a media failure is not an explicit student Pause or Music Off.
+        studentHomeMusic.recoveryNeeded = true;
         try { current.pause(); } catch (_) {}
         showLoginReminderManualPlayButton('▶ Try Music Again', 'Several songs could not load. Tap Next or try Play again.');
         renderStudentHomeMusic();
@@ -2873,6 +2892,10 @@ async function startLoginReminderMusic(settings = loginReminderSettings, options
   const safe = normalizeLoginReminderSettings(settings);
   const tracks = loginReminderSelectedResolvedTracks(safe);
   const signature = loginReminderPlaylistSignature(safe);
+  if (appSession.mode === 'student' && studentHomeMusic.userPaused) {
+    hideLoginReminderMusicUi();
+    return false;
+  }
   const hasPreparedCycle = loginReminderPlayback.signature === signature && loginReminderPlayback.order.length > 0;
   const restoredPosition = hasPreparedCycle ? loginReminderPlayback.position : 0;
   stopLoginReminderMusic({ preservePlaybackState: hasPreparedCycle, keepInitialBuffer: true });
@@ -2890,6 +2913,9 @@ async function playLoginReminderMusicManually() {
   const settings = normalizeLoginReminderSettings(loginReminderSettings);
   const tracks = loginReminderSelectedResolvedTracks(settings);
   if (!settings.musicEnabled || !tracks.length) return;
+  studentHomeMusic.userPaused = false;
+  studentHomeMusic.recoveryNeeded = false;
+  loginReminderRecentAudioErrors.length = 0;
   try {
     if (loginReminderAudio && loginReminderPlayback.blockedUrl) {
       const targetAudio = loginReminderAudio;
@@ -2911,8 +2937,12 @@ async function playLoginReminderMusicManually() {
     if (!loginReminderPlayback.order.length) buildLoginReminderPlaybackCycle(settings, loginReminderPlayback);
     const url = loginReminderPlayback.order[loginReminderPlayback.position] || tracks[0];
     await playLoginReminderUrl(url, settings, { allowSkip: true, sessionToken });
-  } catch (_) {
+  } catch (error) {
+    if (!isLoginReminderMusicSessionActive(sessionToken)) return;
+    if (String(error?.name || '').toLowerCase() === 'notallowederror')
+      loginReminderPlayback.blockedUrl = loginReminderPlayback.order[loginReminderPlayback.position] || loginReminderAudio?.src || '';
     showLoginReminderManualPlayButton('▶ Try Play Music Again');
+    renderStudentHomeMusic();
   }
 }
 
@@ -3212,10 +3242,7 @@ function setStudentHomeMusicView(view) {
   homeMusicElements.playerView?.classList.toggle('hidden', showingList);
   homeMusicElements.playlistSection?.classList.toggle('hidden', !showingList);
   if (homeMusicElements.panel) homeMusicElements.panel.dataset.view = studentHomeMusicView;
-  if (homeMusicElements.brand) {
-    // Keep the header simple; the current song is still preserved underneath.
-    homeMusicElements.brand.lastChild.textContent = ' G8CODE MUSIC';
-  }
+  // The static responsive music brand is shared by both views. Do not rewrite its children.
   if (homeMusicElements.viewToggleLabel) homeMusicElements.viewToggleLabel.textContent = showingList ? 'Player' : 'Playlist';
   if (homeMusicElements.viewToggle) {
     homeMusicElements.viewToggle.setAttribute('aria-expanded', String(showingList));
@@ -3369,18 +3396,18 @@ function renderStudentHomeMusic() {
   if (!allowed) { closeStudentHomeMusicPanel(); return; }
   const active = loginReminderAudio;
   const playing = !!active && !active.paused && !active.ended && !studentHomeMusic.off;
-  const paused = !!active && active.paused && !studentHomeMusic.off;
+  const paused = !studentHomeMusic.off && (studentHomeMusic.userPaused || studentHomeMusic.routePaused);
   const disabled = studentHomeMusic.off;
   const tracks = loginReminderPlayback.order.length ? loginReminderPlayback.order : loginReminderSelectedResolvedTracks(loginReminderSettings);
   const index = Math.max(0, Math.min(tracks.length - 1, loginReminderPlayback.position || 0));
   const current = tracks[index] || '';
   el.toggle.dataset.playing = playing ? 'true' : 'false';
   el.toggle.dataset.off = disabled ? 'true' : 'false';
-  const needsPlayGesture = !disabled && !playing && Boolean(loginReminderPlayback.blockedUrl);
+  const needsPlayGesture = !disabled && !playing && !studentHomeMusic.userPaused && Boolean(loginReminderPlayback.blockedUrl);
   el.toggle.dataset.needsPlay = needsPlayGesture ? 'true' : 'false';
   el.toggle.setAttribute('aria-label', disabled ? 'Music is off. Open music controls' :
     needsPlayGesture ? 'Music needs your permission. Open controls and press Play' :
-    playing ? 'Music playing. Open music controls' : 'Music paused. Open music controls');
+    playing ? 'Music playing. Open music controls' : paused ? 'Music paused. Open music controls' : 'Music on. Open controls to play');
   const song = current ? loginReminderSongInfo(current,index,loginReminderSettings) : {title:'Student Playlist',artist:''};
   if (el.title) { el.title.textContent = song.title; el.title.title = song.title; }
   const playbackText = disabled ? 'Music is off' : playing ? `Playing · ${index+1}/${tracks.length}` :
@@ -3388,7 +3415,10 @@ function renderStudentHomeMusic() {
     paused || studentHomeMusic.userPaused || studentHomeMusic.routePaused ? `Paused · ${index+1}/${tracks.length}` :
     `Ready · ${index+1}/${tracks.length}`;
   // Display queue position prominently. Never show a misleading Shuffle label.
-  if (el.counter) el.counter.textContent = `Playing Track ${tracks.length ? index + 1 : 0} / ${tracks.length}`;
+  if (el.counter) el.counter.textContent = `${playing ? 'Playing Track' : 'Track'} ${tracks.length ? index + 1 : 0} / ${tracks.length}`;
+  const idleStatus = el.panel?.querySelector('.sh-music-status-idle');
+  if (idleStatus) idleStatus.textContent = disabled ? 'MUSIC OFF' : needsPlayGesture ? 'TAP PLAY TO START' :
+    studentHomeMusic.recoveryNeeded || active?.error ? 'TAP PLAY TO RETRY' : paused ? 'PAUSED' : 'READY TO PLAY';
   if (el.details) el.details.textContent = song.artist || '';
   if (el.miniTitle) { el.miniTitle.textContent = song.title; el.miniTitle.title = song.title; }
   if (el.miniPlay) { el.miniPlay.textContent = playing ? '❚❚' : '▶'; el.miniPlay.disabled = disabled; el.miniPlay.setAttribute('aria-label', playing ? 'Pause music' : 'Play music'); }
@@ -3399,7 +3429,7 @@ function renderStudentHomeMusic() {
   renderStudentHomeMusicTimeline();
   if (el.play) {
     el.play.textContent = playing ? '❚❚' : '▶';
-    el.play.title = active?.error ? 'Audio unavailable. Tap to retry or Next for another song.' : playing ? 'Pause music' : 'Play music';
+    el.play.title = active?.error || studentHomeMusic.recoveryNeeded ? 'Audio unavailable. Tap to retry or Next for another song.' : playing ? 'Pause music' : needsPlayGesture ? 'Tap to allow music playback' : 'Play music';
     el.play.setAttribute('aria-label',playing ? 'Pause music' : 'Play music');
     el.play.disabled = disabled;
   }
@@ -3434,6 +3464,8 @@ function renderStudentHomeMusic() {
 async function playStudentHomeMusic() {
   if (!homeMusicVisible() || studentHomeMusic.off) return;
   studentHomeMusic.userPaused = false;
+  studentHomeMusic.recoveryNeeded = false;
+  loginReminderRecentAudioErrors.length = 0;
   studentHomeMusic.routePaused = false;
   studentHomeMusic.resumeOnReturn = false;
   const sessionToken = loginReminderMusicSessionToken;
@@ -3466,7 +3498,11 @@ async function playStudentHomeMusic() {
     // Browser policy and network errors are distinct; do not silently mark
     // an errored audio instance as playing or persist a false paused state.
     console.warn('Student music could not start.',error);
-    if (loginReminderAudio?.error) loginReminderPlayback.blockedUrl = '';
+    if (isLoginReminderMusicSessionActive(sessionToken) && loginReminderAudio === current) {
+      if (String(error?.name || '').toLowerCase() === 'notallowederror')
+        loginReminderPlayback.blockedUrl = loginReminderPlayback.order[loginReminderPlayback.position] || current?.src || '';
+      else if (current?.error) { loginReminderPlayback.blockedUrl = ''; studentHomeMusic.recoveryNeeded = true; }
+    }
   }
   if (isLoginReminderMusicSessionActive(sessionToken)) {
     const audio = loginReminderAudio;
@@ -3475,6 +3511,49 @@ async function playStudentHomeMusic() {
   }
   renderStudentHomeMusic();
 }
+// V111: retry from a real user activation, before any await or route change.
+// No silent audio unlock, polling, or forced playback after an explicit Pause/OFF.
+function retryStudentMusicFromGesture({ handoff = false } = {}) {
+  if (!homeMusicEnabled() || studentHomeMusic.off || studentHomeMusic.userPaused ||
+      studentHomeMusic.recoveryNeeded || studentHomeMusic.gestureRetry || document.hidden ||
+      (!handoff && !studentMusicPlaybackAllowed())) return;
+  const audio = loginReminderAudio;
+  if (audio && !audio.paused && !audio.ended && homeNowPlaying.confirmed.has(audio)) return;
+  if (audio?.error || audio?.networkState === 3) return;
+  // Outside modal dismissal, only recover a known policy-blocked attempt.
+  if (!handoff && !loginReminderPlayback.blockedUrl) return;
+  const token = loginReminderMusicSessionToken;
+  let attempt;
+  try {
+    if (audio && !audio.ended) {
+      // Reuse the actual blocked media element and call play synchronously.
+      attempt = audio.play();
+    } else {
+      const order = ensureLoginReminderPlaybackCycle(loginReminderSettings, loginReminderPlayback);
+      const url = order[loginReminderPlayback.position] || order[0];
+      if (!url) return;
+      attempt = playLoginReminderUrl(url, loginReminderSettings, {allowSkip:true, sessionToken:token});
+    }
+  } catch (error) { attempt = Promise.reject(error); }
+  const task = Promise.resolve(attempt).catch(error => {
+    if (token !== loginReminderMusicSessionToken || (audio && loginReminderAudio !== audio)) return;
+    if (String(error?.name || '').toLowerCase() === 'notallowederror')
+      loginReminderPlayback.blockedUrl = loginReminderPlayback.order[loginReminderPlayback.position] || audio?.src || '';
+  }).finally(() => {
+    if (studentHomeMusic.gestureRetry === task) studentHomeMusic.gestureRetry = null;
+    if (token === loginReminderMusicSessionToken) renderStudentHomeMusic();
+  });
+  studentHomeMusic.gestureRetry = task;
+}
+// Trusted clicks on the normal Home surface can recover policy-blocked playback.
+// Do not intercept navigation, text entry, or music controls; their handlers own intent.
+studentHomeScreen?.addEventListener('click', event => {
+  if (!event.isTrusted || studentHomeMusic.popoverOpen ||
+      document.body.classList.contains('login-lacking-reminder-open') ||
+      document.body.classList.contains('student-reminder-priority') ||
+      event.target.closest?.('button,a,input,textarea,select,label,[role="button"],[role="dialog"],[contenteditable]')) return;
+  retryStudentMusicFromGesture();
+});
 // Returning to Home from a remembered Firebase session does not show the
 // after-login modal. Start from saved progress on that route too.
 function ensureStudentHomeMusicPlayback() {
@@ -3506,7 +3585,16 @@ function syncStudentHomeMusicRoute(options = {}) {
       const shouldResume = studentHomeMusic.resumeOnReturn && !studentHomeMusic.userPaused && !studentHomeMusic.off;
       studentHomeMusic.routePaused = false;
       studentHomeMusic.resumeOnReturn = false;
-      if (shouldResume && loginReminderAudio) loginReminderAudio.play().catch(() => renderStudentHomeMusic());
+      if (shouldResume && loginReminderAudio) {
+        const audio = loginReminderAudio;
+        const token = loginReminderMusicSessionToken;
+        audio.play().catch(error => {
+          if (token !== loginReminderMusicSessionToken || audio !== loginReminderAudio) return;
+          if (String(error?.name || '').toLowerCase() === 'notallowederror')
+            loginReminderPlayback.blockedUrl = loginReminderPlayback.order[loginReminderPlayback.position] || audio.src || '';
+          renderStudentHomeMusic();
+        });
+      }
     }
     ensureStudentHomeMusicPlayback();
   } else if (!studentHomeMusic.handoffPending && loginReminderAudio &&
@@ -3658,7 +3746,10 @@ homeMusicElements.volume?.addEventListener('input', event => {
 homeMusicElements.off?.addEventListener('click', () => {
   if (studentHomeMusic.off) {
     studentHomeMusic.off = false;
-    studentHomeMusic.userPaused = true; // Never auto-play after an explicit OFF.
+    studentHomeMusic.userPaused = false;
+    studentHomeMusic.recoveryNeeded = false;
+    // Turn On is an explicit user gesture, not an automatic restart.
+    void playStudentHomeMusic();
   } else {
     studentHomeMusic.off = true;
     studentHomeMusic.userPaused = true;
@@ -3771,7 +3862,10 @@ async function navigateFromLoginLackingReminder(destination = 'home') {
   const toHome = target === 'home' && !isPreview && appSession.mode === 'student' && !!appSession.student;
   const wasOpen = !!loginLackingReminderOverlay && !loginLackingReminderOverlay.classList.contains('hidden');
   closeLoginLackingReminder({ continueToHome: toHome, stopMusicOnClose: target === 'projects' });
-  if (toHome && wasOpen) requestHomeNowPlayingAfterDismissal();
+  if (toHome && wasOpen) {
+    requestHomeNowPlayingAfterDismissal();
+    retryStudentMusicFromGesture({handoff:true});
+  }
 
   // Admin's reminder preview is visual-only. Closing it must not switch the
   // admin into a student route.
@@ -3814,7 +3908,11 @@ async function navigateFromLoginLackingReminder(destination = 'home') {
       return;
     }
     // X, Escape and the primary action all land on Student Home.
-    await showStudentHome({ suppressStatusReminder: true, skipVisitReminder: true });
+    const openingHome = showStudentHome({ suppressStatusReminder: true, skipVisitReminder: true });
+    // V115: Home is exposed synchronously, before any async data refresh.
+    // Only a real student dismissal starts the decorative ten-second intro.
+    if (toHome && wasOpen) document.dispatchEvent(new Event('g8:welcome-home-dismissed'));
+    await openingHome;
     syncStudentHomeMusicRoute();
   } catch (error) {
     console.warn('Could not open the selected student destination.', error);
@@ -11312,10 +11410,13 @@ async function logoutStudent() {
   clearStudentHomeMusicStoredState();
   studentHomeMusic.handoffPending = false;
   studentHomeMusic.resumeOnReturn = false;
-  studentHomeMusic.userPaused = true;
-  studentHomeMusic.off = true;
   closeStudentHomeMusicPanel();
   stopLoginReminderMusic({invalidateSession:true});
+  // Logout is not a Music Off choice. Fresh verified sessions default to ON.
+  studentHomeMusic.userPaused = false;
+  studentHomeMusic.off = false;
+  studentHomeMusic.recoveryNeeded = false;
+  studentHomeMusic.gestureRetry = null;
   stopStudentPresenceHeartbeat();
   window.clearTimeout(dailyLeaderboardPublishTimer);
   dailyLeaderboardPublishTimer = null;

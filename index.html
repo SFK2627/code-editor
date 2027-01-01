@@ -1190,6 +1190,268 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
   #g8HomeNowPlaying[data-style="lite"] .g8np-timer {left:64px;right:12px;bottom:6px;}
 }
 </style>
+<style id="g8-v111-mobile-music-compat">
+#studentHomeMusicBrand .g8-v111-brand-short {display:none;}
+/* V111: isolate mobile media typography from browser autosizing and global app
+   type rules. Keep the existing player palette, art, marquee and controls. */
+@media (max-width:700px) {
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined {
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif !important;
+    font-size:16px !important; line-height:1.35 !important;
+    -webkit-text-size-adjust:100% !important; text-size-adjust:100% !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined * {
+    -webkit-text-size-adjust:100% !important; text-size-adjust:100% !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined:not(.hidden) {
+    /* Older iOS browsers ignore dvh; fixed edges/100vh still work. */
+    top:0 !important; right:0 !important; bottom:0 !important; left:0 !important;
+    width:100% !important; max-width:100% !important;
+    height:100vh !important; max-height:100vh !important;
+    height:100dvh !important; max-height:100dvh !important;
+    overflow-x:hidden !important; overflow-y:auto !important;
+    -webkit-overflow-scrolling:touch;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-player-view:not(.hidden) {
+    flex:1 0 auto !important; min-height:0 !important; max-height:none !important;
+    overflow:visible !important; gap:8px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-stage {
+    flex:1 1 140px !important; min-height:112px !important;
+    height:32vh !important; height:32dvh !important; max-height:385px !important;
+    container-type:size;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl {
+    width:min(74vw,30vh,330px) !important; max-width:calc(100% - 18px) !important;
+    max-height:calc(100% - 12px) !important; height:auto !important;
+    aspect-ratio:1 / 1 !important;
+  }
+  @supports (width:1cqh) {
+    #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl {
+      width:min(82vw,calc(100cqh - 12px),330px) !important;
+    }
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl-label span {
+    display:block !important; font-size:23px !important; line-height:1 !important;
+    font-weight:900 !important; letter-spacing:-.04em !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-brand {
+    font-size:11px !important; letter-spacing:.02em !important; gap:5px !important;
+    white-space:nowrap !important; min-width:0 !important; overflow:hidden !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-brand-mark {flex-shrink:0 !important;}
+  #studentHomeMusicBrand .g8-v111-brand-full {display:none;}
+  #studentHomeMusicBrand .g8-v111-brand-short {display:inline;}
+  @media(max-width:385px) {#studentHomeMusicBrand .g8-v111-brand-short {display:none;}}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicStudyPages,
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicPlaylistToggle {
+    font-size:11px !important; line-height:1.2 !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-control-stack {gap:7px !important;flex:0 0 auto !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-status {
+    font-size:11px !important; line-height:1.2 !important; letter-spacing:.11em !important;
+    padding:4px 8px !important; margin-bottom:5px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-heading {
+    min-height:52px !important;height:52px !important;max-height:52px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-copy {gap:2px !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-title-window {
+    height:30px !important;min-height:30px !important;line-height:30px !important;
+    -webkit-mask-image:linear-gradient(to right,#000 0%,#000 98%,transparent 100%);
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicTitle {
+    font-size:24px !important;font-weight:850 !important;line-height:30px !important;
+    letter-spacing:-.035em !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicDetails {
+    font-size:14px !important;font-weight:600 !important;line-height:19px !important;
+    min-height:19px !important;max-height:19px !important;
+    white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-track-stat,
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicCounter {
+    font-size:12px !important;line-height:16px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-time-row,
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-time-row output {
+    font-size:12px !important;line-height:16px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-actions {margin:5px 0 !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-volume-label,
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicVolumeValue {
+    font-size:12px !important;line-height:16px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-volume-row {
+    grid-template-columns:32px 46px minmax(0,1fr) 36px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicOff {
+    font-size:13px !important;line-height:18px !important;font-weight:700 !important;
+    flex:0 0 36px !important;min-height:36px !important;height:36px !important;
+  }
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined[data-view="playlist"]:not(.hidden) {overflow:hidden !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicSearch {font-size:16px !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicSearch::placeholder {font-size:13px !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row-copy strong {font-size:14px !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-playlist-row-copy small {font-size:12px !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-mini-copy strong {font-size:14px !important;}
+  #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-mini-copy small {font-size:11px !important;}
+  /* Small phones: keep the controls and text readable; use a compact record. */
+  @media (max-height:620px) {
+    #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-stage {flex-basis:112px !important;max-height:190px !important;}
+    #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-vinyl-label span {font-size:18px !important;}
+    #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicTitle {font-size:22px !important;}
+  }
+  @media (max-width:375px) {
+    #studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .sh-music-brand {font-size:0 !important;gap:0 !important;}
+  }
+}
+</style>
+<style id="g8-v114-snapshot-layout">
+/* Keep the V112 accessible originals in normal flow. Only rearrange the
+   out-of-flow visual mirror; card and grid sizing rules remain untouched. */
+#studentHomeScreen .sh-summary-grid > .sh-summary-card.g8-v112-ready > :not(.g8-v112-visual) {opacity:0!important;pointer-events:none;}
+#studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {
+  position:absolute;inset:6px 8px;display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;align-items:center;column-gap:5px;row-gap:3px;
+  pointer-events:none;container-type:size;min-width:0;
+  --g8-snap-value:36px;--g8-snap-word:26px;--g8-snap-icon:40px;
+  --g8-snap-value:clamp(22px,min(20cqi,32cqh),42px);
+  --g8-snap-word:clamp(15px,min(15cqi,28cqh),32px);
+  --g8-snap-icon:var(--g8-snap-value);
+}
+#studentHomeScreen .sh-summary-card .g8-v112-visual.g8-v113-word {--g8-snap-icon:var(--g8-snap-word);}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-icon {
+  grid-column:1;grid-row:1;width:min(100%,var(--g8-snap-icon));height:auto;aspect-ratio:1;max-height:100%;
+  justify-self:center;align-self:center;border-radius:18%;margin:0;
+}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-icon svg {width:88%;height:88%;display:block;}
+#studentHomeScreen .g8-v112-copy {grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%;text-align:center;gap:2px;}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-label {width:100%;font-size:clamp(10px,5.5cqi,12px);line-height:1.12;text-align:center;overflow-wrap:normal;margin:0;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number {font-size:var(--g8-snap-value);font-weight:900;line-height:1.04;letter-spacing:-.045em;min-width:0;width:100%;text-align:center;overflow-wrap:anywhere;margin:0;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.sh-word-value {font-size:var(--g8-snap-word);line-height:1.06;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-long {font-size:clamp(11px,8cqi,18px);line-height:1.08;letter-spacing:-.02em;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-wide {font-size:clamp(14px,10cqi,28px);}
+#studentHomeScreen .sh-grade[data-g8v37-standing] .g8-v112-copy > .sh-card-number {color:var(--g8v37-grade-color)!important;text-shadow:none!important;}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .g8-v113-bottom {
+  grid-column:1 / -1;grid-row:2;display:block;width:100%;max-width:100%;min-width:0;margin:0;
+  align-self:end;text-align:center;white-space:normal;overflow-wrap:anywhere;word-break:normal;
+  font-size:clamp(9px,5.2cqi,12px);line-height:1.15;
+}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-grade-trend {display:block;width:100%;max-width:100%;margin:0;text-align:center;white-space:normal;font-size:clamp(8px,4.8cqi,10px);line-height:1.1;overflow-wrap:normal;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-grade-trend:empty {display:none;}
+#studentHomeScreen .g8-v112-copy .g8-v113-trend-short {display:none;}
+@media(max-width:720px) {
+  #studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {inset:3px 5px;column-gap:3px;row-gap:2px;
+    --g8-snap-value:clamp(22px,7.4vw,34px);--g8-snap-word:clamp(16px,5.6vw,26px);
+    --g8-snap-value:clamp(20px,min(23cqi,33cqh),34px);--g8-snap-word:clamp(15px,min(17cqi,29cqh),27px);
+  }
+  #studentHomeScreen .g8-v112-copy {gap:1px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-label {font-size:clamp(9px,6.5cqi,11px);}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-long {font-size:clamp(11px,8.5cqi,15px);}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-wide {font-size:clamp(13px,11cqi,23px);}
+  #studentHomeScreen .sh-summary-card .g8-v112-visual > .g8-v113-bottom {font-size:clamp(8px,6cqi,10px);}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-grade-trend {font-size:clamp(8px,6cqi,10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #studentHomeScreen .g8-v112-copy .g8-v113-trend-full {display:none;}
+  #studentHomeScreen .g8-v112-copy .g8-v113-trend-short {display:inline;}
+}
+#studentHomeScreen .sh-summary-card .g8-v112-visual [hidden] {display:none!important;}
+@supports not (font-size:1cqi) {
+  #studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {--g8-snap-value:36px;--g8-snap-word:26px;}
+  @media(max-width:720px) {#studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {--g8-snap-value:clamp(22px,7.4vw,34px);--g8-snap-word:clamp(16px,5.6vw,26px);}}
+  #studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-label {font-size:11px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-visual > .g8-v113-bottom {font-size:10px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-grade-trend {font-size:9px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-long {font-size:13px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-wide {font-size:18px;}
+}
+
+/* V114: full-width title and footer. Only the visual mirror is affected. */
+#studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {
+  grid-template-columns:minmax(0,34%) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  column-gap:4px;row-gap:1px;
+  --g8-snap-value:46px;--g8-snap-word:36px;--g8-snap-icon:52px;
+  --g8-snap-value:clamp(26px,min(29cqi,44cqh),48px);
+  --g8-snap-word:clamp(19px,min(18.5cqi,36cqh),40px);
+  --g8-snap-icon:clamp(35px,min(31cqi,58cqh),60px);
+}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-label {
+  grid-column:1 / -1;grid-row:1;align-self:start;justify-self:center;
+}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .g8-v113-bottom {grid-row:3;}
+#studentHomeScreen .sh-summary-card .g8-v112-visual.g8-v113-word {--g8-snap-icon:clamp(35px,min(31cqi,58cqh),60px);}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-icon {
+  grid-row:2;display:grid;place-items:center;
+  width:min(100%,var(--g8-snap-icon))!important;height:auto!important;max-height:100%;aspect-ratio:1;
+  min-width:0;min-height:0;flex:none;
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  padding:0!important;margin:0!important;transform:none!important;
+}
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .sh-card-icon svg {
+  width:100%!important;height:100%!important;max-width:100%;max-height:100%;display:block;overflow:visible;
+}
+#studentHomeScreen .sh-done .g8-v112-visual > .sh-card-icon {color:#07835c!important;}
+#studentHomeScreen .sh-pending .g8-v112-visual > .sh-card-icon {color:#a85d13!important;}
+#studentHomeScreen .sh-recitation .g8-v112-visual > .sh-card-icon {color:#285fbc!important;}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen .sh-done .g8-v112-visual > .sh-card-icon {color:#82e5b5!important;}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen .sh-pending .g8-v112-visual > .sh-card-icon {color:#ffc783!important;}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen .sh-recitation .g8-v112-visual > .sh-card-icon {color:#a8c8ff!important;}
+#studentHomeScreen .sh-summary-card .g8-v112-visual .g8-v112-copy {grid-row:2;gap:0;min-height:0;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number {font-size:var(--g8-snap-value)!important;line-height:1;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.sh-word-value {font-size:var(--g8-snap-word)!important;line-height:1;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-wide {font-size:clamp(15px,min(15cqi,32cqh),33px)!important;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-long {font-size:clamp(11px,min(9cqi,20cqh),19px)!important;line-height:1.05;}
+@media(max-width:720px) {
+  #studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {
+    column-gap:2px;row-gap:1px;
+    --g8-snap-value:clamp(24px,min(29cqi,43cqh),42px);
+    --g8-snap-word:clamp(19px,min(18.5cqi,33cqh),34px);
+    --g8-snap-icon:clamp(32px,min(31cqi,55cqh),51px);
+  }
+  #studentHomeScreen .sh-summary-card .g8-v112-visual.g8-v113-word {--g8-snap-icon:clamp(32px,min(31cqi,55cqh),51px);}
+}
+@supports not (font-size:1cqi) {
+  #studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {--g8-snap-value:42px;--g8-snap-word:32px;--g8-snap-icon:48px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-visual.g8-v113-word {--g8-snap-icon:48px;}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-wide {font-size:23px!important;}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v112-long {font-size:13px!important;}
+  @media(max-width:720px) {
+    #studentHomeScreen .sh-summary-grid > .sh-summary-card > .g8-v112-visual {--g8-snap-value:clamp(27px,9vw,39px);--g8-snap-word:clamp(20px,7vw,30px);--g8-snap-icon:42px;}
+    #studentHomeScreen .sh-summary-card .g8-v112-visual.g8-v113-word {--g8-snap-icon:42px;}
+  }
+}
+/* A long point total must fit in a single line on compact phones. */
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v114-digits4 {font-size:min(var(--g8-snap-value),21cqi)!important;white-space:nowrap;}
+#studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v114-digits5 {font-size:min(var(--g8-snap-value),17cqi)!important;white-space:nowrap;}
+@supports not (font-size:1cqi) {
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v114-digits4 {font-size:clamp(23px,7vw,42px)!important;}
+  #studentHomeScreen .sh-summary-card .g8-v112-copy > .sh-card-number.g8-v114-digits5 {font-size:clamp(19px,5.5vw,36px)!important;}
+}
+</style>
+<style id="g8-v115-snapshot-motion">
+/* Motion only: the V114 box, typography, colors and visual mirror stay intact. */
+#studentHomeScreen .sh-summary-grid > .sh-summary-card { -webkit-touch-callout:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #studentHomeScreen .sh-summary-card.g8-v115-motion .g8-v112-visual > .sh-card-icon svg {
+    transform-origin:center; animation-duration:2s; animation-iteration-count:infinite;
+    animation-timing-function:ease-in-out;
+  }
+  #studentHomeScreen .sh-grade.g8-v115-motion .g8-v112-visual > .sh-card-icon svg {animation-name:g8v115Cap;}
+  #studentHomeScreen .sh-done.g8-v115-motion .g8-v112-visual > .sh-card-icon svg {animation-name:g8v115Done;}
+  #studentHomeScreen .sh-done.g8-v115-motion .g8-v112-visual > .sh-card-icon svg path {stroke-dasharray:1 1;animation:g8v115Check 2s ease-in-out infinite;}
+  #studentHomeScreen .sh-pending.g8-v115-motion .g8-v112-visual > .sh-card-icon svg {animation-name:g8v115Calm;}
+  #studentHomeScreen .sh-pending.g8-v115-motion.g8-v115-warning .g8-v112-visual > .sh-card-icon svg {animation-name:g8v115Warn;}
+  #studentHomeScreen .sh-recitation.g8-v115-motion .g8-v112-visual > .sh-card-icon svg {animation-name:g8v115Star;}
+  #studentHomeScreen .sh-summary-card.g8-v115-intro .g8-v112-visual > .sh-card-icon :is(svg,svg path) {animation-iteration-count:5;}
+}
+@keyframes g8v115Cap {0%,100%{transform:none}25%{transform:translateY(-2px) rotate(-9deg)}55%{transform:translateY(-1px) rotate(7deg)}78%{transform:translateY(1px) rotate(-2deg)}}
+@keyframes g8v115Done {0%,100%{transform:none}24%{transform:scale(.91)}45%{transform:scale(1.07)}62%{transform:scale(.98)}80%{transform:none}}
+@keyframes g8v115Check {0%,100%{stroke-dashoffset:0}12%{stroke-dashoffset:1}42%,85%{stroke-dashoffset:0}}
+@keyframes g8v115Calm {0%,100%{transform:none}35%{transform:scale(1.045)}65%{transform:scale(.985)}}
+@keyframes g8v115Warn {0%,100%{transform:none}15%{transform:rotate(-8deg)}28%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}52%{transform:rotate(3deg)}70%{transform:scale(1.045)}}
+@keyframes g8v115Star {0%,100%{transform:none;filter:none}25%{transform:rotate(-15deg) scale(.96)}50%{transform:rotate(14deg) scale(1.06);filter:drop-shadow(0 0 2px currentColor)}75%{transform:rotate(-4deg)}}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -1406,7 +1668,7 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
     <section id="studentHomeMusicPanel" class="sh-music-panel sh-music-panel--refined hidden" role="dialog" aria-modal="true" aria-label="G8Code music player">
       <div class="sh-music-topline">
         <span class="sh-music-brand" id="studentHomeMusicBrand">
-          <span class="sh-music-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span> G8CODE MUSIC
+          <span class="sh-music-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span> <span class="g8-v111-brand-full">G8CODE MUSIC</span><span class="g8-v111-brand-short" aria-hidden="true">G8 MUSIC</span>
         </span>
         <div class="sh-music-header-actions">
           <button type="button" id="studentHomeMusicStudyPages" class="sh-music-view-toggle" aria-pressed="false" aria-label="Play music on My Projects, Lessons and Activities as well as Student Home" title="Off: Student Home only"><span>Study Pages</span><span class="sh-music-study-switch" aria-hidden="true"></span></button>
@@ -6433,7 +6695,188 @@ https://example.com/song3.mp3"></textarea>
     </span>
     <span class="g8np-timer" aria-hidden="true"></span>
   </aside>
-  <script src="script.js?v=20270101-v110-now-playing-smart"></script>
+<script id="g8-v114-snapshot-visual">
+(() => {
+  // Only a visual mirror of the existing published values. No network, polling,
+  // duplicated IDs, or changes to the existing data sources and click handlers.
+  for (const card of document.querySelectorAll('#studentHomeScreen .sh-summary-grid > .sh-summary-card')) {
+    if (card.classList.contains('g8-v112-ready')) continue;
+    const originalIcon = card.querySelector(':scope > .sh-card-icon');
+    if (!originalIcon) continue;
+    const visual = document.createElement('span');
+    visual.className = 'g8-v112-visual'; visual.setAttribute('aria-hidden','true');
+    const icon = originalIcon.cloneNode(true);
+    visual.append(icon);
+    const copy = document.createElement('span'); copy.className = 'g8-v112-copy'; visual.append(copy);
+    const originals = Array.from(card.children).filter(el => el !== originalIcon);
+    const mirrors = originals.map(el => {
+      const clone = document.createElement(el.tagName.toLowerCase());
+      if (el.tagName === 'SMALL' || el.classList.contains('sh-card-label')) visual.append(clone);
+      else copy.append(clone);
+      return clone;
+    });
+    const sync = () => originals.forEach((el,i) => {
+      const clone = mirrors[i], value = el.textContent || '';
+      clone.className = el.className;
+      if (el.tagName === 'SMALL') clone.classList.add('g8-v113-bottom');
+      if (el.classList.contains('sh-card-number')) {
+        const raw = value.trim();
+        clone.classList.toggle('g8-v112-long',raw.length>10);
+        clone.classList.toggle('g8-v114-digits4',!/[A-Za-z]/.test(raw) && raw.length===4);
+        clone.classList.toggle('g8-v114-digits5',!/[A-Za-z]/.test(raw) && raw.length===5);
+        clone.classList.toggle('g8-v112-wide',raw.length>5 && raw.length<=10);
+        clone.classList.toggle('sh-word-value',/[A-Za-z]/.test(raw));
+        visual.classList.toggle('g8-v113-word',/[A-Za-z]/.test(raw));
+      }
+      if (el.classList.contains('sh-grade-trend')) {
+        // Compact the existing wording on phones only; preserve the actual
+        // direction and full accessible source text, without changing data.
+        if (clone.dataset.fullTrend !== value) {
+          clone.dataset.fullTrend = value;
+          clone.replaceChildren();
+          if (value.trim()) {
+            const full = document.createElement('span'); full.className = 'g8-v113-trend-full'; full.textContent = value;
+            const compact = document.createElement('span'); compact.className = 'g8-v113-trend-short';
+            compact.textContent = value.replace(/ from previous term$| than previous term$/i, '');
+            clone.append(full, compact);
+          }
+        }
+      } else if (clone.textContent !== value) clone.textContent = value;
+      clone.hidden = el.hidden;
+    });
+    sync(); card.append(visual); card.classList.add('g8-v112-ready');
+    const observer = new MutationObserver(sync);
+    originals.forEach(el => observer.observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class','hidden']}));
+  }
+})();
+</script>
+<script id="g8-v115-snapshot-motion-script">
+(() => {
+  'use strict';
+  const home = document.getElementById('studentHomeScreen');
+  const grid = home?.querySelector('.sh-summary-grid');
+  if (!grid || grid.dataset.g8v115Bound) return;
+  grid.dataset.g8v115Bound = 'true';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const hover = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const cards = [...grid.querySelectorAll(':scope > .sh-summary-card')];
+  const state = new Map(cards.map(card => [card, {hover:false, hold:false, intro:false, returns:[]}]));
+  const check = grid.querySelector('.sh-done .g8-v112-visual > .sh-card-icon svg path');
+  check?.setAttribute('pathLength','1');
+  let introTimer = null, press = null, swallow = null;
+  const allowed = () => !reduced.matches && !document.hidden &&
+    document.body.classList.contains('student-home-active') && !home.classList.contains('hidden') &&
+    !document.body.classList.contains('student-reminder-priority') &&
+    !document.body.classList.contains('login-lacking-reminder-open');
+  const cancelReturns = s => {s.returns.forEach(a => a.cancel()); s.returns=[];};
+  function reconcile(card, smooth = true) {
+    const s = state.get(card);
+    const active = allowed() && (s.intro || s.hover || s.hold);
+    const running = card.classList.contains('g8-v115-motion');
+    if (active && !running) {
+      cancelReturns(s);
+      if (card.classList.contains('sh-pending')) {
+        const raw = card.querySelector(':scope > .sh-card-number')?.textContent.trim() || '';
+        card.classList.toggle('g8-v115-warning', /^\d[\d,]*$/.test(raw) && Number(raw.replace(/,/g,'')) > 0);
+      }
+    }
+    if (running && !active) {
+      const svg = card.querySelector('.g8-v112-visual > .sh-card-icon svg');
+      const path = card.classList.contains('sh-done') ? svg?.querySelector('path') : null;
+      // Ease back from the current frame, not a sudden jump, on release/leave.
+      const back = smooth && allowed() && svg && typeof svg.animate === 'function';
+      const transform = back ? getComputedStyle(svg).transform : 'none';
+      const dash = back && path ? getComputedStyle(path).strokeDashoffset : '0';
+      card.classList.remove('g8-v115-motion','g8-v115-intro','g8-v115-warning');
+      cancelReturns(s);
+      if (back) {
+        s.returns.push(svg.animate([{transform},{transform:'none'}],{duration:180,easing:'ease-out'}));
+        if (path && typeof path.animate === 'function') s.returns.push(path.animate([
+          {strokeDasharray:'1 1',strokeDashoffset:dash},{strokeDasharray:'1 1',strokeDashoffset:'0'}
+        ],{duration:180,easing:'ease-out'}));
+      }
+      return;
+    }
+    card.classList.toggle('g8-v115-motion',active);
+    // A finite CSS timeline even if the browser delays the 10-second cleanup.
+    card.classList.toggle('g8-v115-intro',active && s.intro && !s.hover && !s.hold);
+  }
+  function endIntro() {
+    clearTimeout(introTimer); introTimer=null;
+    for (const [card,s] of state) {s.intro=false;reconcile(card);}
+  }
+  document.addEventListener('g8:welcome-home-dismissed', () => {
+    if (!allowed()) return;
+    endIntro();
+    for (const [card,s] of state) {s.intro=true;reconcile(card);}
+    introTimer=window.setTimeout(endIntro,10000);
+  });
+  function endPress(blockClick = false, smooth = true) {
+    if (!press) return;
+    const p=press;press=null;clearTimeout(p.timer);
+    if (p.fired && blockClick) swallow={card:p.card,until:Date.now()+850};
+    state.get(p.card).hold=false;reconcile(p.card,smooth);
+  }
+  function stopAll() {
+    clearTimeout(introTimer);introTimer=null;
+    endPress(false,false);swallow=null;
+    for (const [card,s] of state) {
+      s.hover=s.hold=s.intro=false;reconcile(card,false);cancelReturns(s);
+    }
+  }
+  for (const card of cards) {
+    const s=state.get(card);
+    card.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || !hover.matches || !allowed()) return;
+      s.hover=true;reconcile(card);
+    });
+    card.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'mouse') {s.hover=false;reconcile(card);}
+    });
+    card.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') {swallow=null;return;}
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      if (press) {endPress(true);return;}
+      swallow=null;
+      if (!e.isPrimary || !allowed()) return;
+      const p={card,id:e.pointerId,x:e.clientX,y:e.clientY,fired:false,timer:null};
+      press=p;
+      p.timer=window.setTimeout(() => {
+        if (press !== p || !allowed()) return;
+        p.fired=true;s.hold=true;reconcile(card);
+      },420);
+    });
+    card.addEventListener('contextmenu', e => {
+      if (press?.card===card || (swallow?.card===card && Date.now()<=swallow.until)) e.preventDefault();
+    });
+    // A long press is for animation only. Normal taps and keyboard clicks
+    // still reach the existing Home action handler, untouched.
+    card.addEventListener('click', e => {
+      if (swallow?.card===card && Date.now()<=swallow.until && e.detail!==0) {
+        swallow=null;e.preventDefault();e.stopImmediatePropagation();
+      }
+    },true);
+  }
+  window.addEventListener('pointermove', e => {
+    if (press && e.pointerId===press.id && Math.hypot(e.clientX-press.x,e.clientY-press.y)>10) endPress(true);
+  },{passive:true});
+  for (const type of ['pointerup','pointercancel']) window.addEventListener(type,e=>{
+    if (press && e.pointerId===press.id) endPress(true);
+  },{passive:true});
+  window.addEventListener('scroll', () => endPress(true),{passive:true,capture:true});
+  window.addEventListener('pagehide',stopAll);
+  window.addEventListener('blur',stopAll);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
+  const preferenceChanged=()=>{if(reduced.matches)stopAll();};
+  if (reduced.addEventListener) reduced.addEventListener('change',preferenceChanged);
+  else reduced.addListener?.(preferenceChanged);
+  // Route changes only, no polling and no observation of academic data.
+  const routeObserver=new MutationObserver(()=>{if(!allowed())stopAll();});
+  routeObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
+  routeObserver.observe(home,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+  <script src="script.js?v=20270101-v115-snapshot-motion"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
