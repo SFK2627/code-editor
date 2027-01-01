@@ -2471,6 +2471,8 @@ function isLoginReminderMusicSessionActive(sessionToken = loginReminderMusicSess
 }
 
 function beginLoginReminderMusicSession() {
+  homeNowPlaying.pending = null;
+  hideHomeNowPlaying();
   loginReminderMusicSessionToken += 1;
   loginReminderAutoAdvancedAudio = new WeakSet();
   loginReminderRecentAudioErrors.length = 0;
@@ -2497,6 +2499,8 @@ function beginLoginReminderMusicSession() {
 }
 
 function stopLoginReminderMusic(options = {}) {
+  homeNowPlaying.pending = null;
+  hideHomeNowPlaying();
   if (options.invalidateSession === true) loginReminderMusicSessionToken += 1;
   if (options.keepInitialBuffer !== true || options.invalidateSession === true)
     clearLoginReminderNextBuffer();
@@ -2639,6 +2643,17 @@ function createLoginReminderAudio(url, settings, options = {}) {
   for (const type of ['timeupdate', 'durationchange', 'loadedmetadata', 'seeked', 'progress', 'emptied']) {
     audio.addEventListener(type, () => {
       if (loginReminderAudio === audio) renderStudentHomeMusicTimeline();
+    });
+  }
+  // Actual playback, not a play() request or a metadata/UI refresh.
+  audio.addEventListener('playing', () => {
+    if (loginReminderAudio !== audio) return;
+    homeNowPlaying.confirmed.set(audio, url);
+    announceHomeNowPlaying(audio, true);
+  });
+  for (const event of ['pause', 'ended', 'error', 'emptied', 'volumechange']) {
+    audio.addEventListener(event, () => {
+      if (homeNowPlaying.active === audio && !homeNowPlayingEligible(audio)) hideHomeNowPlaying();
     });
   }
   const bufferAheadIfReady = () => {
@@ -3043,6 +3058,120 @@ function updateHomeMusicOverlayPosition() {
 homeMusicMediaQuery.addEventListener?.('change', updateHomeMusicOverlayPosition);
 window.addEventListener('resize', () => { if (studentHomeMusic.popoverOpen) updateHomeMusicOverlayPosition(); }, { passive: true });
 
+// V107: presentation-only Now Playing announcement. Reuse the ONE existing
+// Audio instance and published metadata. No new fetch, database call or poll.
+const homeNowPlaying = {
+  element: document.getElementById('g8HomeNowPlaying'),
+  confirmed: new WeakMap(), announced: new WeakSet(),
+  active: null, pending: null, timer: null, dialogObserver: null
+};
+// V110: suppress announcements wherever the existing Home UI is busy.
+// A dialog in a hidden route is not a visible dialog.
+const homeNowPlayingDialogSelector = '[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"], #studentAccountMenu';
+function homeNowPlayingBlockedByPanel() {
+  if (studentHomeMusic.popoverOpen) return true;
+  for (const dialog of document.querySelectorAll(homeNowPlayingDialogSelector)) {
+    if (dialog.closest('.hidden,[hidden],[aria-hidden="true"],[inert]')) continue;
+    if (!dialog.getClientRects().length) continue;
+    const style = window.getComputedStyle(dialog);
+    if (style.visibility === 'hidden' || style.visibility === 'collapse' || style.display === 'none') continue;
+    if (typeof dialog.checkVisibility === 'function' && !dialog.checkVisibility({checkVisibilityCSS:true})) continue;
+    return true;
+  }
+  return false;
+}
+function suppressHomeNowPlayingForPanel() {
+  homeNowPlaying.pending = null;
+  if (homeNowPlaying.active) homeNowPlaying.announced.add(homeNowPlaying.active);
+  hideHomeNowPlaying();
+}
+function watchHomeNowPlayingPanels() {
+  if (typeof MutationObserver === 'undefined') return;
+  // Observe only during the finite announcement, never as a background poll.
+  homeNowPlaying.dialogObserver = new MutationObserver(records => {
+    if (!homeNowPlaying.active) return;
+    const relevant = records.some(record => {
+      const node = record.target;
+      if (record.type === 'childList') return Array.from(record.addedNodes).some(child =>
+        child.nodeType === 1 && (child.matches(homeNowPlayingDialogSelector) || child.querySelector(homeNowPlayingDialogSelector)));
+      return node.nodeType === 1 && (node.matches(homeNowPlayingDialogSelector) || node.querySelector(homeNowPlayingDialogSelector));
+    });
+    if (relevant && homeNowPlayingBlockedByPanel()) suppressHomeNowPlayingForPanel();
+  });
+  homeNowPlaying.dialogObserver.observe(document.body, {subtree:true,childList:true,attributes:true,
+    attributeFilter:['class','hidden','aria-hidden','aria-modal','role','open','style','inert']});
+}
+function hideHomeNowPlaying() {
+  if (homeNowPlaying.timer !== null) window.clearTimeout(homeNowPlaying.timer);
+  homeNowPlaying.timer = null;
+  homeNowPlaying.dialogObserver?.disconnect();
+  homeNowPlaying.dialogObserver = null;
+  homeNowPlaying.active = null;
+  if (homeNowPlaying.element) homeNowPlaying.element.hidden = true;
+}
+function homeNowPlayingEligible(audio) {
+  return !!homeNowPlaying.element && !!audio && audio === loginReminderAudio &&
+    homeNowPlaying.confirmed.has(audio) && !audio.paused && !audio.ended && !audio.error &&
+    !audio.muted && audio.volume > 0 && !studentHomeMusic.off && !studentHomeMusic.userPaused &&
+    !document.hidden && homeMusicVisible() && !document.body.classList.contains('student-reminder-priority') &&
+    !document.body.classList.contains('login-lacking-reminder-open') &&
+    (!loginLackingReminderOverlay || loginLackingReminderOverlay.classList.contains('hidden'));
+}
+function announceHomeNowPlaying(audio = loginReminderAudio, fromPlaying = false) {
+  if (!homeNowPlayingEligible(audio)) return;
+  const pending = homeNowPlaying.pending;
+  const requested = !!pending && pending.uid === appSession.student?.uid &&
+    pending.session === loginReminderMusicSessionToken && Date.now() <= pending.until;
+  if (!requested && (!fromPlaying || homeNowPlaying.announced.has(audio))) return;
+  if (homeNowPlayingBlockedByPanel()) {
+    // Consume the track notification, not the playback. Closing the player or
+    // buffering/resuming this same audio must not replay the missed overlay.
+    homeNowPlaying.announced.add(audio);
+    suppressHomeNowPlayingForPanel();
+    return;
+  }
+  homeNowPlaying.pending = null;
+  const url = homeNowPlaying.confirmed.get(audio);
+  const index = Math.max(0, loginReminderPlayback.order.indexOf(url));
+  const song = loginReminderSongInfo(url, index, loginReminderSettings);
+  const overlay = homeNowPlaying.element;
+  hideHomeNowPlaying();
+  overlay.dataset.style = requested ? 'hero' : 'lite';
+  const title = overlay.querySelector('[data-np-title]');
+  const artist = overlay.querySelector('[data-np-artist]');
+  title.textContent = song.title;
+  artist.textContent = song.artist || 'Artist not specified';
+  title.title = song.title;
+  artist.title = song.artist || '';
+  // Restart the finite CSS timeline for an actual new track or modal dismissal.
+  // A single layout flush on this rare event; never run on progress/timeupdate.
+  void overlay.offsetWidth;
+  overlay.hidden = false;
+  homeNowPlaying.active = audio;
+  homeNowPlaying.announced.add(audio);
+  homeNowPlaying.timer = window.setTimeout(hideHomeNowPlaying, 4000);
+  watchHomeNowPlayingPanels();
+}
+function syncHomeNowPlaying() {
+  if (homeNowPlaying.active && !homeNowPlayingEligible(homeNowPlaying.active)) hideHomeNowPlaying();
+  if (homeNowPlaying.pending && (homeNowPlaying.pending.uid !== appSession.student?.uid ||
+      homeNowPlaying.pending.session !== loginReminderMusicSessionToken ||
+      Date.now() > homeNowPlaying.pending.until || !studentMusicAtHome())) homeNowPlaying.pending = null;
+  if (homeNowPlaying.pending) announceHomeNowPlaying();
+}
+function requestHomeNowPlayingAfterDismissal() {
+  if (!homeNowPlaying.element || !homeMusicEnabled() || studentHomeMusic.off) return;
+  homeNowPlaying.pending = { uid: appSession.student?.uid, session: loginReminderMusicSessionToken, until: Date.now() + 15000 };
+  announceHomeNowPlaying();
+}
+// Hide a transient notification on backgrounding; never replay it on focus.
+if (homeNowPlaying.element) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { homeNowPlaying.pending = null; hideHomeNowPlaying(); }
+  });
+  window.addEventListener('pagehide', () => { homeNowPlaying.pending = null; hideHomeNowPlaying(); });
+}
+
 function homeMusicEnabled() {
   return appSession.mode === 'student' && Boolean(appSession.student) &&
     loginReminderSettings.musicEnabled && loginReminderSelectedResolvedTracks(loginReminderSettings).length > 0;
@@ -3390,6 +3519,7 @@ function syncStudentHomeMusicRoute(options = {}) {
     closeStudentHomeMusicPanel();
   }
   renderStudentHomeMusic();
+  syncHomeNowPlaying();
 }
 
 homeMusicElements.toggle?.addEventListener('click', () => {
@@ -3398,6 +3528,7 @@ homeMusicElements.toggle?.addEventListener('click', () => {
   homeMusicElements.panel?.classList.toggle('hidden', !studentHomeMusic.popoverOpen);
   updateHomeMusicOverlayPosition();
   if (studentHomeMusic.popoverOpen) {
+    suppressHomeNowPlayingForPanel();
     setStudentHomeMusicView('player');
     renderStudentHomeMusic();
   }
@@ -3638,7 +3769,9 @@ async function navigateFromLoginLackingReminder(destination = 'home') {
   const target = String(destination || 'home').toLowerCase();
   const isPreview = loginLackingReminderOverlay?.dataset.preview === 'true';
   const toHome = target === 'home' && !isPreview && appSession.mode === 'student' && !!appSession.student;
+  const wasOpen = !!loginLackingReminderOverlay && !loginLackingReminderOverlay.classList.contains('hidden');
   closeLoginLackingReminder({ continueToHome: toHome, stopMusicOnClose: target === 'projects' });
+  if (toHome && wasOpen) requestHomeNowPlayingAfterDismissal();
 
   // Admin's reminder preview is visual-only. Closing it must not switch the
   // admin into a student route.

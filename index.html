@@ -1056,6 +1056,140 @@ body.student-home-active.student-reminder-priority #loginLackingReminderOverlay.
   }
 }
 </style>
+<style id="g8-v110-now-playing">
+/* Finite, compositor-friendly 4-second animation; no external artwork/fonts. */
+#g8HomeNowPlaying[hidden], body:not(.student-home-active) #g8HomeNowPlaying,
+body.student-reminder-priority #g8HomeNowPlaying, body.login-lacking-reminder-open #g8HomeNowPlaying {display:none!important;}
+#g8HomeNowPlaying {
+  /* Light palette by default; dark palette follows the existing student app appearance. */
+  --g8np-bg:linear-gradient(115deg,#fffdfa 0%,#f8fafc 48%,#eef3f8 100%);
+  --g8np-border:#c9d3df; --g8np-accent:#b4862d; --g8np-label:#80590c;
+  --g8np-title:#14263d; --g8np-artist:#4d5e73; --g8np-shadow:0 12px 32px #1c34432b;
+  --g8np-art:linear-gradient(140deg,#e4eaf2,#cbd6e3); --g8np-art-border:#b8c6d7;
+  --g8np-bars:#94680f; --g8np-track:#d9e1ea; --g8np-record-label:#eac365;
+  position:fixed; z-index:12030; right:max(24px,env(safe-area-inset-right));
+  bottom:max(24px,env(safe-area-inset-bottom)); width:min(360px,calc(100vw - 48px));
+  box-sizing:border-box; pointer-events:none; overflow:hidden; isolation:isolate;
+  display:grid; grid-template-columns:66px minmax(0,1fr); align-items:center; gap:14px;
+  padding:14px 17px 16px 14px; border:1px solid var(--g8np-border); border-top:2px solid var(--g8np-accent);
+  border-radius:12px; background:var(--g8np-bg);
+  color:var(--g8np-title); box-shadow:var(--g8np-shadow); text-align:left;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  animation:g8npEnterExit 4s linear both;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #g8HomeNowPlaying {
+  --g8np-bg:linear-gradient(115deg,#1d2b3c 0%,#101a28 38%,#0b111c 100%);
+  --g8np-border:#526071; --g8np-accent:#e8c66b; --g8np-label:#f4d579;
+  --g8np-title:#fff; --g8np-artist:#c0cad8; --g8np-shadow:0 12px 32px #070e1d55;
+  --g8np-art:linear-gradient(140deg,#35455b,#182435); --g8np-art-border:#44556c;
+  --g8np-bars:#f2d272; --g8np-track:#364254; --g8np-record-label:#f1d075;
+}
+#g8HomeNowPlaying .g8np-art {width:66px;height:66px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:var(--g8np-art);border:1px solid var(--g8np-art-border);box-sizing:border-box;}
+#g8HomeNowPlaying .g8np-disc {width:57px;height:57px;display:block;animation:g8npRotate 4s linear both;}
+#g8HomeNowPlaying .g8np-copy {min-width:0;display:grid;gap:3px;}
+#g8HomeNowPlaying .g8np-label {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--g8np-label);font-size:10px;font-weight:800;line-height:1.35;letter-spacing:2px;white-space:nowrap;}
+#g8HomeNowPlaying .g8np-title {display:block;margin:0;min-width:0;color:var(--g8np-title);font-size:clamp(18px,2vw,23px);font-weight:850;font-style:italic;line-height:1.15;letter-spacing:-.55px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#g8HomeNowPlaying .g8np-artist {display:block;color:var(--g8np-artist);font-size:12px;font-weight:550;letter-spacing:.65px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#g8HomeNowPlaying .g8np-eq {display:flex;flex:none;gap:3px;align-items:center;height:14px;}
+#g8HomeNowPlaying .g8np-eq i {display:block;width:3px;height:12px;background:var(--g8np-bars);border-radius:2px;animation:g8npBars .65s ease-in-out 6 alternate both;transform-origin:center;}
+#g8HomeNowPlaying .g8np-eq i:nth-child(2) {animation-delay:.12s;}
+#g8HomeNowPlaying .g8np-eq i:nth-child(3) {animation-delay:.25s;}
+#g8HomeNowPlaying .g8np-eq i:nth-child(4) {animation-delay:.08s;}
+#g8HomeNowPlaying .g8np-eq i:nth-child(5) {animation-delay:.31s;}
+#g8HomeNowPlaying .g8np-timer {position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--g8np-track);}
+#g8HomeNowPlaying .g8np-timer::after {content:"";display:block;height:100%;background:var(--g8np-accent);transform-origin:left;animation:g8npTimer 4s linear both;}
+@keyframes g8npEnterExit {0%{opacity:0;transform:translate3d(40px,0,0)}10%{opacity:1;transform:translate3d(0,0,0);animation-timing-function:linear}87.5%{opacity:1;transform:translate3d(0,0,0);animation-timing-function:cubic-bezier(.4,0,1,1)}100%{opacity:0;transform:translate3d(45px,0,0)}}
+@keyframes g8npRotate {to{transform:rotate(170deg)}}
+@keyframes g8npBars {from{transform:scaleY(.24)}to{transform:scaleY(1)}}
+@keyframes g8npTimer {to{transform:scaleX(0)}}
+@media(max-width:760px) {
+  #g8HomeNowPlaying {right:max(12px,env(safe-area-inset-right));bottom:calc(108px + env(safe-area-inset-bottom));width:min(326px,calc(100vw - 24px));grid-template-columns:54px minmax(0,1fr);gap:11px;padding:11px 13px 13px 11px;}
+  #g8HomeNowPlaying .g8np-art {width:54px;height:54px;}
+  #g8HomeNowPlaying .g8np-disc {width:47px;height:47px;}
+  #g8HomeNowPlaying .g8np-title {font-size:18px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #g8HomeNowPlaying {animation:g8npReduced 4s linear both;}
+  #g8HomeNowPlaying .g8np-disc,#g8HomeNowPlaying .g8np-eq i,#g8HomeNowPlaying .g8np-timer::after {animation:none;}
+  #g8HomeNowPlaying .g8np-eq i:nth-child(2n) {transform:scaleY(.45);}
+}
+@keyframes g8npReduced {0%,100%{opacity:0}10%,87.5%{opacity:1}}
+
+/* The JS consumes the notification; this CSS guard also prevents a flash
+   during the exact frame in which the music panel opens. */
+body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {display:none!important;}
+
+/* V110: soft cinematic gradient for subsequent tracks only. The original
+   welcome-modal style above remains unchanged. No external fonts or assets. */
+#g8HomeNowPlaying[data-style="lite"] {
+  --g8np-halo:#fff; --g8np-ink:#172638; --g8np-subink:#263b51;
+  --g8np-highlight:#79520a; --g8np-disc-shadow:#17263855;
+  --g8np-outline:rgba(255,255,255,.93);
+  --g8np-lite-bg:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(250,252,255,.35) 13%,rgba(250,252,255,.91) 32%,rgba(255,252,243,.87) 86%,rgba(255,252,243,.72) 100%);
+  width:min(366px,calc(100vw - 48px));
+  grid-template-columns:58px minmax(0,1fr); gap:12px;
+  padding:13px 13px 15px 8px; border:0; border-radius:12px;
+  background:var(--g8np-lite-bg); box-shadow:none; overflow:visible;
+  text-align:left;
+}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #g8HomeNowPlaying[data-style="lite"] {
+  --g8np-halo:#080f1b; --g8np-ink:#fff; --g8np-subink:#f0f4fa;
+  --g8np-highlight:#ffda80; --g8np-disc-shadow:#000a;
+  --g8np-outline:rgba(5,10,18,.96);
+  --g8np-lite-bg:linear-gradient(90deg,rgba(8,13,24,0) 0%,rgba(8,13,24,.36) 13%,rgba(9,17,30,.87) 32%,rgba(15,25,42,.88) 86%,rgba(15,25,42,.72) 100%);
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-art {
+  width:58px;height:58px;border:0;border-radius:0;background:transparent;overflow:visible;
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-disc {
+  width:56px;height:56px;filter:drop-shadow(0 3px 5px var(--g8np-disc-shadow));
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-copy {gap:3px;min-width:0;}
+#g8HomeNowPlaying[data-style="lite"] .g8np-label,
+#g8HomeNowPlaying[data-style="lite"] .g8np-title,
+#g8HomeNowPlaying[data-style="lite"] .g8np-artist {
+  /* Multiple close shadows form a readable outline even over busy content. */
+  text-shadow: -1px -1px 0 var(--g8np-outline),1px -1px 0 var(--g8np-outline),
+    -1px 1px 0 var(--g8np-outline),1px 1px 0 var(--g8np-outline),
+    0 0 4px var(--g8np-halo),0 1px 8px var(--g8np-halo);
+  paint-order:stroke fill;
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-label {
+  color:var(--g8np-highlight);font-size:10px;font-weight:800;letter-spacing:2px;
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-title {
+  color:var(--g8np-ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:clamp(20px,2.1vw,26px);font-weight:850;font-style:italic;
+  letter-spacing:-.7px;line-height:1.18;padding:1px 3px 2px 0;
+  -webkit-text-stroke:1px var(--g8np-outline);
+  white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-artist {
+  color:var(--g8np-subink);font-size:13px;font-weight:700;letter-spacing:.5px;
+  line-height:1.4; padding:1px 3px 2px 0;
+  -webkit-text-stroke:.6px var(--g8np-outline);
+  white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-eq i {
+  background:var(--g8np-highlight);box-shadow:0 0 0 1px var(--g8np-outline);
+}
+/* A short accent line, not a full-width panel edge. */
+#g8HomeNowPlaying[data-style="lite"] .g8np-timer {
+  left:78px;right:15px;bottom:7px;width:auto;height:2px;border-radius:3px;
+  background:transparent;overflow:hidden;box-shadow:0 0 1px var(--g8np-halo);
+}
+#g8HomeNowPlaying[data-style="lite"] .g8np-timer::after {background:linear-gradient(90deg,var(--g8np-highlight),transparent);}
+@media(max-width:760px) {
+  #g8HomeNowPlaying[data-style="lite"] {
+    width:min(326px,calc(100vw - 24px));grid-template-columns:49px minmax(0,1fr);gap:10px;padding:11px 10px 13px 5px;
+  }
+  #g8HomeNowPlaying[data-style="lite"] .g8np-art {width:49px;height:49px;}
+  #g8HomeNowPlaying[data-style="lite"] .g8np-disc {width:47px;height:47px;}
+  #g8HomeNowPlaying[data-style="lite"] .g8np-title {font-size:20px;letter-spacing:-.45px;}
+  #g8HomeNowPlaying[data-style="lite"] .g8np-artist {font-size:13px;}
+  #g8HomeNowPlaying[data-style="lite"] .g8np-timer {left:64px;right:12px;bottom:6px;}
+}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -6283,7 +6417,23 @@ https://example.com/song3.mp3"></textarea>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
   <script src="g8-project-epochs.js?v=20261231-v103"></script>
-  <script src="script.js?v=20261231-v104-publish-hotfix"></script>
+  <aside id="g8HomeNowPlaying" hidden aria-live="polite" aria-atomic="true" aria-label="Now playing">
+    <span class="g8np-art" aria-hidden="true">
+      <svg class="g8np-disc" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="30" fill="#080e17" stroke="#6c7889"/>
+        <g fill="none" stroke="#364456" stroke-width=".8"><circle cx="32" cy="32" r="26"/><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="14"/></g>
+        <path d="M10 21A25 25 0 0 1 24 9M40 55A25 25 0 0 0 55 40" stroke="#a6b2c0" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="10" fill="var(--g8np-record-label, #f1d075)"/><circle cx="32" cy="32" r="2.5" fill="#172130"/>
+      </svg>
+    </span>
+    <span class="g8np-copy">
+      <span class="g8np-label">NOW PLAYING <span class="g8np-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+      <strong class="g8np-title" data-np-title></strong>
+      <span class="g8np-artist" data-np-artist></span>
+    </span>
+    <span class="g8np-timer" aria-hidden="true"></span>
+  </aside>
+  <script src="script.js?v=20270101-v110-now-playing-smart"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
