@@ -1452,6 +1452,19 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
 @keyframes g8v115Warn {0%,100%{transform:none}15%{transform:rotate(-8deg)}28%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}52%{transform:rotate(3deg)}70%{transform:scale(1.045)}}
 @keyframes g8v115Star {0%,100%{transform:none;filter:none}25%{transform:rotate(-15deg) scale(.96)}50%{transform:rotate(14deg) scale(1.06);filter:drop-shadow(0 0 2px currentColor)}75%{transform:rotate(-4deg)}}
 </style>
+<style id="g8-v116-snapshot-footer">
+/* Only the visual footer moves; the original accessible card content and
+   its sizing, value typography, icons and animation handlers stay intact. */
+#studentHomeScreen .sh-summary-card .g8-v112-visual > .g8-v113-bottom {
+  position:relative;top:-4px;
+}
+@media(max-width:720px) {
+  #studentHomeScreen .sh-summary-card .g8-v112-visual > .g8-v113-bottom {
+    font-size:9px;font-size:clamp(8px,5cqi,9px);line-height:1.15;
+    text-wrap:balance;
+  }
+}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
