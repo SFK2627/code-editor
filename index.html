@@ -1465,6 +1465,215 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
   }
 }
 </style>
+<style id="g8-v119-music-controls">
+#studentHomeScreen #studentHomeMusicPanel .g8-v117-music-footer {display:flex;align-items:center;justify-content:center;min-width:0;flex:none;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined .g8-v117-music-footer #studentHomeMusicOff {flex:0 0 auto!important;white-space:nowrap;padding-inline:10px;}
+/* Keep keyboard focus visible. Suppress the large outer ring for touch/mouse. */
+#studentHomeScreen #studentHomeMusicPanel :is(#studentHomeMusicSeek,#studentHomeMusicVolume):is(:focus:not(:focus-visible),:active,[data-g8-pointer-focus="1"]) {outline:none!important;outline-offset:0!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent;}
+#studentHomeScreen #studentHomeMusicPanel :is(#studentHomeMusicSeek,#studentHomeMusicVolume):focus-visible:not([data-g8-pointer-focus="1"]):not(:active) {outline:2px solid var(--mp-accent,#6468c9)!important;outline-offset:3px!important;}
+</style>
+<style id="g8-v120-library">
+/* V120: library-only layout, independent of the player and audio engine. */
+#studentHomeScreen #studentHomeMusicPanel {--lib-bg:#f5f7fc;--lib-card:#fff;--lib-ink:#17243d;--lib-muted:#52617a;--lib-line:#dce3ee;--lib-active:#e1e9ff;--lib-accent:#3656b5;--lib-on:#fff;}
+:is(html[data-theme="dark"] body,body[data-theme="dark"],body.dark-mode:not([data-theme="light"]),body[data-student-app-appearance="dark"]):not([data-student-app-appearance="light"]) #studentHomeScreen #studentHomeMusicPanel {--lib-bg:#121c2e;--lib-card:#1b2940;--lib-ink:#f2f5fc;--lib-muted:#a9b9d1;--lib-line:#31425d;--lib-active:#2c4269;--lib-accent:#a9bfff;--lib-on:#182746;}
+#studentHomeScreen #studentHomeMusicPanel[data-view="playlist"]:not(.hidden){width:min(1000px,calc(100vw - 36px))!important;height:min(780px,calc(100vh - 36px))!important;height:min(780px,calc(100dvh - 36px))!important;max-height:calc(100vh - 36px)!important;max-height:calc(100dvh - 36px)!important;background:var(--lib-bg)!important;color:var(--lib-ink)!important;overflow:hidden!important;gap:8px!important;padding:18px!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylistSection:not(.hidden){display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;overflow:hidden!important;gap:8px!important;padding:0!important;margin:0!important;}
+#g8PersonalMusicTools{display:grid;grid-template-columns:194px minmax(0,1fr);gap:16px;min-height:0;flex:1 1 0;overflow:hidden;color:var(--lib-ink);font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+#g8PersonalMusicTools *{box-sizing:border-box;}
+#g8PersonalMusicTools [hidden],#studentHomeMusicPanel #g8LibrarySheet[hidden],#studentHomeMusicPanel #g8LibraryToast[hidden]{display:none!important;}
+#g8PersonalMusicTools .g8-lib-side{display:flex;flex-direction:column;min-height:0;overflow:hidden;border-right:1px solid var(--lib-line);padding-right:12px;gap:6px;}
+#g8PersonalMusicTools .g8-lib-side-head{display:flex;justify-content:space-between;align-items:center;padding:5px 4px;font-weight:800;}
+#g8PersonalMusicTools .g8-lib-nav{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0;}
+#studentHomeMusicPanel .g8-lib-btn,#studentHomeMusicPanel .g8-lib-nav button,#studentHomeMusicPanel .g8-lib-sheet-card button{font:inherit!important;font-size:13px!important;font-weight:650!important;color:var(--lib-ink)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:8px!important;min-height:36px;cursor:pointer;padding:7px 10px;white-space:nowrap;}
+#studentHomeMusicPanel .g8-lib-btn:disabled,#studentHomeMusicPanel .g8-lib-sheet-card button:disabled{opacity:.45;cursor:default;}
+#studentHomeMusicPanel .g8-lib-btn:hover:not(:disabled),#studentHomeMusicPanel .g8-lib-nav button:hover,#studentHomeMusicPanel .g8-lib-sheet-card button:hover:not(:disabled){background:var(--lib-active)!important;}
+#studentHomeMusicPanel .g8-lib-nav button{text-align:left;overflow:hidden;text-overflow:ellipsis;min-height:40px;}
+#studentHomeMusicPanel .g8-lib-nav button[aria-current="true"]{background:var(--lib-active)!important;color:var(--lib-accent)!important;}
+#studentHomeMusicPanel .g8-lib-btn.g8-lib-primary{background:var(--lib-accent)!important;color:var(--lib-on)!important;}
+#g8PersonalMusicTools .g8-lib-main{display:flex;flex-direction:column;min-height:0;min-width:0;gap:6px;overflow:hidden;}
+#g8PersonalMusicTools .g8-lib-mobile{display:none;}
+#g8PersonalMusicTools .g8-lib-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;flex:none;}
+#g8PersonalMusicTools .g8-lib-heading>div:first-child{min-width:0;flex:1;}
+#g8PersonalMusicTools .g8-lib-heading strong{display:block;font-size:26px!important;line-height:1.15!important;font-weight:800!important;letter-spacing:-.04em;color:var(--lib-ink)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#g8PersonalMusicTools .g8-lib-heading small,#g8PersonalMusicTools .g8-lib-active{font-size:11px!important;color:var(--lib-muted)!important;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;}
+#g8PersonalMusicTools .g8-lib-actions{display:flex;align-items:center;gap:3px;flex:none;}
+#studentHomeMusicPanel #g8PersonalMusicTools .sh-music-search{margin:0!important;height:38px!important;min-height:38px!important;flex:none!important;background:var(--lib-card)!important;border:1px solid var(--lib-line)!important;box-shadow:none!important;border-radius:9px!important;color:var(--lib-muted)!important;}
+#studentHomeMusicPanel #g8PersonalMusicTools #studentHomeMusicSearch{color:var(--lib-ink)!important;font-size:16px!important;}
+#studentHomeMusicPanel #g8PersonalMusicTools #studentHomeMusicSearch::placeholder{color:var(--lib-muted)!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist{display:block!important;position:relative!important;overflow:auto!important;overscroll-behavior:contain;min-height:0!important;max-height:none!important;flex:1 1 0!important;padding:0!important;margin:0!important;gap:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;scrollbar-width:thin;overflow-anchor:none;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .g8-lib-spacer{position:relative;width:100%;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .g8-pm-row{position:absolute;left:0;right:0;height:58px;display:flex;align-items:center;gap:4px;padding:0 2px;border-bottom:1px solid var(--lib-line);box-sizing:border-box;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row{display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;gap:10px!important;flex:1 1 0!important;min-width:0!important;height:56px!important;min-height:56px!important;max-height:56px!important;padding:5px 7px!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:7px!important;touch-action:pan-y;user-select:none;-webkit-touch-callout:none;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row:hover,#studentHomeMusicPanel #studentHomeMusicPlaylist .g8-pm-row.is-current{background:var(--lib-active)!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-number{display:grid;place-items:center;width:34px;height:34px;background:var(--lib-card)!important;border:0!important;border-radius:6px!important;color:var(--lib-accent)!important;font-size:16px!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row-copy strong{font-size:14px!important;line-height:19px!important;color:var(--lib-ink)!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row-copy small{font-size:12px!important;line-height:16px!important;color:var(--lib-muted)!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .g8-pm-row.is-current strong{color:var(--lib-accent)!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .g8-pm-check{appearance:auto!important;width:18px!important;height:18px!important;flex:none;accent-color:var(--lib-accent);}
+#studentHomeMusicPanel #studentHomeMusicPlaylist .g8-lib-more{flex:none;width:38px;min-height:42px;font-size:22px!important;}
+#studentHomeMusicPanel #studentHomeMusicPlaylistEmpty{flex:none;padding:8px!important;color:var(--lib-muted)!important;}
+#studentHomeMusicPanel[data-view="playlist"] .sh-music-mini-player{min-height:55px!important;flex:none!important;margin:0!important;padding:6px 9px!important;border:0!important;border-radius:10px!important;background:var(--lib-card)!important;box-shadow:none!important;gap:7px!important;}
+#studentHomeMusicPanel[data-view="playlist"] .sh-music-mini-copy strong{color:var(--lib-ink)!important;}
+#studentHomeMusicPanel[data-view="playlist"] .sh-music-mini-copy small{color:var(--lib-muted)!important;}
+#studentHomeMusicPanel #g8LibrarySheet{position:absolute;inset:0;z-index:10;background:rgba(8,15,30,.52);display:flex;align-items:center;justify-content:center;padding:12px;}
+#studentHomeMusicPanel .g8-lib-sheet-card{width:min(400px,100%);max-height:92%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px;padding:16px;border-radius:16px;background:var(--lib-card)!important;color:var(--lib-ink)!important;box-shadow:0 12px 40px #0003;font:14px/1.4 system-ui,sans-serif;}
+#studentHomeMusicPanel .g8-lib-sheet-card h3{margin:0;font-size:19px!important;color:var(--lib-ink)!important;overflow-wrap:anywhere;}
+#studentHomeMusicPanel .g8-lib-sheet-card label{display:grid;gap:4px;color:var(--lib-muted)!important;font-size:13px!important;}
+#studentHomeMusicPanel .g8-lib-sheet-card input:not([type=checkbox]),#studentHomeMusicPanel .g8-lib-sheet-card select{width:100%;min-height:40px;border:1px solid var(--lib-line)!important;background:var(--lib-bg)!important;color:var(--lib-ink)!important;border-radius:8px;padding:8px;font:16px system-ui!important;}
+#studentHomeMusicPanel .g8-lib-sheet-card .g8-lib-choice{text-align:left;white-space:normal!important;min-height:44px;}
+#studentHomeMusicPanel .g8-lib-sheet-card .g8-lib-done{background:var(--lib-accent)!important;color:var(--lib-on)!important;}
+#studentHomeMusicPanel #g8LibraryToast{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;z-index:11;padding:8px 13px;background:var(--lib-card);color:var(--lib-ink);border:1px solid var(--lib-line);border-radius:10px;box-shadow:0 4px 16px #0002;font:12px/1.4 system-ui,sans-serif;pointer-events:none;}
+#studentHomeMusicPanel #g8CurrentSongAdd{flex:none;width:36px;height:36px;padding:0!important;font-size:23px!important;border:1px solid var(--lib-line)!important;border-radius:50%!important;}
+#studentHomeMusicPanel #g8CurrentSongAdd svg{width:20px;height:20px;vertical-align:middle;}
+#studentHomeMusicPanel .g8-lib-current-add{font-size:23px!important;width:36px;flex:none;padding:0!important;}
+@media(max-width:700px){
+#studentHomeScreen #studentHomeMusicPanel[data-view="playlist"]:not(.hidden){inset:0!important;width:100%!important;max-width:100%!important;height:100vh!important;max-height:100vh!important;height:100dvh!important;max-height:100dvh!important;padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(8px + env(safe-area-inset-bottom,0px))!important;gap:4px!important;}
+#g8PersonalMusicTools{display:flex;flex-direction:column;gap:5px;}
+#g8PersonalMusicTools .g8-lib-side{display:none;}
+#g8PersonalMusicTools .g8-lib-mobile{display:flex;gap:4px;flex:none;}
+#g8PersonalMusicTools .g8-lib-mobile button{flex:1 1 0;min-width:0;font-size:12px!important;padding:5px 4px!important;min-height:34px;}
+#g8PersonalMusicTools .g8-lib-mobile button[aria-current="true"]{background:var(--lib-active)!important;color:var(--lib-accent)!important;}
+#g8PersonalMusicTools .g8-lib-main{flex:1 1 0;gap:5px;}
+#g8PersonalMusicTools .g8-lib-heading strong{font-size:22px!important;}
+#g8PersonalMusicTools .g8-lib-heading .g8-lib-actions button{padding:5px 7px!important;}
+#studentHomeMusicPanel #g8LibrarySheet{align-items:flex-end;padding:0 0 env(safe-area-inset-bottom,0px);}
+#studentHomeMusicPanel .g8-lib-sheet-card{width:100%;border-radius:20px 20px 0 0;padding:18px;max-height:85%;}
+#studentHomeMusicPanel[data-view="playlist"] .sh-music-mini-player{min-height:54px!important;}
+#studentHomeMusicPanel[data-view="playlist"] .sh-music-mini-disc{width:32px!important;height:32px!important;}
+#studentHomeMusicPanel[data-view="playlist"] .g8-lib-prevnext{display:none!important;}
+}
+@media(max-height:520px){#studentHomeMusicPanel[data-view="playlist"] .g8-lib-active{display:none!important;}}
+#studentHomeMusicPanel[data-view="playlist"] .sh-music-topline :is(.sh-music-view-toggle,.sh-music-close){background:var(--lib-card)!important;color:var(--lib-ink)!important;border-color:var(--lib-line)!important;box-shadow:none!important;}
+#studentHomeMusicPanel #g8LibrarySelection{flex-wrap:wrap;gap:2px;flex:none;}
+#studentHomeMusicPanel #g8LibrarySelection button{min-height:32px;padding:4px 7px;font-size:12px!important;}
+#studentHomeMusicPanel #g8LibrarySelection span{font-size:12px;color:var(--lib-muted);}
+#studentHomeMusicPanel .g8-lib-sheet-card input[type=checkbox]{appearance:auto!important;width:18px!important;height:18px!important;accent-color:var(--lib-accent);flex:none;}
+#studentHomeMusicPanel .g8-lib-sheet-card button:focus-visible,#studentHomeMusicPanel .g8-lib-btn:focus-visible{outline:2px solid var(--lib-accent)!important;outline-offset:2px!important;}
+</style>
+<style id="g8-v121-music-polish">
+/* V121: scoped shared music controls. No changes to the audio engine. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined {
+ --lib-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ font-family:var(--lib-font)!important;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-topline {gap:8px!important;min-width:0!important;flex:none!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-brand {flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-brand-mark {background:transparent!important;border:0!important;box-shadow:none!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-header-actions {gap:2px!important;flex:none!important;}
+#studentHomeScreen #studentHomeMusicPanel :is(.sh-music-view-toggle,.sh-music-close,.g8-lib-btn,.g8-lib-nav button,.g8-lib-choice) {
+ font-family:var(--lib-font)!important;font-size:13px!important;font-weight:650!important;line-height:1.3!important;
+ border:0!important;box-shadow:none!important;background:transparent!important;color:var(--lib-ink)!important;
+ text-transform:none!important;letter-spacing:normal!important;transform:none!important;-webkit-tap-highlight-color:transparent;
+}
+#studentHomeScreen #studentHomeMusicPanel :is(.sh-music-view-toggle,.sh-music-close) {height:44px!important;min-height:44px!important;min-width:44px!important;width:44px!important;padding:0!important;border-radius:10px!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicStudyPages {width:auto!important;gap:6px!important;padding:0 6px!important;font-size:12px!important;white-space:nowrap!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicViewToggleLabel {display:none!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-view-toggle svg {color:currentColor!important;width:21px!important;height:21px!important;}
+#studentHomeScreen #studentHomeMusicPanel :is(.g8-lib-btn,.g8-lib-choice,.sh-music-close,.sh-music-view-toggle) {touch-action:manipulation;}
+#studentHomeScreen #studentHomeMusicPanel :is(.g8-lib-btn,.g8-lib-nav button,.g8-lib-choice,.sh-music-view-toggle,.sh-music-close):active {background:var(--lib-active)!important;}
+@media(hover:hover) and (pointer:fine){#studentHomeScreen #studentHomeMusicPanel :is(.g8-lib-btn,.g8-lib-nav button,.g8-lib-choice,.sh-music-view-toggle,.sh-music-close):hover:not(:disabled){background:var(--lib-active)!important;}}
+#studentHomeScreen #studentHomeMusicPanel :is(.g8-lib-nav button,.g8-lib-mobile button)[aria-current="true"] {background:var(--lib-active)!important;color:var(--lib-accent)!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-btn.g8-lib-primary {background:var(--lib-accent)!important;color:var(--lib-on)!important;border-radius:50%!important;}
+#studentHomeScreen #studentHomeMusicPanel :is(.g8-lib-icon,#g8CurrentSongAdd,.g8-lib-current-add,.g8-lib-more) {display:inline-flex;align-items:center;justify-content:center;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;padding:0!important;flex:0 0 44px!important;border-radius:9px!important;}
+#studentHomeScreen #studentHomeMusicPanel [hidden]{display:none!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-icon svg,#studentHomeScreen #studentHomeMusicPanel .g8-lib-choice svg {width:20px;height:20px;flex:none;display:block;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-actions {gap:2px!important;}
+#studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .g8-lib-heading strong {font-size:24px!important;font-weight:750!important;letter-spacing:-.025em!important;}
+#studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .g8-lib-main {gap:8px;}
+#studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .sh-music-search {border:0!important;background:var(--lib-card)!important;box-shadow:none!important;height:40px!important;min-height:40px!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicSearch {min-width:0!important;max-width:100%!important;outline:0!important;border:0!important;box-shadow:none!important;font-family:var(--lib-font)!important;font-size:16px!important;font-weight:500!important;}
+/* Match the 58px virtual stride exactly; never allow global wrapping rules to expand a row. */
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .g8-pm-row {height:58px!important;min-height:58px!important;max-height:58px!important;overflow:hidden!important;gap:2px!important;border-bottom:0!important;padding:0!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row {grid-template-columns:32px minmax(0,1fr)!important;gap:10px!important;height:56px!important;min-height:56px!important;max-height:56px!important;overflow:hidden!important;align-items:center!important;text-align:left!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row-copy {display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;gap:3px!important;width:100%!important;min-width:0!important;max-width:100%!important;max-height:44px!important;overflow:hidden!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row-copy :is(strong,small),#studentHomeScreen #studentHomeMusicPanel .sh-music-mini-copy :is(strong,small) {display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;word-break:normal!important;letter-spacing:normal!important;font-family:var(--lib-font)!important;text-align:left!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row-copy strong {font-size:14px!important;line-height:19px!important;height:19px!important;max-height:19px!important;font-weight:650!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-row-copy small {font-size:12px!important;line-height:16px!important;height:16px!important;max-height:16px!important;font-weight:450!important;}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylist .sh-music-playlist-number {background:transparent!important;border:0!important;box-shadow:none!important;font-size:19px!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-mini-copy {min-width:0!important;flex:1 1 0!important;overflow:hidden!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-mini-copy strong {font-size:13px!important;line-height:18px!important;font-weight:650!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-mini-copy small {font-size:11px!important;line-height:15px!important;font-weight:500!important;text-transform:none!important;}
+#studentHomeScreen #studentHomeMusicPanel[data-view="playlist"] .sh-music-mini-player {gap:4px!important;min-height:56px!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-mini-play {height:44px!important;width:44px!important;min-width:44px!important;flex:none!important;border:0!important;box-shadow:none!important;background:var(--lib-accent)!important;color:var(--lib-on)!important;border-radius:50%!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-btn.g8-lib-primary.g8-lib-icon{border-radius:50%!important;}
+/* A single shared sheet treatment, including the picker opened from the main player. */
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card {background:var(--lib-card)!important;color:var(--lib-ink)!important;gap:6px!important;padding:16px!important;min-width:0!important;font-family:var(--lib-font)!important;border:0!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-head {display:flex;align-items:center;gap:8px;flex:none;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-head h3 {flex:1;min-width:0;font-size:19px!important;font-weight:750!important;line-height:1.3!important;overflow-wrap:anywhere;outline:0!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card .g8-lib-choice {display:flex;align-items:center;gap:12px;width:100%;min-height:44px!important;padding:9px 10px!important;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card .g8-lib-choice svg {color:var(--lib-accent);}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card .g8-lib-done {justify-content:center;background:var(--lib-accent)!important;color:var(--lib-on)!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card .g8-lib-done svg {color:inherit;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card :is(input:not([type=checkbox]),select) {font-family:var(--lib-font)!important;font-size:16px!important;line-height:1.4!important;min-height:44px!important;border:0!important;box-shadow:none!important;background:var(--lib-bg)!important;color:var(--lib-ink)!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-pick {display:flex!important;align-items:center!important;gap:10px!important;padding:8px 10px!important;min-height:44px!important;cursor:pointer;border-radius:8px;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-pick span {flex:1;min-width:0;overflow-wrap:anywhere;color:var(--lib-ink)!important;}
+#studentHomeScreen #studentHomeMusicPanel .g8-lib-pick:has(input:checked) {background:var(--lib-active);}
+#studentHomeScreen #studentHomeMusicPanel :is(button,input,select):focus:not(:focus-visible),#studentHomeScreen #studentHomeMusicPanel[data-lib-input="pointer"] :is(button,input,select):focus {outline:none!important;box-shadow:none!important;}
+#studentHomeScreen #studentHomeMusicPanel[data-lib-input="keyboard"] :is(button,input,select):focus-visible {outline:2px solid var(--lib-accent)!important;outline-offset:-2px!important;box-shadow:none!important;}
+#studentHomeScreen #studentHomeMusicPanel .sh-music-search:focus-within {outline:none!important;box-shadow:none!important;}
+@media(max-width:700px){
+ #studentHomeScreen #studentHomeMusicPanel[data-view="playlist"]:not(.hidden){overflow:hidden!important;gap:4px!important;}
+ #studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .g8-lib-main{gap:5px;}
+ #studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .g8-lib-heading strong{font-size:21px!important;}
+ #studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .g8-lib-mobile button{min-height:40px!important;font-size:12px!important;}
+ #studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important;}
+ #studentHomeScreen #studentHomeMusicPanel .g8-lib-sheet-card::before{content:"";width:32px;height:4px;border-radius:4px;background:var(--lib-muted);opacity:.45;align-self:center;margin:0 0 4px;flex:none;}
+ #studentHomeScreen #studentHomeMusicPanel .g8-lib-active{font-size:11px!important;}
+ #studentHomeScreen #studentHomeMusicPanel[data-view="playlist"] .g8-lib-prevnext{display:none!important;}
+}
+@media(max-width:385px){#studentHomeScreen #studentHomeMusicPanel .sh-music-header-actions{gap:0!important;}#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicStudyPages{font-size:11px!important;padding:0 3px!important;}#studentHomeScreen #studentHomeMusicPanel #g8PersonalMusicTools .g8-lib-heading strong{font-size:19px!important;}#studentHomeScreen #studentHomeMusicPanel .g8-lib-heading .g8-lib-actions{gap:0!important;} }
+
+/* Explicitly override the older V84 metallic control and V91 pressed state. */
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined :is(#studentHomeMusicStudyPages,#studentHomeMusicPlaylistToggle,#studentHomeMusicClose) {background:transparent!important;border:0!important;box-shadow:none!important;color:var(--lib-ink)!important;transform:none!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined :is(#studentHomeMusicPlaylistToggle,#studentHomeMusicClose){width:44px!important;min-width:44px!important;padding:0!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicStudyPages[aria-pressed="true"]{background:transparent!important;border:0!important;color:var(--lib-ink)!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined :is(#g8CurrentSongAdd,.g8-lib-current-add) svg{width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #g8PersonalMusicTools .g8-lib-actions [data-pm="play"]{border-radius:50%!important;background:var(--lib-accent)!important;color:var(--lib-on)!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined #studentHomeMusicMiniPlay{background:var(--lib-accent)!important;color:var(--lib-on)!important;border-radius:50%!important;box-shadow:none!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined[data-lib-input="pointer"] :is(button,input,select):focus{outline:none!important;box-shadow:none!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined[data-lib-input="keyboard"] :is(button,input,select):focus-visible{outline:2px solid var(--lib-accent)!important;outline-offset:-2px!important;}
+#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined[data-lib-input="keyboard"] #studentHomeMusicSearch:focus-visible{outline:2px solid var(--lib-accent)!important;outline-offset:-2px!important;}
+@media(hover:hover) and (pointer:fine){#studentHomeScreen #studentHomeMusicPanel.sh-music-panel--refined :is(#studentHomeMusicStudyPages,#studentHomeMusicPlaylistToggle,#studentHomeMusicClose):hover{background:var(--lib-active)!important;}}
+#studentHomeScreen #studentHomeMusicPanel #studentHomeMusicPlaylistToggle .g8-lib-back-player{display:none!important;}
+#studentHomeScreen #studentHomeMusicPanel[data-view="playlist"] #studentHomeMusicPlaylistToggle .g8-lib-back-player{display:block!important;}
+#studentHomeScreen #studentHomeMusicPanel[data-view="playlist"] #studentHomeMusicPlaylistToggle svg:not(.g8-lib-back-player){display:none!important;}
+</style>
+<style id="g8-v122-student-headers">
+/* Shared visual standard for the four student header tool groups only.
+   Keep existing routes, permission-driven visibility and music state. */
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-brand .sh-brand-eyebrow {text-transform:none!important;}
+html body #studentHomeScreen .sh-brand .g8-v122-learning-space {display:flex!important;align-items:center;gap:6px;white-space:nowrap;}
+html body #studentHomeScreen .g8-v122-learning-space .sh-live-dot {display:inline-block;flex:0 0 7px;width:7px;height:7px;background:#f5d64a;box-shadow:0 0 0 3px rgba(245,214,74,.17);}
+html body #studentHomeScreen .sh-welcome .sh-welcome-text h1 {margin-top:0!important;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools {gap:4px!important;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action {box-sizing:border-box!important;flex:0 0 auto!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;max-height:42px!important;padding:0!important;margin:0!important;gap:0!important;align-items:center!important;justify-content:center!important; border:0!important;border-radius:10px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;outline:none!important;color:var(--sh-ink,var(--ls-ink,inherit))!important;-webkit-text-fill-color:currentColor!important;font-family:inherit!important;font-size:22px!important;line-height:1!important;text-shadow:none!important;transform:none!important;transition:background-color .15s ease!important;-webkit-tap-highlight-color:transparent;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action svg {width:21px!important;height:21px!important;flex:none!important;display:block;transform:none!important;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action :is(.sh-logout-label,.mp-home-label) {display:none!important;}
+/* Same original Home half-disc symbol everywhere, even if the public lesson
+   reader updates the hidden text label. Its accessible name remains intact. */
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools :is(#studentHomeThemeBtn,#mpUnifiedThemeBtn,#lessonLibraryThemeBtn,#givenActivitiesThemeBtn) {font-size:0!important;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools :is(#studentHomeThemeBtn,#mpUnifiedThemeBtn,#lessonLibraryThemeBtn,#givenActivitiesThemeBtn) > span {display:none!important;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools :is(#studentHomeThemeBtn,#mpUnifiedThemeBtn,#lessonLibraryThemeBtn,#givenActivitiesThemeBtn)::before {content:"◐";font-family:system-ui,sans-serif;font-size:23px;line-height:1;font-weight:500;display:block;}
+html body #studentHomeScreen header .sh-header-tools #studentHomeMusicToggle[data-playing="true"] {color:var(--sh-accent,#2563eb)!important;}
+@media (hover:hover) and (pointer:fine) {
+ html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action:hover {background:rgba(120,140,170,.13)!important;}
+}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action:active {background:rgba(120,140,170,.18)!important;}
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action:focus-visible {outline:2px solid currentColor!important;outline-offset:2px!important;}
+/* Respect existing hidden, teacher-lock and mobile visibility rules. */
+html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action:is(.hidden,[hidden],[aria-hidden="true"]) {display:none!important;}
+@media(max-width:760px) {
+ html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools {gap:2px!important;}
+ html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action {width:37px!important;min-width:37px!important;max-width:37px!important;height:40px!important;min-height:40px!important;max-height:40px!important;}
+}
+@media(max-width:360px) {
+ html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action {width:34px!important;min-width:34px!important;max-width:34px!important;}
+}
+@media(prefers-reduced-motion:reduce) {
+ html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action {transition:none!important;}
+ html body #studentHomeScreen .g8-v122-learning-space .sh-live-dot {animation:none!important;}
+}
+</style>
 </head>
 <body class="entry-gate-active">
   <div id="g8codeInternalReturn" role="status" aria-live="polite" aria-label="Opening Student Home">
@@ -1687,7 +1896,7 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
           <button type="button" id="studentHomeMusicStudyPages" class="sh-music-view-toggle" aria-pressed="false" aria-label="Play music on My Projects, Lessons and Activities as well as Student Home" title="Off: Student Home only"><span>Study Pages</span><span class="sh-music-study-switch" aria-hidden="true"></span></button>
           <button type="button" id="studentHomeMusicPlaylistToggle" class="sh-music-view-toggle" aria-label="Open playlist" aria-controls="studentHomeMusicPlaylistSection" aria-expanded="false" title="Show all songs">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h9"/><path d="M18 14v6m-2.5-2.5h5"/></svg>
-            <span id="studentHomeMusicViewToggleLabel">Playlist</span>
+            <svg class="g8-lib-back-player" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M6 12a6 6 0 0 1 6-6M18 12a6 6 0 0 1-6 6"/></svg><span id="studentHomeMusicViewToggleLabel">Playlist</span>
           </button>
           <button type="button" id="studentHomeMusicClose" class="sh-music-close" aria-label="Close music player" title="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
@@ -1713,6 +1922,7 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
                 <strong id="studentHomeMusicTitle">Song Title</strong>
                 <small id="studentHomeMusicDetails" aria-live="polite">Ready to play</small>
               </div>
+              <button type="button" class="g8-lib-btn" id="g8CurrentSongAdd" data-lib="current-add" aria-label="Add current song to playlist" title="Add current song to playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
               <div class="sh-music-live" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
             <div class="sh-music-track-stat"><span id="studentHomeMusicCounter">Playing Track 1 / 1</span></div>
@@ -1733,30 +1943,42 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
             <input id="studentHomeMusicVolume" type="range" min="0" max="100" value="55" aria-label="Music volume"/>
             <output id="studentHomeMusicVolumeValue" for="studentHomeMusicVolume">55%</output>
           </div>
-          <button type="button" id="studentHomeMusicOff" class="sh-music-off">Music Off</button>
+          <div class="g8-v117-music-footer">
+            <button type="button" id="studentHomeMusicOff" class="sh-music-off">Music Off</button>
+          </div>
         </div>
       </div>
       <div id="studentHomeMusicPlaylistSection" class="sh-music-playlist-section hidden" aria-label="Available playlist" role="region">
-        <div class="sh-music-playlist-header">
-          <div><strong>Your Playlist</strong><small id="studentHomeMusicPlaylistCount">0 songs</small></div>
-          <span class="sh-music-playlist-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h12M4 12h12M4 17h8"/><path d="M19 15v5m-2.5-2.5h5"/></svg></span>
+        <div id="g8PersonalMusicTools" aria-label="Personal music library">
+          <div class="g8-lib-side"><div class="g8-lib-side-head">Your library <button type="button" class="g8-lib-btn g8-lib-icon" data-lib="create" aria-label="Create playlist" title="Create playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><nav class="g8-lib-nav" aria-label="Music collections"></nav><button type="button" class="g8-lib-btn" data-pm="import" data-needs-local>＋ Import audio</button></div>
+          <div class="g8-lib-mobile" aria-label="Music collections"><button type="button" class="g8-lib-btn" data-lib="browse" data-scope="all">All Songs</button><button type="button" class="g8-lib-btn" data-lib="collections">Playlists</button><button type="button" class="g8-lib-btn" data-lib="browse" data-scope="local">Local Music</button></div>
+          <div class="g8-lib-main">
+            <div class="g8-lib-heading"><div><strong id="g8LibraryHeading">All Songs</strong><small id="studentHomeMusicPlaylistCount">0 songs</small></div><div class="g8-lib-actions"><button type="button" class="g8-lib-btn g8-lib-icon" data-lib="import-local" hidden aria-label="Import audio" title="Import audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="g8-lib-btn g8-lib-primary g8-lib-icon" data-pm="play" aria-label="Play collection" title="Play collection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/></svg></button><button type="button" class="g8-lib-btn g8-lib-icon" data-lib="options" aria-label="Sort and playlist options" title="Sort and playlist options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h6"/></svg></button></div></div>
+            <div class="g8-lib-active" data-pm="active">Playing from: All Songs</div>
+            <label class="sh-music-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="studentHomeMusicSearch" autocomplete="off" placeholder="Find a song or artist" aria-label="Search songs in the playlist"/></label>
+            <div class="g8-lib-actions" id="g8LibrarySelection" hidden><span id="g8PersonalMusicSelection">0 selected</span><button type="button" class="g8-lib-btn" data-lib="add-selected">Add to…</button><button type="button" class="g8-lib-btn" data-lib="select-all">All</button><button type="button" class="g8-lib-btn" data-lib="remove-selected">Remove</button><button type="button" class="g8-lib-btn" data-lib="cancel-select">Done</button></div>
+            <div id="studentHomeMusicPlaylist" class="sh-music-playlist-list" role="list" aria-label="Choose a song to play"></div>
+            <div id="studentHomeMusicPlaylistEmpty" class="sh-music-playlist-empty hidden" role="status">No matching songs.</div>
+          </div>
+          <input type="file" data-pm="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.webm,.aiff,.aif" multiple hidden>
+          <span id="g8PersonalMusicStatus" role="status" aria-live="polite" hidden></span>
+          <div hidden><input data-pm="name"/><select data-pm="destination"></select></div>
         </div>
-        <label class="sh-music-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="studentHomeMusicSearch" autocomplete="off" placeholder="Find a song or artist" aria-label="Search songs in the playlist"/></label>
-        <div id="studentHomeMusicPlaylist" class="sh-music-playlist-list" role="list" aria-label="Choose a song to play"></div>
-        <div id="studentHomeMusicPlaylistEmpty" class="sh-music-playlist-empty hidden" role="status">No matching songs. Try another search.</div>
         <div class="sh-music-mini-player">
           <span class="sh-music-mini-disc" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg></span>
-          <div class="sh-music-mini-copy"><small>CURRENT TRACK</small><strong id="studentHomeMusicMiniTitle">Song Title</strong></div>
+          <div class="sh-music-mini-copy"><small id="g8LibraryMiniArtist">CURRENT TRACK</small><strong id="studentHomeMusicMiniTitle">Song Title</strong></div>
           <button type="button" id="studentHomeMusicMiniOpen" aria-label="Open current track in music player" aria-controls="studentHomeMusicPlayerView" hidden></button>
-          <button type="button" id="studentHomeMusicMiniPlay" class="sh-music-mini-play" aria-label="Play music" title="Play music">▶</button>
+          <button type="button" class="g8-lib-btn g8-lib-current-add" data-lib="current-add" aria-label="Add current song to playlist" title="Add current song to playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="g8-lib-btn g8-lib-icon g8-lib-prevnext" data-lib="prev" aria-label="Previous track" title="Previous track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14m14-14L8 12l11 7Z"/></svg></button><button type="button" id="studentHomeMusicMiniPlay" class="sh-music-mini-play" aria-label="Play music" title="Play music">▶</button><button type="button" class="g8-lib-btn g8-lib-icon g8-lib-prevnext" data-lib="next" aria-label="Next track" title="Next track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
         </div>
       </div>
+      <div id="g8LibrarySheet" hidden><div class="g8-lib-sheet-card" role="dialog" aria-modal="true" aria-label="Music library actions"></div></div>
+      <div id="g8LibraryToast" role="status" aria-live="polite" hidden></div>
     </section>
     <button type="button" id="studentHomeMusicShade" class="sh-music-shade hidden" aria-label="Close music controls"></button>
 
     <div class="sh-layout">
       <header class="sh-header">
-        <div class="sh-brand" aria-label="ICT 8 Connect, Student Home">
+        <div class="sh-brand" aria-label="G8Code, Student Home">
           <span class="sh-brand-logo" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" focusable="false">
               <path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14" />
@@ -1764,28 +1986,27 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
             <span class="sh-logo-indicator"></span>
           </span>
           <span class="sh-brand-copy">
-            <span class="sh-brand-eyebrow">ICT 8 CONNECT</span>
+            <span class="sh-brand-eyebrow">G8Code</span>
             <strong>Student Home</strong>
-            <span class="sh-brand-subtitle">Your learning hub</span>
+            <span class="sh-brand-subtitle g8-v122-learning-space"><span class="sh-live-dot" aria-hidden="true"></span>Your learning space</span>
           </span>
         </div>
         <div class="sh-header-tools">
           <div class="sh-music-anchor" id="studentHomeMusicAnchor">
-            <button type="button" id="studentHomeMusicToggle" class="sh-round-btn sh-music-toggle hidden" aria-label="Open music controls" aria-controls="studentHomeMusicPanel" aria-expanded="false" title="Background music">
+            <button type="button" id="studentHomeMusicToggle" class="sh-round-btn sh-music-toggle hidden g8-v122-header-action" aria-label="Open music controls" aria-controls="studentHomeMusicPanel" aria-expanded="false" title="Background music">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="sh-music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
           </div>
-          <button type="button" id="studentHomeAccountBtn" class="sh-round-btn sh-settings-trigger" data-home-action="account" title="Account Settings" aria-label="Open account settings" aria-haspopup="dialog" aria-controls="studentAccountSettingsOverlay">
+          <button type="button" id="studentHomeAccountBtn" class="sh-round-btn sh-settings-trigger g8-v122-header-action" data-home-action="account" title="Account Settings" aria-label="Open account settings" aria-haspopup="dialog" aria-controls="studentAccountSettingsOverlay">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5 20c.4-4.1 2.6-6.2 7-6.2s6.6 2.1 7 6.2"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></svg>
           </button>
-          <button type="button" id="studentHomeThemeBtn" class="sh-round-btn" title="Switch appearance" aria-label="Switch appearance"><span aria-hidden="true">◐</span></button>
-          <button type="button" class="sh-account-btn" data-home-action="logout" title="Log out" aria-label="Log out"><span class="sh-logout-label">Log Out</span><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
+          <button type="button" id="studentHomeThemeBtn" class="sh-round-btn g8-v122-header-action" title="Switch appearance" aria-label="Switch appearance"><span aria-hidden="true">◐</span></button>
+          <button type="button" class="sh-account-btn g8-v122-header-action" data-home-action="logout" title="Log out" aria-label="Log out"><span class="sh-logout-label">Log Out</span><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
         </div>
       </header>
       <main class="sh-main">
         <section class="sh-welcome sh-reveal" aria-labelledby="studentHomeTitle">
           <div class="sh-welcome-text">
-            <span class="sh-small-kicker"><span class="sh-live-dot" aria-hidden="true"></span> YOUR LEARNING SPACE</span>
             <h1 id="studentHomeTitle">Welcome back, <span class="sh-greeting-name"><span id="studentHomeFirstName">Student</span><span class="sh-hello" aria-hidden="true"> 👋</span></span></h1>
             <p class="g8-v92-banner-copy"><span class="g8-v92-full-copy">Everything you need for ICT is right here. Pick up where you left off!</span><span class="g8-v92-short-copy">Everything for ICT. Pick up where you left off.</span></p>
             <div class="sh-profile-pills"><span id="studentHomeSection">Grade 8</span><span id="studentHomeStudentId">My learning hub</span><span id="studentHomeCurrentTerm">Current Term</span></div>
@@ -1910,24 +2131,24 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
   <div id="studentDashboard" class="student-dashboard-screen hidden" aria-labelledby="studentDashboardTitle">
     <header class="student-dashboard-header mp-header mp-unified-header" aria-label="My Projects header">
       <div class="mp-unified-header-inner">
-        <div class="sh-brand mp-unified-brand" aria-label="ICT 8 Connect, My Projects">
+        <div class="sh-brand mp-unified-brand" aria-label="G8Code, My Projects">
           <span class="sh-brand-logo" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14" /></svg>
             <span class="sh-logo-indicator"></span>
           </span>
           <span class="sh-brand-copy">
-            <span class="sh-brand-eyebrow">ICT 8 CONNECT</span>
+            <span class="sh-brand-eyebrow">G8Code</span>
             <h1 id="studentDashboardTitle">My Projects</h1>
             <span id="dashboardGreeting" class="sh-brand-subtitle">Your saved coding work</span>
           </span>
         </div>
         <div class="sh-header-tools mp-unified-header-tools">
-          <button type="button" id="mpUnifiedHomeBtn" class="sh-account-btn mp-unified-home-btn" aria-label="Back to Student Homepage" title="Back to Student Homepage">
+          <button type="button" id="mpUnifiedHomeBtn" class="sh-account-btn mp-unified-home-btn g8-v122-header-action" aria-label="Back to Student Homepage" title="Back to Student Homepage">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H3V10Z"/><path d="M9 20v-7h6v7"/></svg>
             <span class="mp-home-label">Student Home</span>
           </button>
-          <button type="button" id="mpUnifiedThemeBtn" class="sh-round-btn" aria-label="Switch appearance" title="Switch appearance"><span aria-hidden="true">◐</span></button>
-          <button type="button" id="mpUnifiedLogoutBtn" class="sh-account-btn" aria-label="Log out" title="Log out"><span class="sh-logout-label">Log Out</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
+          <button type="button" id="mpUnifiedThemeBtn" class="sh-round-btn g8-v122-header-action" aria-label="Switch appearance" title="Switch appearance"><span aria-hidden="true">◐</span></button>
+          <button type="button" id="mpUnifiedLogoutBtn" class="sh-account-btn g8-v122-header-action" aria-label="Log out" title="Log out"><span class="sh-logout-label">Log Out</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
         </div>
       </div>
       <div class="mp-unified-legacy-controls" hidden aria-hidden="true">
@@ -2390,15 +2611,15 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
       <div class="learning-header-inner">
         <div class="sh-brand learning-brand">
           <span class="sh-brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14"/></svg><span class="sh-logo-indicator"></span></span>
-          <span class="sh-brand-copy"><span class="sh-brand-eyebrow">ICT 8 CONNECT</span><strong id="lessonLibraryTitle">Lessons</strong><span id="lessonLibrarySubtitle" class="sh-brand-subtitle">Choose a term, then open a PDF lesson.</span></span>
+          <span class="sh-brand-copy"><span class="sh-brand-eyebrow">G8Code</span><strong id="lessonLibraryTitle">Lessons</strong><span id="lessonLibrarySubtitle" class="sh-brand-subtitle">Choose a term, then open a PDF lesson.</span></span>
         </div>
         <div class="sh-header-tools learning-header-tools">
           <span class="sh-term-pill learning-term-pill" id="lessonLibraryCurrentTermPill">Current Term</span>
-          <button id="lessonLibraryBackBtn" class="learning-back-btn" type="button" title="Back" aria-label="Go back">← <span>Back</span></button>
-          <button id="lessonLibraryRefreshBtn" class="learning-round-btn" type="button" title="Refresh lessons" aria-label="Refresh lessons">↻</button>
-          <button id="lessonLibraryThemeBtn" class="learning-round-btn learning-theme-btn" type="button" title="Change appearance" aria-label="Change appearance">◐</button>
-          <button class="learning-round-btn learning-student-only" data-learning-action="account" type="button" title="Account Settings" aria-label="Account Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5 20c.4-4.1 2.6-6.2 7-6.2s6.6 2.1 7 6.2"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></svg></button>
-          <button class="learning-round-btn learning-student-only" data-learning-action="logout" type="button" title="Log Out" aria-label="Log Out"><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
+          <button id="lessonLibraryBackBtn" class="learning-back-btn g8-v122-header-action" type="button" title="Back" aria-label="Go back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button>
+          <button id="lessonLibraryRefreshBtn" class="learning-round-btn g8-v122-header-action" type="button" title="Refresh lessons" aria-label="Refresh lessons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 8a7 7 0 0 1 11.8-2L20 9M4 15l2.6 3A7 7 0 0 0 18.4 16"/></svg></button>
+          <button id="lessonLibraryThemeBtn" class="learning-round-btn learning-theme-btn g8-v122-header-action" type="button" title="Change appearance" aria-label="Change appearance">◐</button>
+          <button class="learning-round-btn learning-student-only g8-v122-header-action" data-learning-action="account" type="button" title="Account Settings" aria-label="Account Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5 20c.4-4.1 2.6-6.2 7-6.2s6.6 2.1 7 6.2"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></svg></button>
+          <button class="learning-round-btn learning-student-only g8-v122-header-action" data-learning-action="logout" type="button" title="Log Out" aria-label="Log Out"><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
         </div>
       </div>
     </header>
@@ -2485,15 +2706,15 @@ body:has(#studentHomeMusicPanel:not(.hidden):not([hidden])) #g8HomeNowPlaying {d
       <div class="learning-header-inner">
         <div class="sh-brand learning-brand">
           <span class="sh-brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14"/></svg><span class="sh-logo-indicator"></span></span>
-          <span class="sh-brand-copy"><span class="sh-brand-eyebrow">ICT 8 CONNECT</span><strong id="givenActivitiesTitle">Activities</strong><span id="givenActivitiesSubtitle" class="sh-brand-subtitle">Teacher-posted activities, files, and instructions arranged by term and order.</span></span>
+          <span class="sh-brand-copy"><span class="sh-brand-eyebrow">G8Code</span><strong id="givenActivitiesTitle">Activities</strong><span id="givenActivitiesSubtitle" class="sh-brand-subtitle">Teacher-posted activities, files, and instructions arranged by term and order.</span></span>
         </div>
         <div class="sh-header-tools learning-header-tools">
           <span id="givenActivitiesCurrentTermPill" class="sh-term-pill learning-term-pill given-activities-current-pill">Current Term</span>
-          <button id="givenActivitiesBackBtn" class="learning-back-btn" type="button" title="Back" aria-label="Go back">← <span>Back</span></button>
-          <button id="givenActivitiesRefreshBtn" class="learning-round-btn" type="button" title="Refresh activities" aria-label="Refresh activities">↻</button>
-          <button id="givenActivitiesThemeBtn" class="learning-round-btn learning-theme-btn" type="button" title="Change appearance" aria-label="Change appearance">◐</button>
-          <button class="learning-round-btn learning-student-only" data-learning-action="account" type="button" title="Account Settings" aria-label="Account Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5 20c.4-4.1 2.6-6.2 7-6.2s6.6 2.1 7 6.2"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></svg></button>
-          <button class="learning-round-btn learning-student-only" data-learning-action="logout" type="button" title="Log Out" aria-label="Log Out"><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
+          <button id="givenActivitiesBackBtn" class="learning-back-btn g8-v122-header-action" type="button" title="Back" aria-label="Go back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg></button>
+          <button id="givenActivitiesRefreshBtn" class="learning-round-btn g8-v122-header-action" type="button" title="Refresh activities" aria-label="Refresh activities"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 8a7 7 0 0 1 11.8-2L20 9M4 15l2.6 3A7 7 0 0 0 18.4 16"/></svg></button>
+          <button id="givenActivitiesThemeBtn" class="learning-round-btn learning-theme-btn g8-v122-header-action" type="button" title="Change appearance" aria-label="Change appearance">◐</button>
+          <button class="learning-round-btn learning-student-only g8-v122-header-action" data-learning-action="account" type="button" title="Account Settings" aria-label="Account Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.25"/><path d="M5 20c.4-4.1 2.6-6.2 7-6.2s6.6 2.1 7 6.2"/><circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"/></svg></button>
+          <button class="learning-round-btn learning-student-only g8-v122-header-action" data-learning-action="logout" type="button" title="Log Out" aria-label="Log Out"><svg viewBox="0 0 24 24" aria-hidden="true" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/></svg></button>
         </div>
       </div>
     </header>
@@ -6889,7 +7110,7 @@ https://example.com/song3.mp3"></textarea>
   routeObserver.observe(home,{attributes:true,attributeFilter:['class']});
 })();
 </script>
-  <script src="script.js?v=20270101-v115-snapshot-motion"></script>
+  <script src="script.js?v=20270102-v121-music-polish"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>

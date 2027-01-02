@@ -1162,6 +1162,8 @@ function normalizeLoginReminderTrackMetadata(raw, activeUrls = []) {
 }
 let publishedLoginMusicMetaIndex = null;
 function loginReminderSongInfo(url = '', index = 0, settings = loginReminderSettings) {
+  const local = personalMusicLocalInfo(url);
+  if (local) return {title:local.title, artist:local.artist || 'Local audio'};
   const metadata = settings?.musicTrackMeta && typeof settings.musicTrackMeta === 'object' ? settings.musicTrackMeta : {};
   const original = String(url || '');
   let record = metadata[original];
@@ -1814,6 +1816,15 @@ function formatLoginReminderTermMessage(message = '', term = '') {
   return text;
 }
 
+function studentMusicQueueSpec(settings, target = loginReminderPlayback) {
+  const safe = normalizeLoginReminderSettings(settings);
+  const custom = target === loginReminderPlayback && personalMusicActiveScope();
+  if (!custom) return {safe, tracks:loginReminderSelectedResolvedTracks(safe), mode:safe.musicPlayback, single:safe.musicMode === 'single', signature:loginReminderPlaylistSignature(safe)};
+  const tracks = safe.musicEnabled && loginReminderSettings.musicEnabled ? personalMusicTracks(custom, loginReminderSelectedResolvedTracks(loginReminderSettings)) : [];
+  const mode = personalMusicMode(custom);
+  if (mode === 'alphabetical') tracks.sort((a,b)=>personalMusicCompare(a,b,'az'));
+  return {safe, tracks, mode, single:tracks.length <= 1, signature:JSON.stringify({scope:custom,mode,tracks})};
+}
 function loginReminderPlaylistSignature(settings = loginReminderSettings) {
   const safe = normalizeLoginReminderSettings(settings);
   return JSON.stringify({ mode: safe.musicMode, playback: safe.musicPlayback, limit: safe.musicTrackLimit, tracks: loginReminderSelectedResolvedTracks(safe) });
@@ -1844,12 +1855,12 @@ function resetLoginReminderPlaybackState(target = loginReminderPlayback) {
 }
 
 function buildLoginReminderPlaybackCycle(settings = loginReminderSettings, target = loginReminderPlayback, options = {}) {
-  const safe = normalizeLoginReminderSettings(settings);
+  const spec = studentMusicQueueSpec(settings,target);
+  const safe = spec.safe;
   // The STUDENT queue must always keep every selected song. An audio error
   // can skip a broken track temporarily, but must never shrink the denominator.
-  const tracks = loginReminderSelectedResolvedTracks(safe)
-    .filter(url => target === loginReminderPlayback || !target.failedUrls.has(url));
-  target.signature = loginReminderPlaylistSignature(safe);
+  const tracks = spec.tracks.filter(url => target === loginReminderPlayback || !target.failedUrls.has(url));
+  target.signature = spec.signature;
   if (!options.preserveHistory) {
     target.previousCycles = [];
     target.futureCycles = [];
@@ -1859,7 +1870,7 @@ function buildLoginReminderPlaybackCycle(settings = loginReminderSettings, targe
     target.position = 0;
     return [];
   }
-  target.order = safe.musicMode === 'playlist' && safe.musicPlayback === 'shuffle'
+  target.order = !spec.single && spec.mode === 'shuffle'
     ? shuffleLoginReminderTracks(tracks, String(options.avoidFirst || target.lastUrl || ''))
     : tracks.slice();
   target.position = 0;
@@ -1867,12 +1878,13 @@ function buildLoginReminderPlaybackCycle(settings = loginReminderSettings, targe
 }
 
 function ensureLoginReminderPlaybackCycle(settings = loginReminderSettings, target = loginReminderPlayback) {
-  const signature = loginReminderPlaylistSignature(settings);
+  const spec = studentMusicQueueSpec(settings,target);
+  const signature = spec.signature;
   if (target.signature !== signature || !target.order.length) return buildLoginReminderPlaybackCycle(settings, target);
   if (target === loginReminderPlayback) {
     // Heal queues that were shortened by older add-ons or stale audio failures.
     // Keep the current song and remaining shuffle order, then add missing songs.
-    const selected = loginReminderSelectedResolvedTracks(settings);
+    const selected = spec.tracks;
     const allowed = new Set(selected);
     const unique = new Set();
     const intact = target.order.filter(url => {
@@ -1900,7 +1912,8 @@ function ensureLoginReminderPlaybackCycle(settings = loginReminderSettings, targ
 // cycle plays every available song once; history is kept in memory so Previous
 // can return to the ACTUAL previous track even across cycle boundaries.
 function moveLoginReminderPlaybackCursor(settings, target, direction = 1, options = {}) {
-  const safe = normalizeLoginReminderSettings(settings);
+  const spec = studentMusicQueueSpec(settings,target);
+  const safe = spec.safe;
   ensureLoginReminderPlaybackCycle(safe, target);
   const studentQueue = target === loginReminderPlayback;
   const step = direction < 0 ? -1 : 1;
@@ -1916,7 +1929,7 @@ function moveLoginReminderPlaybackCursor(settings, target, direction = 1, option
     }
   }
   if (!target.order.length) return '';
-  if (safe.musicMode === 'single' || target.order.length === 1) {
+  if (spec.single || target.order.length === 1) {
     target.position = 0;
     return target.order[0];
   }
@@ -1985,7 +1998,7 @@ function rememberLoginReminderAudibleStart(url, seconds) {
     loginReminderAudibleStartCache.delete(oldest);
   }
   const persisted = {};
-  loginReminderAudibleStartCache.forEach((start, trackUrl) => { persisted[trackUrl] = start; });
+  loginReminderAudibleStartCache.forEach((start, trackUrl) => { if (!trackUrl.startsWith('blob:')) persisted[trackUrl] = start; });
   saveJSON(STORAGE_KEYS.loginReminderTrimCache, persisted);
 }
 
@@ -2025,11 +2038,9 @@ async function measureLoginReminderProbeAt(probe, analyser, seconds, samplesBuff
     if (pass < 2) await waitLoginReminderMs(24);
   }
   rmsRows.sort((a, b) => a - b);
-  return {
-    at: target,
-    peak: strongestPeak,
-    rms: rmsRows[Math.floor(rmsRows.length / 2)] || 0
-  };
+  const metric = {at:target,peak:strongestPeak,rms:rmsRows[Math.floor(rmsRows.length / 2)] || 0};
+  homeLoudnessNoteCors(probe,metric);
+  return metric;
 }
 
 function loginReminderMetricHasAnySignal(metric) {
@@ -2046,6 +2057,262 @@ async function loginReminderHasAnySignalAt(probe, analyser, samples, seconds) {
   return loginReminderMetricHasAnySignal(metric);
 }
 
+// V119: always-on RMS normalization. A verified source may use a gain graph;
+// unknown/restricted sources retain native playback. No added audio fetches
+// for normalization, and no integrated LUFS or true-peak claim.
+const HOME_LOUDNESS_KEY = 'g8code.musicLoudness.v117.1';
+const HOME_LOUDNESS_TTL = 30 * 86400000;
+const homeLoudnessCache = new Map();
+const homeLoudnessAudio = new WeakMap();
+let homeLoudnessJob = null;
+// V119: always-on normalization. Only attach a playback graph to local audio
+// or URLs with proven CORS access; never gamble with an unverified stream.
+let homeLoudnessContext = null;
+const homeLoudnessCorsProof = new Set();
+const homeLoudnessNativeOnly = new Set();
+const HOME_LOUDNESS_TARGET_RMS_DB = -18;
+const HOME_LOUDNESS_MAX_BOOST_DB = 9;
+const HOME_LOUDNESS_MAX_CUT_DB = 24;
+try {
+  const stored = JSON.parse(localStorage.getItem(HOME_LOUDNESS_KEY) || '{}');
+  for (const [url, m] of Object.entries(stored || {}).slice(-300)) {
+    if (url && Number.isFinite(m?.db) && m.db >= -65 && m.db <= 0 &&
+        Number.isFinite(m.duration) && m.duration >= 12 && Number.isFinite(m.at) &&
+        Date.now() - m.at >= 0 && Date.now() - m.at < HOME_LOUDNESS_TTL) homeLoudnessCache.set(url,m);
+  }
+} catch (_) {}
+function homeLoudnessCacheKey(url) {
+  const local=personalMusicLocalInfo(url);
+  return local ? `local:${personalMusicOwner()}:${local.id}` : url;
+}
+function homeLoudnessRecord(url, duration) {
+  const m = homeLoudnessCache.get(homeLoudnessCacheKey(url));
+  if (!m || Date.now() - m.at >= HOME_LOUDNESS_TTL ||
+      (Number.isFinite(duration) && Math.abs(duration - m.duration) > .75)) return null;
+  return m;
+}
+function homeLoudnessFactor(m, canBoost = false) {
+  // RMS is an approximation, NOT an integrated LUFS measurement.
+  const db = m && Number.isFinite(m.db) ? m.db : HOME_LOUDNESS_TARGET_RMS_DB;
+  return Math.pow(10, Math.max(-HOME_LOUDNESS_MAX_CUT_DB,
+    Math.min(canBoost ? HOME_LOUDNESS_MAX_BOOST_DB : 0, HOME_LOUDNESS_TARGET_RMS_DB - db)) / 20);
+}
+function homeLoudnessCanUseGraph(url) {
+  if (homeLoudnessContext?.state !== 'running' || homeLoudnessNativeOnly.has(url)) return false;
+  // Preserve native iOS playback and system volume; Safari may suspend an
+  // otherwise unlocked AudioContext when the app is backgrounded.
+  if (/iPad|iPhone|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return false;
+  return Boolean(personalMusicLocalInfo(url) || homeLoudnessCorsProof.has(url) || homeLoudnessRecord(url));
+}
+function homeLoudnessUnlock(event) {
+  if (!event.isTrusted || !homeMusicEnabled() || (studentHomeMusic.off && !event.target?.closest?.('#studentHomeMusicOff'))) return;
+  if (/iPad|iPhone|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return;
+    if (!homeLoudnessContext || homeLoudnessContext.state === 'closed') homeLoudnessContext = new Ctor();
+    if (homeLoudnessContext.state !== 'running') void homeLoudnessContext.resume().catch(()=>{});
+  } catch (_) {}
+}
+// This runs within the actual gesture, never delays play() with an await.
+document.addEventListener('click',homeLoudnessUnlock,true);
+document.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')homeLoudnessUnlock(event);},true);
+function homeLoudnessNoteCors(probe,metric) {
+  if (probe?.crossOrigin === 'anonymous' && !probe.error && metric?.rms > .0001 && metric?.peak > .0001 && probe.src) {
+    homeLoudnessCorsProof.add(probe.src);
+    if (homeLoudnessCorsProof.size > 600) homeLoudnessCorsProof.delete(homeLoudnessCorsProof.values().next().value);
+  }
+}
+function homeLoudnessAttach(audio,state) {
+  if (state.graph || state.directSource || !homeLoudnessCanUseGraph(state.url) ||
+      (!personalMusicLocalInfo(state.url) && audio.crossOrigin !== 'anonymous')) return;
+  const context=homeLoudnessContext;
+  let source, analyser, gain, guard;
+  try {
+    // Create and configure the downstream nodes before claiming the media element.
+    analyser=context.createAnalyser(); analyser.fftSize=2048; analyser.smoothingTimeConstant=0;
+    gain=context.createGain(); gain.gain.value=0;
+    guard=context.createDynamicsCompressor(); guard.threshold.value=-3; guard.knee.value=3;
+    guard.ratio.value=20; guard.attack.value=.003; guard.release.value=.18;
+    source=context.createMediaElementSource(audio);
+    source.connect(analyser); analyser.connect(gain); gain.connect(guard); guard.connect(context.destination);
+    state.graph={context,source,analyser,gain,guard,data:new Float32Array(analyser.fftSize),rows:[],last:-1,done:false};
+  } catch (_) {
+    // Once claimed by Web Audio, keep a direct output if setup failed.
+    try { if(source){source.disconnect();source.connect(context.destination);state.directSource=source;} } catch (_) {}
+    for(const node of [analyser,gain,guard]) try {node?.disconnect();} catch (_) {}
+  }
+}
+function homeLoudnessDispose(audio) {
+  const state=audio&&homeLoudnessAudio.get(audio);
+  if (!state) return;
+  ++state.ramp;
+  if (state.graph) {
+    for(const node of [state.graph.source,state.graph.analyser,state.graph.gain,state.graph.guard]) try{node.disconnect();}catch(_){}
+    state.graph=null;
+  }
+  try{state.directSource?.disconnect();}catch(_){}
+  state.directSource=null;
+}
+function homeLoudnessSamplePlaying(audio) {
+  const state=homeLoudnessAudio.get(audio), graph=state?.graph;
+  if (!graph || graph.done || audio!==loginReminderAudio || audio.paused || audio.seeking ||
+      audio.ended || audio.error || audio.muted || studentHomeMusic.off || document.hidden || graph.context.state!=='running') return;
+  const duration=Number(audio.duration), at=Number(audio.currentTime);
+  if (homeLoudnessRecord(state.url,duration)) {graph.done=true;return;}
+  if (!Number.isFinite(duration)||duration<12||!Number.isFinite(at)||at<1||at>duration-1||Math.abs(at-graph.last)<.65) return;
+  graph.last=at;
+  graph.analyser.getFloatTimeDomainData(graph.data);
+  let sum=0;for(const value of graph.data)sum+=value*value;
+  const db=10*Math.log10(sum/graph.data.length);
+  // Ignore silence, including digital silence from a restricted media source.
+  if (!Number.isFinite(db)||db < -55||db>0)return;
+  graph.rows.push({at,db});
+  if(graph.rows.length<12)return;
+  const span=Math.max(...graph.rows.map(r=>r.at))-Math.min(...graph.rows.map(r=>r.at));
+  if(span<7){graph.rows.shift();return;}
+  const sorted=graph.rows.map(r=>r.db).sort((a,b)=>a-b);
+  graph.done=true;
+  // Measure actual playback, without downloading or seeking any extra audio.
+  rememberHomeLoudness(state.url,duration,sorted[Math.floor(sorted.length/2)]);
+  refreshHomeLoudnessVolume(audio,true);
+}
+function setHomeMusicVolume(audio, base, smooth = false) {
+  if (!audio) return;
+  const state = homeLoudnessAudio.get(audio);
+  const requested = Math.max(0,Math.min(1,Number(base) || 0));
+  if(state)state.requested=requested;
+  const record=state&&homeLoudnessRecord(state.url,Number(audio.duration));
+  const graph=state?.graph;
+  const target=requested*homeLoudnessFactor(record,!!graph);
+  if(graph){
+    ++state.ramp;
+    // User volume and mute are independent of the normalization gain.
+    try {
+      audio.volume=1;
+      const param=graph.gain.gain, now=graph.context.currentTime;
+      param.cancelScheduledValues(now);
+      if(smooth && !audio.paused && requested>0 && !audio.muted){
+        param.setValueAtTime(param.value,now);param.linearRampToValueAtTime(target,now+.4);
+      }else param.setValueAtTime(audio.muted?0:target,now);
+    }catch(_){}
+    if(requested===0&&homeNowPlaying.active===audio)hideHomeNowPlaying();
+    return;
+  }
+  const write = value => { try { audio.volume = Math.max(0,Math.min(1,value)); } catch (_) {} };
+  if (!state) { write(target); return; }
+  const token = ++state.ramp;
+  const start = Number(audio.volume);
+  if (!smooth || !Number.isFinite(start) || audio.paused || Math.abs(start-target) < .02 || requested===0) { write(target); return; }
+  for (let step = 1; step <= 4; step++) window.setTimeout(() => {
+    if (state.ramp !== token || loginReminderAudio !== audio || audio.paused || audio.ended || studentHomeMusic.off) return;
+    write(start + (target-start)*step/4);
+  }, step*90);
+}
+function refreshHomeLoudnessVolume(audio = loginReminderAudio, smooth = false) {
+  if (!audio || audio !== loginReminderAudio) return;
+  setHomeMusicVolume(audio, studentHomeMusic.volume ?? (loginReminderSettings.musicVolume / 100), smooth);
+}
+function rememberHomeLoudness(url, duration, db) {
+  if (!Number.isFinite(db) || db < -65 || db > 0 || !Number.isFinite(duration) || duration < 12) return;
+  const key=homeLoudnessCacheKey(url);
+  homeLoudnessCache.delete(key);
+  homeLoudnessCache.set(key,{duration,db,at:Date.now()});
+  while(homeLoudnessCache.size > 300) homeLoudnessCache.delete(homeLoudnessCache.keys().next().value);
+  try { localStorage.setItem(HOME_LOUDNESS_KEY,JSON.stringify(Object.fromEntries(Array.from(homeLoudnessCache).filter(([url])=>!url.startsWith('blob:'))))); } catch (_) {}
+}
+function homeLoudnessFullyBuffered(audio) {
+  try {return Number.isFinite(audio.duration) && audio.duration>0 && audio.buffered.length===1 &&
+    audio.buffered.start(0)<.1 && audio.buffered.end(0)>=audio.duration-.25;}catch(_){return false;}
+}
+function homeLoudnessBufferAhead(audio) {
+  try {for(let i=0;i<audio.buffered.length;i++)if(audio.buffered.start(i)<=audio.currentTime+.1&&audio.buffered.end(i)>=audio.currentTime)return audio.buffered.end(i)-audio.currentTime;}catch(_){}
+  return 0;
+}
+function homeLoudnessBuffered(probe, at) {
+  try {
+    for(let i=0;i<probe.buffered.length;i++) {
+      if(probe.buffered.start(i) <= at-.12 && probe.buffered.end(i) >= at+.30) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+function homeLoudnessEstimate(rows, duration) {
+  const valid = rows.filter(row => Number.isFinite(row.db) && row.db >= -65 && row.db <= 0).sort((a,b)=>a.at-b.at);
+  // Never derive track gain from a quiet intro, a silence boundary, or one peak.
+  if(valid.length < 3 || valid[valid.length-1].at-valid[0].at < duration*.35) return null;
+  const sorted = valid.map(row=>row.db).sort((a,b)=>a-b);
+  return sorted[Math.floor(sorted.length/2)];
+}
+async function releaseHomeLoudnessProbe(probe, context) {
+  if (probe) {
+    try { probe.pause(); } catch (_) {}
+    try { probe.removeAttribute('src'); probe.load(); } catch (_) {}
+  }
+  if (context) try { await context.close(); } catch (_) {}
+}
+function maybeSampleHomeLoudness(url, probe, context, analyser, phase) {
+  const audio = loginReminderAudio, state = audio && homeLoudnessAudio.get(audio);
+  const duration = Number(probe?.duration);
+  if (!probe || !context || !analyser || !state || state.url !== url || state.graph ||
+      homeLoudnessJob || homeLoudnessRecord(url,duration) || !Number.isFinite(duration) || duration < 12 ||
+      context.state !== 'running' || probe.paused || probe.ended || probe.error || audio.paused || audio.ended || audio.error ||
+      navigator.connection?.saveData || document.hidden || (phase === 'intro' && loginReminderOutroProbeBusy)) return false;
+  // Do not retain the probe on a partial stream or contend with next-song loading.
+  if (!homeLoudnessFullyBuffered(audio) || !homeLoudnessFullyBuffered(probe) ||
+      (loginReminderNextBuffer.audio && loginReminderNextBuffer.audio.readyState < 4)) return false;
+  const points = [.15,.30,.45,.60,.75,.85].map(f=>duration*f).filter(at=>homeLoudnessBuffered(probe,at));
+  if(points.length < 3 || points[points.length-1]-points[0] < duration*.35) return false;
+  const job = {audio};
+  homeLoudnessJob = job;
+  const deadline = Date.now()+2100;
+  const allowed = () => homeLoudnessJob === job && loginReminderAudio === audio &&
+    !audio.paused && !audio.ended && !audio.error && !studentHomeMusic.off && homeLoudnessFullyBuffered(audio) &&
+    !document.hidden && !navigator.connection?.saveData && context.state === 'running' && !probe.paused &&
+    !probe.ended && !probe.error && Date.now() < deadline && !(phase === 'intro' && loginReminderOutroProbeBusy);
+  void (async () => {
+    const rows = [], data = new Float32Array(analyser.fftSize);
+    for (const at of points) {
+      if (!allowed()) break;
+      if (!homeLoudnessBuffered(probe,at)) continue;
+      try {
+        if (Math.abs(probe.currentTime-at) > .025) {
+          probe.currentTime=at;
+          await waitLoginReminderMediaEvent(probe,'seeked',240);
+        }
+        if (!allowed() || probe.seeking || probe.readyState < 2 || Math.abs(probe.currentTime-at) > .35) continue;
+        await waitLoginReminderMs(38);
+        const windows=[];
+        for(let n=0;n<3;n++) {
+          if (!allowed() || probe.seeking || probe.readyState < 2) break;
+          analyser.getFloatTimeDomainData(data);
+          let sum=0;
+          for(const v of data) sum+=v*v;
+          windows.push(sum/data.length);
+          if(n<2) await waitLoginReminderMs(25);
+        }
+        if(windows.length!==3) continue;
+        const db=10*Math.log10(windows.reduce((a,b)=>a+b,0)/windows.length);
+        if(Number.isFinite(db) && db>=-65 && db<=0) rows.push({at,db});
+      } catch (_) { /* Unavailable analysis never affects playback. */ }
+    }
+    if (!allowed()) return;
+    const db = homeLoudnessEstimate(rows,duration);
+    if (db === null) return;
+    rememberHomeLoudness(url,duration,db);
+    if (loginReminderAudio === audio) refreshHomeLoudnessVolume(audio,true);
+  })().catch(()=>{}).finally(async()=>{
+    try { await releaseHomeLoudnessProbe(probe,context); }
+    finally { if(homeLoudnessJob===job) homeLoudnessJob=null; }
+  });
+  // The existing trim result returns immediately; optional measurement only
+  // retains its silent probe briefly. No additional Audio, fetch or seek on
+  // the audible element, and no normalization work in timeupdate.
+  return true;
+}
+
 async function probeLoginReminderAudibleStart(url) {
   const cached = loginReminderAudibleStartCache.get(String(url || ''));
   if (Number.isFinite(cached)) return cached;
@@ -2055,6 +2322,7 @@ async function probeLoginReminderAudibleStart(url) {
 
   let context = null;
   let probe = null;
+  let analyser = null;
   try {
     context = new AudioContextCtor();
     probe = new Audio();
@@ -2066,7 +2334,7 @@ async function probeLoginReminderAudibleStart(url) {
     probe.src = url;
 
     const source = context.createMediaElementSource(probe);
-    const analyser = context.createAnalyser();
+    analyser = context.createAnalyser();
     const silentGain = context.createGain();
     analyser.fftSize = 1024;
     analyser.smoothingTimeConstant = 0;
@@ -2145,13 +2413,9 @@ async function probeLoginReminderAudibleStart(url) {
   } catch (_) {
     return null;
   } finally {
-    if (probe) {
-      try { probe.pause(); } catch (_) {}
-      try { probe.removeAttribute('src'); probe.load(); } catch (_) {}
-    }
-    if (context) {
-      try { await context.close(); } catch (_) {}
-    }
+    let retained = false;
+    try { retained = maybeSampleHomeLoudness(url,probe,context,analyser,'intro'); } catch (_) {}
+    if (!retained) await releaseHomeLoudnessProbe(probe,context);
   }
 }
 
@@ -2188,7 +2452,7 @@ function rememberLoginReminderOutro(url, info) {
   loginReminderOutroCache.set(url, item);
   while (loginReminderOutroCache.size > 120) loginReminderOutroCache.delete(loginReminderOutroCache.keys().next().value);
   try { localStorage.setItem(LOGIN_REMINDER_OUTRO_CACHE_KEY,
-    JSON.stringify(Object.fromEntries(loginReminderOutroCache))); } catch (_) {}
+    JSON.stringify(Object.fromEntries(Array.from(loginReminderOutroCache).filter(([url])=>!url.startsWith('blob:'))))); } catch (_) {}
 }
 function verifiedLoginReminderOutro(url, duration) {
   const info = loginReminderOutroCache.get(url);
@@ -2197,8 +2461,8 @@ function verifiedLoginReminderOutro(url, duration) {
 }
 async function probeLoginReminderOutro(url, shouldContinue = () => true) {
   const Ctor = window.AudioContext || window.webkitAudioContext;
-  if (!Ctor || !/^https?:\/\//i.test(url)) return null;
-  let context, probe;
+  if (!Ctor || (!/^https?:\/\//i.test(url) && !personalMusicLocalInfo(url))) return null;
+  let context, probe, analyser;
   const deadline = Date.now() + 13500;
   try {
     context = new Ctor();
@@ -2208,7 +2472,7 @@ async function probeLoginReminderOutro(url, shouldContinue = () => true) {
     probe.playsInline = true;
     probe.src = url;
     const source = context.createMediaElementSource(probe);
-    const analyser = context.createAnalyser();
+    analyser = context.createAnalyser();
     analyser.fftSize = 2048;
     analyser.smoothingTimeConstant = 0;
     const silent = context.createGain();
@@ -2256,11 +2520,9 @@ async function probeLoginReminderOutro(url, shouldContinue = () => true) {
     return end >= 6 && duration-end >= 2 ? {end, duration} : null;
   } catch (_) { return null; }
   finally {
-    if (probe) {
-      try { probe.pause(); } catch (_) {}
-      try { probe.removeAttribute('src'); probe.load(); } catch (_) {}
-    }
-    if (context) try { await context.close(); } catch (_) {}
+    let retained = false;
+    try { retained = maybeSampleHomeLoudness(url,probe,context,analyser,'outro'); } catch (_) {}
+    if (!retained) await releaseHomeLoudnessProbe(probe,context);
   }
 }
 function armLoginReminderOutroSkip(audio, url, settings, sessionToken) {
@@ -2270,6 +2532,7 @@ function armLoginReminderOutroSkip(audio, url, settings, sessionToken) {
   const refresh = () => { cutoff = verifiedLoginReminderOutro(url, Number(audio.duration))?.end ?? null; };
   const maybeProbe = () => {
     if (attempted || loginReminderOutroProbeBusy || !isCurrent() || audio.paused || audio.ended ||
+        audio.readyState<3 || (audio.readyState<4 && homeLoudnessBufferAhead(audio)<8) ||
         !Number.isFinite(audio.duration) || audio.duration < 12 || loginReminderOutroCache.has(url) ||
         (loginReminderOutroUnavailable.get(url) || 0) > Date.now()) return;
     attempted = true;
@@ -2280,7 +2543,7 @@ function armLoginReminderOutroSkip(audio, url, settings, sessionToken) {
       await waitLoginReminderMs(1750);
       if (!isCurrent() || audio.paused) return {cancelled: true};
       try { await getLoginReminderAudibleStart(url); } catch (_) {}
-      if (!isCurrent() || audio.paused) return {cancelled: true};
+      if (!isCurrent() || audio.paused || audio.readyState<3 || (audio.readyState<4 && homeLoudnessBufferAhead(audio)<8)) return {cancelled: true};
       return probeLoginReminderOutro(url, isCurrent);
     }).then(result => {
       // A quick Pause/Next is not an unavailable track; allow reanalysis on resume.
@@ -2389,7 +2652,8 @@ function persistStudentHomeMusicState(force = false) {
   if (!force && now - studentHomeMusic.lastPersistAt < 4500) return;
   studentHomeMusic.lastPersistAt = now;
   const audio = loginReminderAudio;
-  const tracks = loginReminderPlayback.order;
+  const personal = Boolean(personalMusicActiveScope());
+  const tracks = personal ? [] : loginReminderPlayback.order;
   const position = Math.max(0, Math.min(Math.max(0, tracks.length - 1), Number(loginReminderPlayback.position) || 0));
   try {
     localStorage.setItem(key, JSON.stringify({
@@ -2397,7 +2661,7 @@ function persistStudentHomeMusicState(force = false) {
       order: tracks.slice(), // Remember every selected track, including tracks beyond the former 120 cap.
       position,
       currentUrl: tracks[position] || '',
-      seconds: Number.isFinite(audio?.currentTime) ? Math.max(0, audio.currentTime) : 0,
+      seconds: !personal && Number.isFinite(audio?.currentTime) ? Math.max(0, audio.currentTime) : 0,
       muted: Boolean(studentHomeMusic.muted),
       volume: studentHomeMusic.volume,
       off: Boolean(studentHomeMusic.off),
@@ -2458,6 +2722,267 @@ function clearStudentHomeMusicStoredState() {
   studentHomeMusic.pendingSeek = 0;
 }
 
+// V118: student-only personal library. Durable IDs and audio Blobs stay in IndexedDB;
+// runtime object URLs are never published or used as durable playlist identifiers.
+var personalMusicState = {owner:'', ready:false, loading:null, playlists:[], files:new Map(), byUrl:new Map(), browse:'all', active:'all', localMode:'shuffle', sort:'queue', selected:new Set(), busy:false, revision:0};
+var personalMusicDisplayUrls = [];
+var personalMusicDbPromise;
+function personalMusicOwner() { return studentHomeMusicStorageKey(); }
+function personalMusicOwned() { return !!personalMusicState?.owner && personalMusicState.owner === personalMusicOwner(); }
+function personalMusicReady() { return personalMusicOwned() && personalMusicState.ready && personalMusicState.files.size > 0; }
+function personalMusicActiveScope() { return personalMusicOwned() && personalMusicState.active !== 'all' ? personalMusicState.active : ''; }
+function personalMusicLocalInfo(url) { return personalMusicOwned() ? personalMusicState.byUrl.get(url) : null; }
+function personalMusicReset() {
+  if (!personalMusicState) return;
+  for (const record of personalMusicState.files.values()) { try { URL.revokeObjectURL(record.url); } catch (_) {} }
+  personalMusicState = {owner:'',ready:false,loading:null,playlists:[],files:new Map(),byUrl:new Map(),browse:'all',active:'all',localMode:'shuffle',sort:'queue',selected:new Set(),busy:false,revision:0};
+  personalMusicDisplayUrls=[];
+  if (typeof homeMusicPlaylistUi !== 'undefined') homeMusicPlaylistUi.signature='';
+  g8LibraryUi.selecting=false;g8LibraryUi.items=[];g8LibraryUi.filtered=[];g8LibraryInvalidate();g8LibraryCloseSheet(false);if(g8LibraryUi.spacer)g8LibraryUi.spacer.replaceChildren();
+}
+function personalMusicDb() {
+  if (!personalMusicDbPromise) personalMusicDbPromise = new Promise((resolve,reject)=>{
+    const request=indexedDB.open('g8code-personal-music-v1',1);
+    request.onupgradeneeded=()=>{const db=request.result; const store=db.createObjectStore('library',{keyPath:['owner','id']});store.createIndex('owner','owner');};
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(new Error('Local music database is blocked. Close other G8Code tabs.'));
+  }).catch(error=>{personalMusicDbPromise=null;throw error;});
+  return personalMusicDbPromise;
+}
+async function personalMusicRead(owner) {
+  const db=await personalMusicDb();
+  return new Promise((resolve,reject)=>{const tx=db.transaction('library','readonly'); const req=tx.objectStore('library').index('owner').getAll(owner);tx.oncomplete=()=>resolve(req.result||[]);tx.onabort=tx.onerror=()=>reject(tx.error||req.error);});
+}
+async function personalMusicWrite(owner, records, deletes=[]) {
+  const db=await personalMusicDb();
+  return new Promise((resolve,reject)=>{const tx=db.transaction('library','readwrite'), store=tx.objectStore('library');for(const r of records)store.put({...r,owner});for(const id of deletes)store.delete([owner,id]);tx.oncomplete=resolve;tx.onabort=tx.onerror=()=>reject(tx.error||new Error('Local storage unavailable'));});
+}
+function personalMusicStatus(text) { const el=document.getElementById('g8PersonalMusicStatus');if(el)el.textContent=text; if(!/^(Private to|Loading your)/.test(text))g8LibraryNotice(text); }
+function personalMusicFile(record,state) {
+  const url=URL.createObjectURL(record.blob);
+  const item={id:record.id,title:record.title,artist:record.artist||'',size:record.blob.size,url};
+  state.files.set(record.id,item);state.byUrl.set(url,item);
+}
+function personalMusicLoad() {
+  const owner=personalMusicOwner(); if(!owner)return Promise.resolve(false);
+  if(personalMusicState.owner!==owner){personalMusicReset();personalMusicState.owner=owner;}
+  const state=personalMusicState;
+  if(state.ready)return Promise.resolve(true);
+  if(state.loading)return state.loading;
+  personalMusicStatus('Loading your local library…');
+  state.loading=personalMusicRead(owner).then(records=>{
+    if(state!==personalMusicState||owner!==personalMusicOwner())return false;
+    const meta=records.find(r=>r.id==='library');
+    state.playlists=Array.isArray(meta?.playlists)?meta.playlists.filter(p=>typeof p.id==='string'&&typeof p.name==='string'&&Array.isArray(p.refs)):[];
+    state.localMode=['shuffle','in-order','alphabetical'].includes(meta?.localMode)?meta.localMode:'shuffle';
+    state.sort=['queue','az','za','artist','original'].includes(meta?.sort)?meta.sort:'queue';
+    for(const r of records)if(r.id!=='library'&&r.blob instanceof Blob)personalMusicFile(r,state);
+    state.ready=true;state.revision++;personalMusicStatus('Private to this account on this browser.');renderStudentHomeMusic();return true;
+  }).catch(()=>{if(state===personalMusicState){personalMusicStatus('Local storage unavailable. All Songs still works; reopen the playlist to retry.');renderStudentHomeMusic();}return false;}).finally(()=>{state.loading=null;});
+  return state.loading;
+}
+function personalMusicName(scope) {return scope==='all'?'All Songs':scope==='local'?'Local Music':personalMusicState.playlists.find(p=>p.id===scope)?.name||'Playlist';}
+function personalMusicMode(scope) {return scope==='local'?personalMusicState.localMode:personalMusicState.playlists.find(p=>p.id===scope)?.mode||'shuffle';}
+function personalMusicRef(url) {return personalMusicLocalInfo(url)?.id||url;}
+function personalMusicTracks(scope, published=loginReminderSelectedResolvedTracks(loginReminderSettings)) {
+  if(scope==='all')return published.slice();
+  if(!personalMusicOwned())return [];
+  if(scope==='local')return Array.from(personalMusicState.files.values(),r=>r.url);
+  const playlist=personalMusicState.playlists.find(p=>p.id===scope), allowed=new Set(published);
+  return Array.from(new Set((playlist?.refs||[]).map(ref=>personalMusicState.files.get(ref)?.url||(allowed.has(ref)?ref:'')).filter(Boolean)));
+}
+function personalMusicCompare(a,b,sort) {
+  const x=loginReminderSongInfo(a),y=loginReminderSongInfo(b),cmp=(u,v)=>u.localeCompare(v,undefined,{numeric:true,sensitivity:'base'});
+  return sort==='artist'?cmp(x.artist,y.artist)||cmp(x.title,y.title):sort==='za'?cmp(y.title,x.title):cmp(x.title,y.title);
+}
+function personalMusicMeta(playlists=personalMusicState.playlists,localMode=personalMusicState.localMode,sort=personalMusicState.sort) {return {id:'library',playlists,localMode,sort};}
+function personalMusicId(prefix) {return prefix+ (globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`);}
+function personalMusicReconcile() {
+  const scope=personalMusicActiveScope();if(!scope)return;
+  if(scope!=='local'&&!personalMusicState.playlists.some(p=>p.id===scope)){
+    personalMusicState.active='all';stopLoginReminderMusic({invalidateSession:true});studentHomeMusic.userPaused=true;return;
+  }
+  const url=loginReminderPlayback.order[loginReminderPlayback.position];
+  const spec=studentMusicQueueSpec(loginReminderSettings);
+  if(spec.signature===loginReminderPlayback.signature)return;
+  if(!spec.tracks.includes(url)){
+    stopLoginReminderMusic({invalidateSession:true});studentHomeMusic.userPaused=true;studentHomeMusic.pendingSeek=0;
+    buildLoginReminderPlaybackCycle(loginReminderSettings,loginReminderPlayback);return;
+  }
+  clearLoginReminderNextBuffer();
+  buildLoginReminderPlaybackCycle(loginReminderSettings,loginReminderPlayback);
+  loginReminderPlayback.position=loginReminderPlayback.order.indexOf(url);
+  if(loginReminderAudio)loginReminderAudio.loop=spec.single;
+}
+function personalMusicPlay(scope,url='') {
+  if(!homeMusicVisible()||!loginReminderSettings.musicEnabled||studentHomeMusic.off)return;
+  if(scope!=='all'&&(!personalMusicOwned()||!personalMusicState.ready))return;
+  const available=personalMusicTracks(scope);
+  if(!available.length||url&&!available.includes(url)){personalMusicStatus('No available songs in this playlist.');return;}
+  const changed=(personalMusicActiveScope()||'all')!==scope;
+  if(changed||!url){
+    stopLoginReminderMusic({invalidateSession:true});
+    personalMusicState.active=scope;
+    buildLoginReminderPlaybackCycle(loginReminderSettings,loginReminderPlayback);
+  }
+  const tracks=ensureLoginReminderPlaybackCycle(loginReminderSettings,loginReminderPlayback);
+  const desired=url?tracks.indexOf(url):0;if(desired<0||!tracks.length)return;
+  studentHomeMusic.userPaused=false;studentHomeMusic.recoveryNeeded=false;studentHomeMusic.routePaused=false;studentHomeMusic.resumeOnReturn=false;studentHomeMusic.pendingSeek=0;
+  loginReminderRecentAudioErrors.length=0;
+  if(desired===loginReminderPlayback.position&&loginReminderAudio&&!loginReminderAudio.ended&&!loginReminderAudio.error){if(loginReminderAudio.paused)void playStudentHomeMusic();return;}
+  loginReminderPlayback.position=desired;loginReminderPlayback.blockedUrl='';
+  renderStudentHomeMusic();
+  void playLoginReminderUrl(tracks[desired],loginReminderSettings,{allowSkip:true,sessionToken:loginReminderMusicSessionToken}).catch(()=>{});
+}
+// V120: virtual list. Cache the display model; playback updates only touch the
+// visible rows, never rebuild the playlist or change its playback order.
+const g8LibraryUi={model:null,items:[],filtered:[],key:'',query:'',start:-1,end:-1,spacer:null,current:'',selecting:false,raf:0,searchTimer:0,toastTimer:0,press:null,suppress:null,sheetEpoch:0,returnFocus:null};
+const G8_LIBRARY_ROW=58;
+function g8LibraryInvalidate(){g8LibraryUi.model=null;g8LibraryUi.start=-1;}
+function g8LibraryBrowse(scope){
+  if(personalMusicState.busy||scope!=='all'&&(!personalMusicOwned()||!personalMusicState.ready))return;
+  personalMusicState.browse=scope;personalMusicState.selected.clear();g8LibraryUi.selecting=false;
+  if(homeMusicElements.search)homeMusicElements.search.value='';g8LibraryInvalidate();g8LibraryCloseSheet();renderStudentHomeMusic();
+}
+function g8LibraryModel(tracks,scope){
+  const ui=g8LibraryUi,s=personalMusicState,active=personalMusicActiveScope()||'all';
+  const queue=s.sort==='queue'&&scope===active?tracks:null;
+  const m=ui.model;
+  if(m&&m.state===s&&m.revision===s.revision&&m.scope===scope&&m.sort===s.sort&&m.settings===loginReminderSettings&&m.queue===queue)return false;
+  let urls=personalMusicTracks(scope);
+  if(queue&&queue.length){const allowed=new Set(urls);urls=queue.filter(u=>allowed.has(u));}
+  let items=urls.map((url,i)=>{const info=loginReminderSongInfo(url,i);return {url,ref:personalMusicRef(url),title:info.title,artist:info.artist||'',search:(info.title+' '+(info.artist||'')).toLocaleLowerCase()};});
+  if(['az','za','artist'].includes(s.sort)){const cmp=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});items.sort((a,b)=>s.sort==='artist'?cmp(a.artist,b.artist)||cmp(a.title,b.title):s.sort==='za'?cmp(b.title,a.title):cmp(a.title,b.title));}
+  ui.model={state:s,revision:s.revision,scope,sort:s.sort,settings:loginReminderSettings,queue};ui.items=items;personalMusicDisplayUrls=items.map(x=>x.url);return true;
+}
+function g8LibraryFilter(reset=true){
+  const ui=g8LibraryUi,list=homeMusicElements.playlist;if(!list)return;
+  ui.query=String(homeMusicElements.search?.value||'').trim().toLocaleLowerCase();
+  ui.filtered=ui.query?ui.items.filter(x=>x.search.includes(ui.query)):ui.items;
+  if(!ui.spacer||ui.spacer.parentElement!==list){ui.spacer=document.createElement('div');ui.spacer.className='g8-lib-spacer';list.replaceChildren(ui.spacer);}
+  ui.spacer.style.height=`${ui.filtered.length*G8_LIBRARY_ROW}px`;if(reset)list.scrollTop=0;
+  ui.start=-1;g8LibraryWindow();homeMusicElements.playlistEmpty?.classList.toggle('hidden',ui.filtered.length!==0);
+  if(homeMusicElements.playlistCount)homeMusicElements.playlistCount.textContent=(ui.query?`${ui.filtered.length} of ${ui.items.length} songs`:`${ui.items.length} song${ui.items.length===1?'':'s'}`)+` · ${{queue:"Queue",az:"Title A–Z",za:"Title Z–A",artist:"Artist A–Z",original:"Original"}[personalMusicState.sort]||"Queue"}`;
+}
+function g8LibraryWindow(){
+  const ui=g8LibraryUi,list=homeMusicElements.playlist;if(!list||!ui.spacer)return;
+  const start=Math.max(0,Math.floor(list.scrollTop/G8_LIBRARY_ROW)-5),end=Math.min(ui.filtered.length,Math.ceil((list.scrollTop+Math.max(list.clientHeight,116))/G8_LIBRARY_ROW)+5);
+  if(start===ui.start&&end===ui.end)return;ui.start=start;ui.end=end;
+  const fragment=document.createDocumentFragment();
+  for(let i=start;i<end;i++){
+    const item=ui.filtered[i],wrap=document.createElement('div');wrap.className='g8-pm-row';wrap.setAttribute('role','listitem');wrap.dataset.pos=String(i);wrap.style.top=`${i*G8_LIBRARY_ROW}px`;
+    if(ui.selecting){const check=document.createElement('input');check.type='checkbox';check.className='g8-pm-check';check.checked=personalMusicState.selected.has(item.ref);check.setAttribute('aria-label',`Select ${item.title}`);wrap.append(check);}
+    const row=document.createElement('button');row.type='button';row.className='sh-music-playlist-row';row.setAttribute('aria-label',`${ui.selecting?'Select':'Play'} ${item.title}`);
+    const number=document.createElement('span');number.className='sh-music-playlist-number';number.textContent='♪';number.setAttribute('aria-hidden','true');
+    const copy=document.createElement('span');copy.className='sh-music-playlist-row-copy';const title=document.createElement('strong');title.textContent=item.title;title.title=item.title;const sub=document.createElement('small');sub.textContent=item.artist||'Audio track';copy.append(title,sub);row.append(number,copy);wrap.append(row);
+    const more=document.createElement('button');more.type='button';more.className='g8-lib-btn g8-lib-more';more.dataset.lib='song-menu';more.classList.add('g8-lib-icon');more.innerHTML=g8LibraryIcon('more');more.setAttribute('aria-label',`More options for ${item.title}`);wrap.append(more);fragment.append(wrap);
+  }
+  ui.spacer.replaceChildren(fragment);g8LibraryHighlight();
+}
+function g8LibraryHighlight(){const ui=g8LibraryUi;if(!ui.spacer)return;for(const wrap of ui.spacer.children){const item=ui.filtered[+wrap.dataset.pos],on=!!item&&item.url===ui.current;wrap.classList.toggle('is-current',on);const row=wrap.querySelector('.sh-music-playlist-row');if(on)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current');const n=row.querySelector('.sh-music-playlist-number');n.textContent=on?'♫':'♪';}}
+function personalMusicRender(tracks,index,playing){
+  const root=document.getElementById('g8PersonalMusicTools');if(!root||!homeMusicElements.playlist)return;
+  const s=personalMusicState,ready=personalMusicOwned()&&s.ready,scope=ready?s.browse:'all',active=personalMusicActiveScope()||'all',ui=g8LibraryUi;
+  const changed=g8LibraryModel(tracks,scope);const opts=JSON.stringify([ready,s.playlists.map(p=>[p.id,p.name])]);
+  if(root.dataset.options!==opts){const nav=root.querySelector('.g8-lib-nav');nav.replaceChildren();for(const [id,name] of [['all','All Songs'],...(ready?[['local','Local Music'],...s.playlists.map(p=>[p.id,p.name])]:[])]){const b=document.createElement('button');b.type='button';b.dataset.lib='browse';b.dataset.scope=id;b.textContent=(id==='all'?'♫  ':id==='local'?'▣  ':'≡  ')+name;b.title=name;nav.append(b);}root.dataset.options=opts;}
+  for(const b of root.querySelectorAll('[data-lib="browse"]')){b.setAttribute('aria-current',String(b.dataset.scope===scope));b.disabled=s.busy||b.dataset.scope!=='all'&&!ready;}
+  root.querySelector('[data-lib="collections"]').setAttribute('aria-current',String(!['all','local'].includes(scope)));
+  document.getElementById('g8LibraryHeading').textContent=personalMusicName(scope);
+  const activeMode=active==='all'?(loginReminderSettings.musicPlayback==='shuffle'?'Shuffle':'Continuous'):personalMusicMode(active)==='in-order'?'Continuous':personalMusicMode(active)==='alphabetical'?'A–Z':'Shuffle';
+  root.querySelector('[data-pm="active"]').textContent=`Playing from: ${personalMusicName(active)} · ${activeMode}`;
+  root.querySelector('[data-pm="play"]').disabled=!ui.items.length||studentHomeMusic.off||s.busy;
+  const imp=root.querySelector('[data-lib="import-local"]');imp.hidden=scope!=="local";imp.disabled=!ready||s.busy;
+  for(const b of root.querySelectorAll('[data-needs-local]'))b.disabled=!ready||s.busy;
+  document.getElementById('g8LibrarySelection').hidden=!ui.selecting;
+  root.querySelector('[data-lib="remove-selected"]').hidden=scope==='all';
+  const current=tracks[index]||'';const previous=ui.current;ui.current=current;
+  if(changed)g8LibraryFilter(!ui.spacer||ui.model.scope!==ui.previousScope||ui.model.sort!==ui.previousSort||ui.previousOwner!==s.owner);
+  else if(previous!==current)g8LibraryHighlight();
+  ui.previousScope=scope;ui.previousSort=s.sort;ui.previousOwner=s.owner;
+  personalMusicSelection();
+}
+function personalMusicSelection(){const el=document.getElementById('g8PersonalMusicSelection');if(el)el.textContent=`${personalMusicState.selected.size} selected`;}
+function g8LibraryCloseSheet(restore=true){const sheet=document.getElementById('g8LibrarySheet');g8LibraryUi.sheetEpoch++;if(sheet)sheet.hidden=true;if(restore&&g8LibraryUi.returnFocus?.isConnected)g8LibraryUi.returnFocus.focus({preventScroll:true});g8LibraryUi.returnFocus=null;}
+function g8LibraryIcon(name){const icons={"plus": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>", "play": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 5 11 7-11 7Z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "sort": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h11M4 18h6\"/></svg>", "more": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/></svg>", "close": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg>", "list": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h13M4 12h13M4 18h8m6-5v8m-4-4h8\"/></svg>", "prev": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5v14m14-14L8 12l11 7Z\"/></svg>", "next": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 5v14M5 5l11 7-11 7Z\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4L19 6\"/></svg>", "edit": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m4 20 4-1L20 7l-4-4L4 15Z\"/></svg>", "trash": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13\"/></svg>", "folder": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7V5h6l2 2h10v13H3Z\"/></svg>", "multi": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"m8 12 3 3 5-6\"/></svg>"};return icons[name]||icons.list;}
+function g8LibrarySheet(title,build){const sheet=document.getElementById('g8LibrarySheet'),card=sheet.querySelector('.g8-lib-sheet-card');if(sheet.hidden)g8LibraryUi.returnFocus=document.activeElement;sheet.hidden=false;card.replaceChildren();const head=document.createElement('div');head.className='g8-lib-sheet-head';const heading=document.createElement('h3');heading.textContent=title;heading.tabIndex=-1;head.append(heading);const close=document.createElement('button');close.type='button';close.className='g8-lib-btn g8-lib-icon';close.setAttribute('aria-label','Close');close.title='Close';close.innerHTML=g8LibraryIcon('close');close.addEventListener('click',()=>g8LibraryCloseSheet());head.append(close);card.append(head);build(card);heading.focus({preventScroll:true});}
+function g8LibraryChoice(card,label,action,disabled=false,icon=''){const b=document.createElement('button');b.type='button';b.className='g8-lib-choice';const kind=icon||(/^(＋|Create|Import|Add to)/.test(label)?'plus':label==='Play song'?'play':/^(Done|Save)/.test(label)?'check':/^Select/.test(label)?'multi':/^Rename/.test(label)?'edit':/^(Delete|Remove)/.test(label)?'trash':'list');b.innerHTML=g8LibraryIcon(kind);const text=document.createElement('span');text.textContent=label.replace(/^＋\s*/,'');b.append(text);b.disabled=disabled;b.addEventListener('click',action);card.append(b);return b;}
+function g8LibraryNotice(text){const toast=document.getElementById('g8LibraryToast');if(!toast||!studentHomeMusic.popoverOpen)return;toast.textContent=text;toast.hidden=false;clearTimeout(g8LibraryUi.toastTimer);g8LibraryUi.toastTimer=setTimeout(()=>{toast.hidden=true;},2800);}
+async function g8LibraryReady(){if(personalMusicOwned()&&personalMusicState.ready)return true;const owner=personalMusicOwner();const ok=await personalMusicLoad();return ok&&owner===personalMusicOwner()&&studentHomeMusic.popoverOpen;}
+function g8LibraryNameSheet(action,refs=[]){g8LibrarySheet(action==='rename'?'Rename playlist':'Create playlist',card=>{const input=document.createElement('input');input.maxLength=60;input.placeholder='Playlist name';input.setAttribute('aria-label','Playlist name');if(action==='rename')input.value=personalMusicName(personalMusicState.browse);card.append(input);g8LibraryChoice(card,action==='rename'?'Save name':'Create',()=>{const name=input.value.trim();if(!name){input.focus();return;}g8LibraryCloseSheet();void personalMusicMutate(action,{name,refs,stay:refs.length>0});}).classList.add('g8-lib-done');});}
+async function g8LibraryAdd(refs){const owner=personalMusicOwner(),epoch=++g8LibraryUi.sheetEpoch;const ready=await g8LibraryReady();if(epoch!==g8LibraryUi.sheetEpoch||owner!==personalMusicOwner()||!studentHomeMusic.popoverOpen)return;if(!ready){g8LibraryNotice('Local storage is unavailable.');return;}if(!refs.length)return;
+  g8LibrarySheet('Add to playlist',card=>{const checked=new Set();for(const p of personalMusicState.playlists){const already=refs.every(r=>p.refs.includes(r));const label=document.createElement('label');label.className='g8-lib-pick';const check=document.createElement('input');check.type='checkbox';check.checked=already;check.disabled=already;check.addEventListener('change',()=>{if(check.checked)checked.add(p.id);else checked.delete(p.id);});const copy=document.createElement('span');copy.textContent=p.name+(already?' · Added':'');label.append(check,copy);card.append(label);}g8LibraryChoice(card,'＋ New playlist',()=>g8LibraryNameSheet('create',refs));g8LibraryChoice(card,'Done',()=>{g8LibraryCloseSheet();if(checked.size)void personalMusicMutate('add-many',{refs,ids:[...checked]});}).classList.add('g8-lib-done');});
+}
+function g8LibrarySongMenu(item){if(!item)return;g8LibrarySheet(item.title,card=>{g8LibraryChoice(card,'Play song',()=>{g8LibraryCloseSheet();personalMusicPlay(personalMusicState.browse,item.url);});g8LibraryChoice(card,'Add to playlist',()=>void g8LibraryAdd([item.ref]));g8LibraryChoice(card,'Create playlist with this song',async()=>{if(await g8LibraryReady())g8LibraryNameSheet('create',[item.ref]);});g8LibraryChoice(card,'Select multiple songs',()=>{g8LibraryCloseSheet();g8LibraryUi.selecting=true;personalMusicState.selected.add(item.ref);g8LibraryUi.start=-1;renderStudentHomeMusic();g8LibraryWindow();},!personalMusicState.ready);if(personalMusicState.browse!=='all')g8LibraryChoice(card,personalMusicState.browse==='local'?'Delete local audio':'Remove from playlist',()=>{g8LibraryCloseSheet();void personalMusicMutate('remove',{refs:[item.ref]});},!personalMusicState.ready);});}
+function g8LibraryOptions(){const s=personalMusicState,scope=s.browse;g8LibrarySheet('Library options',card=>{
+  const select=(label,values,current,handler,disabled=false)=>{const l=document.createElement('label');l.textContent=label;const el=document.createElement('select');for(const [value,text] of values){const o=document.createElement('option');o.value=value;o.textContent=text;el.append(o);}el.value=current;el.disabled=disabled;el.addEventListener('change',()=>{handler(el.value);g8LibraryCloseSheet();});l.append(el);card.append(l);};
+  select('Display order',[['queue','Queue order'],['az','Title A–Z'],['za','Title Z–A'],['artist','Artist A–Z'],['original','Original order']],s.sort,v=>{if(s.ready)void personalMusicMutate('sort',v);else{s.sort=v;g8LibraryInvalidate();renderStudentHomeMusic();}});
+  select(scope==='all'?'Playback order · teacher setting':'Playback order',[['shuffle','Shuffle'],['in-order','Continuous'],['alphabetical','Alphabetical']],scope==='all'?(loginReminderSettings.musicPlayback==='shuffle'?'shuffle':'in-order'):personalMusicMode(scope),v=>void personalMusicMutate('mode',v),scope==='all'||!s.ready);
+  g8LibraryChoice(card,'Select multiple songs',()=>{g8LibraryCloseSheet();g8LibraryUi.selecting=true;g8LibraryUi.start=-1;renderStudentHomeMusic();g8LibraryWindow();},!s.ready);
+  g8LibraryChoice(card,'Import local audio',()=>{g8LibraryCloseSheet();document.querySelector('#g8PersonalMusicTools [data-pm="file"]').click();},!s.ready);
+  g8LibraryChoice(card,'Create playlist',()=>g8LibraryNameSheet('create'),!s.ready);
+  if(!['all','local'].includes(scope)){g8LibraryChoice(card,'Rename playlist',()=>g8LibraryNameSheet('rename'));g8LibraryChoice(card,'Delete playlist',()=>{g8LibraryCloseSheet();void personalMusicMutate('delete');});}
+});}
+function g8LibraryCollections(){g8LibrarySheet('Your playlists',card=>{for(const p of personalMusicState.playlists)g8LibraryChoice(card,p.name,()=>g8LibraryBrowse(p.id),false,'list');g8LibraryChoice(card,'＋ Create playlist',()=>g8LibraryNameSheet('create'),!personalMusicState.ready);});}
+async function personalMusicMutate(action,value) {
+  const state=personalMusicState;if(!personalMusicOwned()||!state.ready||state.busy)return;
+  const owner=state.owner,scope=state.browse,root=document.getElementById('g8PersonalMusicTools');
+  const opts=value&&typeof value==='object'&&!Array.isArray(value)?value:{}; const name=String(opts.name||root.querySelector('[data-pm="name"]').value).trim().slice(0,60),destination=root.querySelector('[data-pm="destination"]').value;
+  let playlists=state.playlists.map(p=>({...p,refs:p.refs.slice()})),localMode=state.localMode,sort=state.sort,records=[],deletes=[],nextBrowse=scope;
+  const selected=new Set(opts.refs||state.selected),p=playlists.find(p=>p.id===scope);
+  if(action==='create'){if(!name){personalMusicStatus('Enter a playlist name.');return;}const id=personalMusicId('playlist:');playlists.push({id,name,mode:'shuffle',refs:Array.from(new Set(opts.refs||[]))});if(!opts.stay)nextBrowse=id;}
+  else if(action==='rename'){if(!p||!name){personalMusicStatus('Enter a new playlist name.');return;}p.name=name;}
+  else if(action==='delete'){if(!p||!window.confirm(`Delete “${p.name}”? Your songs will remain in the library.`))return;playlists=playlists.filter(q=>q.id!==scope);nextBrowse='all';}
+  else if(action==='add'){const target=playlists.find(p=>p.id===destination);if(!target||!selected.size){personalMusicStatus('Select songs and a destination playlist first.');return;}target.refs=Array.from(new Set([...target.refs,...selected]));}
+  else if(action==='add-many'){if(!selected.size||!Array.isArray(opts.ids))return;for(const p of playlists)if(opts.ids.includes(p.id))p.refs=Array.from(new Set([...p.refs,...selected]));}
+  else if(action==='remove'){
+    if(!selected.size){personalMusicStatus('Select songs to remove.');return;}
+    if(scope==='local'){if(!window.confirm('Delete selected local files from this browser and all your playlists?'))return;deletes=Array.from(selected).filter(id=>state.files.has(id));playlists.forEach(p=>p.refs=p.refs.filter(id=>!deletes.includes(id)));}
+    else if(p)p.refs=p.refs.filter(id=>!selected.has(id));else return;
+  }else if(action==='mode'){if(!['shuffle','in-order','alphabetical'].includes(value))return;if(scope==='local')localMode=value;else if(p)p.mode=value;else return;}
+  else if(action==='sort'){if(!['queue','az','za','artist','original'].includes(value))return;sort=value;}
+  else if(action==='import'){
+    const files=Array.from(value||[]);let total=Array.from(state.files.values()).reduce((sum,f)=>sum+f.size,0),skipped=0;
+    for(const file of files){if(!(/^(audio\/)/i.test(file.type)||/\.(mp3|m4a|aac|wav|ogg|opus|flac|webm|aiff|aif)$/i.test(file.name))||!file.size||file.size>50*1024*1024||total+file.size>250*1024*1024){skipped++;continue;}
+      total+=file.size;records.push({id:personalMusicId('local:'),title:file.name.replace(/\.[^.]+$/,'').slice(0,160)||'Local audio',artist:'',blob:file});}
+    if(!records.length){personalMusicStatus('No files imported. Choose audio files under 50 MB each (250 MB library limit).');return;}
+    nextBrowse='local';if(skipped)personalMusicStatus(`${skipped} unsupported or oversized file(s) skipped.`);
+  }else return;
+  state.busy=true;renderStudentHomeMusic();
+  try{
+    await personalMusicWrite(owner,[personalMusicMeta(playlists,localMode,sort),...records],deletes);
+    if(state!==personalMusicState||owner!==personalMusicOwner())return;
+    state.playlists=playlists;state.localMode=localMode;state.sort=sort;state.browse=nextBrowse;
+    for(const record of records)personalMusicFile(record,state);
+    const removed=[];for(const id of deletes){const item=state.files.get(id);if(item){state.files.delete(id);state.byUrl.delete(item.url);removed.push(item.url);}}
+    if(action!=='sort'){state.selected.clear();g8LibraryUi.selecting=false;}
+    if(action==='create'||action==='rename')root.querySelector('[data-pm="name"]').value='';
+    state.revision++;if(!['sort','rename'].includes(action))personalMusicReconcile();for(const url of removed)URL.revokeObjectURL(url);
+    personalMusicStatus(action==='import'?`${records.length} file(s) imported locally. Title uses filename; playback depends on codec support.`:action==='sort'?'Display order changed; playback queue unchanged.':'Saved on this browser only.');
+  }catch(error){if(state===personalMusicState)personalMusicStatus('Could not save locally. Storage may be full or unavailable. No cloud upload was attempted.');}
+  finally{state.busy=false;if(state===personalMusicState)renderStudentHomeMusic();}
+}
+function bindPersonalMusicTools(){
+  const root=document.getElementById('g8PersonalMusicTools'),panel=document.getElementById('studentHomeMusicPanel'),list=document.getElementById('studentHomeMusicPlaylist');if(!root||!panel||!list)return;
+  panel.addEventListener('pointerdown',()=>{panel.dataset.libInput='pointer';},{capture:true,passive:true});
+  document.addEventListener('keydown',e=>{if(e.key==='Tab'||panel.contains(e.target))panel.dataset.libInput='keyboard';},{capture:true});
+  root.addEventListener('change',e=>{if(e.target.dataset.pm==='file'){const files=Array.from(e.target.files||[]);e.target.value='';void personalMusicMutate('import',files);}});
+  const itemFor=e=>{const wrap=e.target.closest?.('.g8-pm-row');return wrap?g8LibraryUi.filtered[+wrap.dataset.pos]:null;};
+  panel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const key=b.dataset.lib,pm=b.dataset.pm;if(pm==='play')personalMusicPlay(personalMusicState.browse);else if(pm==='import'||key==='import-local')root.querySelector('[data-pm="file"]').click();else if(key==='browse')g8LibraryBrowse(b.dataset.scope);else if(key==='create')g8LibraryNameSheet('create');else if(key==='options')g8LibraryOptions();else if(key==='collections')g8LibraryCollections();else if(key==='song-menu')g8LibrarySongMenu(itemFor(e));else if(key==='current-add'){const url=loginReminderPlayback.order[loginReminderPlayback.position]||studentMusicQueueSpec(loginReminderSettings).tracks[0];if(url)void g8LibraryAdd([personalMusicRef(url)]);}else if(key==='prev')homeMusicElements.prev?.click();else if(key==='next')homeMusicElements.next?.click();else if(key==='add-selected')void g8LibraryAdd([...personalMusicState.selected]);else if(key==='remove-selected'){void personalMusicMutate('remove');}else if(key==='select-all'){for(const item of g8LibraryUi.filtered)personalMusicState.selected.add(item.ref);g8LibraryUi.start=-1;g8LibraryWindow();personalMusicSelection();}else if(key==='cancel-select'){g8LibraryUi.selecting=false;personalMusicState.selected.clear();g8LibraryUi.start=-1;renderStudentHomeMusic();g8LibraryWindow();}});
+  list.addEventListener('change',e=>{if(!e.target.matches('.g8-pm-check'))return;const item=itemFor(e);if(!item)return;if(e.target.checked)personalMusicState.selected.add(item.ref);else personalMusicState.selected.delete(item.ref);personalMusicSelection();});
+  list.addEventListener('click',e=>{const row=e.target.closest('button.sh-music-playlist-row');if(!row)return;const item=itemFor(e);if(!item)return;const ui=g8LibraryUi;if(ui.suppress&&Date.now()<ui.suppress.until&&item.ref===ui.suppress.ref){e.preventDefault();return;}if(ui.selecting){if(personalMusicState.selected.has(item.ref))personalMusicState.selected.delete(item.ref);else personalMusicState.selected.add(item.ref);const check=row.parentElement.querySelector('input');if(check)check.checked=personalMusicState.selected.has(item.ref);personalMusicSelection();return;}if(!studentHomeMusic.off&&homeMusicVisible())personalMusicPlay(personalMusicState.browse,item.url);});
+  const cancel=()=>{const p=g8LibraryUi.press;if(p)clearTimeout(p.timer);g8LibraryUi.press=null;};
+  list.addEventListener('pointerdown',e=>{cancel();if(e.pointerType==='mouse'||!e.target.closest('button.sh-music-playlist-row'))return;const item=itemFor(e);if(!item)return;g8LibraryUi.suppress=null;const p={x:e.clientX,y:e.clientY,id:e.pointerId};g8LibraryUi.press=p;p.timer=setTimeout(()=>{if(g8LibraryUi.press!==p)return;g8LibraryUi.suppress={ref:item.ref,until:Date.now()+1200};cancel();g8LibrarySongMenu(item);},480);});
+  list.addEventListener('pointermove',e=>{const p=g8LibraryUi.press;if(p&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>9)cancel();},{passive:true});
+  for(const event of ['pointerup','pointercancel','pointerleave'])list.addEventListener(event,cancel);
+  list.addEventListener('contextmenu',e=>{const item=itemFor(e);if(!item)return;e.preventDefault();cancel();if(!document.getElementById('g8LibrarySheet').hidden)return;g8LibraryUi.suppress={ref:item.ref,until:Date.now()+800};g8LibrarySongMenu(item);});
+  list.addEventListener('scroll',()=>{cancel();if(!g8LibraryUi.raf)g8LibraryUi.raf=requestAnimationFrame(()=>{g8LibraryUi.raf=0;g8LibraryWindow();});},{passive:true});
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>g8LibraryWindow()).observe(list);
+  document.getElementById('g8LibrarySheet').addEventListener('click',e=>{if(e.target.id==='g8LibrarySheet')g8LibraryCloseSheet();});
+}
+// No IndexedDB reads until library or current-song action is opened.
+bindPersonalMusicTools();
+
 // V91: only the three existing in-document study screens may extend playback.
 function studentMusicStudyPagesEnabled() {
   const key = studentHomeMusicStorageKey();
@@ -2479,6 +3004,8 @@ function isLoginReminderMusicSessionActive(sessionToken = loginReminderMusicSess
 }
 
 function beginLoginReminderMusicSession() {
+  // New login always starts the published library, as in V117.
+  personalMusicReset();
   homeNowPlaying.pending = null;
   hideHomeNowPlaying();
   loginReminderMusicSessionToken += 1;
@@ -2520,6 +3047,7 @@ function stopLoginReminderMusic(options = {}) {
   cancelLoginReminderAudibilityCheck();
   if (loginReminderAudio) {
     try { loginReminderAudio.pause(); } catch (_) {}
+    homeLoudnessDispose(loginReminderAudio);
     try { loginReminderAudio.removeAttribute('src'); loginReminderAudio.load(); } catch (_) {}
   }
   loginReminderAudio = null;
@@ -2587,10 +3115,12 @@ function primeLoginReminderBuffer(url) {
     const candidate = new Audio();
     candidate.preload = 'auto';
     candidate.playsInline = true;
+    if (homeLoudnessCanUseGraph(url) && !personalMusicLocalInfo(url)) candidate.crossOrigin='anonymous';
     loginReminderNextBuffer.url = url;
     loginReminderNextBuffer.audio = candidate;
     candidate.addEventListener('error', () => {
       if (loginReminderNextBuffer.audio !== candidate) return;
+      if(candidate.crossOrigin==='anonymous') homeLoudnessNativeOnly.add(url);
       loginReminderNextBuffer.failedUrl = url;
       loginReminderNextBuffer.retryAfter = Date.now() + 30000;
       clearLoginReminderNextBuffer();
@@ -2621,7 +3151,9 @@ function maybeBufferLoginReminderNextTrack(active, settings, sessionToken) {
     }
   } catch (_) {}
   // Never starve the actual song to prepare the next one.
-  if (active.readyState < 4 && secondsAhead < 6) return;
+  if (active.readyState < 4 && secondsAhead < 10) return;
+  // When the current stream is partial, avoid competing with the trim probes.
+  if (!homeLoudnessFullyBuffered(active) && (loginReminderOutroProbeBusy || loginReminderAudibleStartPromises.size || homeLoudnessJob)) return;
   const order = ensureLoginReminderPlaybackCycle(settings, loginReminderPlayback);
   if (order.length < 2) return;
   const index = Math.max(0, Math.min(order.length - 1, loginReminderPlayback.position));
@@ -2640,11 +3172,22 @@ function maybeBufferLoginReminderNextTrack(active, settings, sessionToken) {
 
 function createLoginReminderAudio(url, settings, options = {}) {
   const safe = normalizeLoginReminderSettings(settings);
-  const audio = takeLoginReminderNextBuffer(url) || new Audio(url);
+  let audio = takeLoginReminderNextBuffer(url);
+  if (!audio) {
+    audio=new Audio();
+    if(homeLoudnessCanUseGraph(url)&&!personalMusicLocalInfo(url))audio.crossOrigin='anonymous';
+    audio.src=url;
+  }
   audio.preload = 'auto';
   audio.playsInline = true;
   audio.loop = options.loop === true;
-  audio.volume = Math.max(0, Math.min(1, studentHomeMusic.volume ?? (safe.musicVolume / 100)));
+  const loudnessState={url,ramp:0,requested:1};
+  homeLoudnessAudio.set(audio,loudnessState);
+  homeLoudnessAttach(audio,loudnessState);
+  setHomeMusicVolume(audio,studentHomeMusic.volume ?? (safe.musicVolume / 100));
+  audio.addEventListener('loadedmetadata',()=>refreshHomeLoudnessVolume(audio));
+  audio.addEventListener('playing',()=>{if(loginReminderAudio===audio){homeLoudnessAttach(audio,loudnessState);refreshHomeLoudnessVolume(audio);}});
+  audio.addEventListener('timeupdate',()=>homeLoudnessSamplePlaying(audio));
   audio.muted = studentHomeMusic.muted;
   for (const type of ['play', 'pause', 'volumechange', 'loadedmetadata', 'ended', 'error']) {
     audio.addEventListener(type, () => {
@@ -2679,6 +3222,11 @@ function createLoginReminderAudio(url, settings, options = {}) {
         Number(options.sessionToken || loginReminderMusicSessionToken));
     }
   };
+  audio.addEventListener('waiting',()=>{
+    if(loginReminderAudio===audio && audio.readyState<3 && loginReminderNextBuffer.audio && loginReminderNextBuffer.audio.readyState<4){
+      clearLoginReminderNextBuffer();loginReminderNextBuffer.lastAttemptAt=Date.now()+1500;
+    }
+  });
   audio.addEventListener('timeupdate', () => {
     if (loginReminderAudio === audio) persistStudentHomeMusicState();
     bufferAheadIfReady();
@@ -2693,6 +3241,7 @@ function createLoginReminderAudio(url, settings, options = {}) {
     advanceLoginReminderTrack(1, safe, { autoplay: true, fromEnded: true, expectedAudio: audio, sessionToken }).catch(() => {});
   });
   audio.addEventListener('error', () => {
+    if (homeLoudnessRetryNative(audio,url,safe,sessionToken)) return;
     // Never delete this song from the original playlist, even when unusable.
     if (!isLoginReminderMusicSessionActive(sessionToken) || loginReminderAudio !== audio) return;
     advanceLoginReminderTrack(1, safe, {
@@ -2706,17 +3255,44 @@ function createLoginReminderAudio(url, settings, options = {}) {
   return audio;
 }
 
+function homeLoudnessRetryNative(audio,url,settings,sessionToken,force=false) {
+  if (loginReminderAudio!==audio || !isLoginReminderMusicSessionActive(sessionToken) ||
+      studentHomeMusic.off || studentHomeMusic.userPaused || (!force && audio.crossOrigin!=='anonymous'))return false;
+  if(homeLoudnessNativeOnly.has(url))return false;
+  homeLoudnessNativeOnly.add(url);
+  if(loginReminderNextBuffer.url===url)clearLoginReminderNextBuffer();
+  if(Number.isFinite(audio.currentTime)&&audio.currentTime>0)studentHomeMusic.pendingSeek=audio.currentTime;
+  // Preserve selected queue slot. Do not count an optional CORS path as a bad song.
+  void playLoginReminderUrl(url,settings,{allowSkip:true,sessionToken}).catch(()=>{});
+  return true;
+}
+// If a platform suspends a routed context on return to the page, try native
+// playback rather than letting a playing media element stay silent.
+document.addEventListener('visibilitychange',()=>{
+  const audio=loginReminderAudio, state=audio&&homeLoudnessAudio.get(audio), graph=state?.graph;
+  if(document.hidden||!graph||audio.paused||graph.context.state==='running')return;
+  try{void graph.context.resume().catch(()=>{});}catch(_){}
+  window.setTimeout(()=>{
+    if(loginReminderAudio===audio&&!audio.paused&&!document.hidden&&graph.context.state!=='running')
+      homeLoudnessRetryNative(audio,state.url,loginReminderSettings,loginReminderMusicSessionToken,true);
+  },600);
+});
 async function playLoginReminderUrl(url, settings = loginReminderSettings, options = {}) {
   const sessionToken = Number(options.sessionToken || loginReminderMusicSessionToken);
   if (!isLoginReminderMusicSessionActive(sessionToken)) return false;
   const safe = normalizeLoginReminderSettings(settings);
-  const tracks = loginReminderSelectedResolvedTracks(safe);
-  if (!url || !tracks.length) return false;
-  const loop = safe.musicMode === 'single' || tracks.length <= 1;
+  const spec = studentMusicQueueSpec(safe);
+  const tracks = spec.tracks;
+  if (!url || !tracks.length || (personalMusicActiveScope() && !tracks.includes(url))) return false;
+  const loop = spec.single || tracks.length <= 1;
   const targetVolume = Math.max(0, Math.min(1, studentHomeMusic.volume ?? (safe.musicVolume / 100)));
   cancelLoginReminderAudibilityCheck();
   if (loginReminderAudio) {
-    try { loginReminderAudio.pause(); } catch (_) {}
+    const retired=loginReminderAudio;
+    loginReminderAudio=null;
+    try { retired.pause(); } catch (_) {}
+    homeLoudnessDispose(retired);
+    try { retired.removeAttribute('src'); retired.load(); } catch (_) {}
   }
 
   loginReminderAudio = createLoginReminderAudio(url, safe, { loop, sessionToken });
@@ -2727,7 +3303,7 @@ async function playLoginReminderUrl(url, settings = loginReminderSettings, optio
   // quiet music/ambience/voice, the student hears it immediately from 0:00.
   // For truly silent padding, the parallel probe seeks this SAME audio forward
   // as soon as the first detectable waveform is found.
-  activeAudio.volume = targetVolume;
+  setHomeMusicVolume(activeAudio,targetVolume);
   activeAudio.muted = studentHomeMusic.muted;
   renderStudentHomeMusic();
   const resumeAt = Math.max(0,Number(studentHomeMusic.pendingSeek)||0);
@@ -2758,9 +3334,14 @@ async function playLoginReminderUrl(url, settings = loginReminderSettings, optio
       getLoginReminderAudibleStart(url).then(resolve, () => resolve(null));
     };
   });
-  activeAudio.addEventListener('playing', () => {
-    window.setTimeout(startAudibilityAnalysis, 450);
-  }, { once: true });
+  const tryIntroWhenReady=()=>{
+    if(analysisStarted||loginReminderAudio!==activeAudio||activeAudio.paused||activeAudio.readyState<3||!homeNowPlaying.confirmed.has(activeAudio))return;
+    if(activeAudio.readyState<4&&homeLoudnessBufferAhead(activeAudio)<1.5)return;
+    startAudibilityAnalysis();
+    for(const type of ['playing','progress','timeupdate'])activeAudio.removeEventListener(type,tryIntroWhenReady);
+  };
+  activeAudio.addEventListener('playing',()=>window.setTimeout(tryIntroWhenReady,450),{once:true});
+  for(const type of ['progress','timeupdate'])activeAudio.addEventListener(type,tryIntroWhenReady);
 
   // Apply a previously learned true-silence offset before playback whenever
   // possible, making repeat plays and playlist cycles effectively instant.
@@ -2823,12 +3404,13 @@ async function playLoginReminderUrl(url, settings = loginReminderSettings, optio
         if (activeAudio.readyState >= 1) apply();
         else activeAudio.addEventListener('loadedmetadata', apply, { once: true });
       }).catch(() => {});
-      activeAudio.volume = targetVolume;
+      setHomeMusicVolume(activeAudio,targetVolume);
       loginReminderPlayback.blockedUrl = url;
       showLoginReminderManualPlayButton('▶ Play Music', 'Your browser blocked automatic audio. Tap Play Music once to start it.');
       renderStudentHomeMusic();
       return false;
     }
+    if (homeLoudnessRetryNative(activeAudio,url,safe,sessionToken)) return false;
     if (options.allowSkip !== false) {
       return advanceLoginReminderTrack(1, safe, {
         autoplay: true, fromError: true, failedUrl: url, expectedAudio: activeAudio, sessionToken
@@ -2852,7 +3434,7 @@ async function advanceLoginReminderTrack(direction = 1, settings = loginReminder
     if (options.fromSmartSilence && (current.paused || current.seeking || current.ended)) return false;
     if (options.fromError) {
       const actual = String(current.currentSrc || current.src || '');
-      if (options.failedUrl && actual && resolveLoginReminderMusicUrl(options.failedUrl) !== actual) return false;
+      if (options.failedUrl && actual && options.failedUrl !== actual && resolveLoginReminderMusicUrl(options.failedUrl) !== actual) return false;
       const now = Date.now();
       loginReminderRecentAudioErrors = loginReminderRecentAudioErrors
         .filter(at => now - at < LOGIN_REMINDER_ERROR_WINDOW_MS);
@@ -2890,8 +3472,9 @@ async function startLoginReminderMusic(settings = loginReminderSettings, options
   const sessionToken = Number(options.sessionToken || loginReminderMusicSessionToken);
   if (!isLoginReminderMusicSessionActive(sessionToken)) return false;
   const safe = normalizeLoginReminderSettings(settings);
-  const tracks = loginReminderSelectedResolvedTracks(safe);
-  const signature = loginReminderPlaylistSignature(safe);
+  const spec = studentMusicQueueSpec(safe);
+  const tracks = spec.tracks;
+  const signature = spec.signature;
   if (appSession.mode === 'student' && studentHomeMusic.userPaused) {
     hideLoginReminderMusicUi();
     return false;
@@ -2911,7 +3494,7 @@ async function playLoginReminderMusicManually() {
   const sessionToken = loginReminderMusicSessionToken;
   if (!isLoginReminderMusicSessionActive(sessionToken)) return;
   const settings = normalizeLoginReminderSettings(loginReminderSettings);
-  const tracks = loginReminderSelectedResolvedTracks(settings);
+  const tracks = studentMusicQueueSpec(settings).tracks;
   if (!settings.musicEnabled || !tracks.length) return;
   studentHomeMusic.userPaused = false;
   studentHomeMusic.recoveryNeeded = false;
@@ -2920,7 +3503,7 @@ async function playLoginReminderMusicManually() {
     if (loginReminderAudio && loginReminderPlayback.blockedUrl) {
       const targetAudio = loginReminderAudio;
       scheduleCachedLoginReminderTrim(targetAudio, loginReminderPlayback.blockedUrl);
-      targetAudio.volume = Math.max(0, Math.min(1, studentHomeMusic.volume ?? (settings.musicVolume / 100)));
+      setHomeMusicVolume(targetAudio,studentHomeMusic.volume ?? (settings.musicVolume / 100));
       targetAudio.muted = studentHomeMusic.muted;
       await targetAudio.play();
       // The modal may have been closed while the browser's play() promise was
@@ -3142,7 +3725,7 @@ function hideHomeNowPlaying() {
 function homeNowPlayingEligible(audio) {
   return !!homeNowPlaying.element && !!audio && audio === loginReminderAudio &&
     homeNowPlaying.confirmed.has(audio) && !audio.paused && !audio.ended && !audio.error &&
-    !audio.muted && audio.volume > 0 && !studentHomeMusic.off && !studentHomeMusic.userPaused &&
+    !audio.muted && (homeLoudnessAudio.get(audio)?.requested ?? audio.volume) > 0 && !studentHomeMusic.off && !studentHomeMusic.userPaused &&
     !document.hidden && homeMusicVisible() && !document.body.classList.contains('student-reminder-priority') &&
     !document.body.classList.contains('login-lacking-reminder-open') &&
     (!loginLackingReminderOverlay || loginLackingReminderOverlay.classList.contains('hidden'));
@@ -3204,7 +3787,7 @@ if (homeNowPlaying.element) {
 
 function homeMusicEnabled() {
   return appSession.mode === 'student' && Boolean(appSession.student) &&
-    loginReminderSettings.musicEnabled && loginReminderSelectedResolvedTracks(loginReminderSettings).length > 0;
+    loginReminderSettings.musicEnabled;
 }
 function studentMusicAtHome() {
   return Boolean(document.body.classList.contains('student-home-active') &&
@@ -3237,6 +3820,7 @@ function studentMusicPlaybackAllowed() {
 // Only the song list scrolls, never the entire modal or dashboard.
 let studentHomeMusicView = 'player';
 function setStudentHomeMusicView(view) {
+  g8LibraryCloseSheet(false);
   studentHomeMusicView = view === 'playlist' ? 'playlist' : 'player';
   const showingList = studentHomeMusicView === 'playlist';
   homeMusicElements.playerView?.classList.toggle('hidden', showingList);
@@ -3293,93 +3877,9 @@ function renderStudentHomeMusicTimeline() {
 // The student playlist is a view into the SAME existing shuffle queue.
 // Clicking a row does not remove, reorder, or reconfigure any saved songs.
 const homeMusicPlaylistUi = { signature: '', activeIndex: -1, activePlaying: null };
-function applyStudentHomeMusicPlaylistSearch() {
-  const list = homeMusicElements.playlist;
-  if (!list) return;
-  const query = String(homeMusicElements.search?.value || '').trim().toLocaleLowerCase();
-  let visible = 0;
-  for (const row of list.querySelectorAll('button.sh-music-playlist-row')) {
-    const info = row.querySelector('.sh-music-playlist-row-copy');
-    const match = !query || String(info?.textContent || '').toLocaleLowerCase().includes(query);
-    row.hidden = !match;
-    if (match) visible++;
-  }
-  homeMusicElements.playlistEmpty?.classList.toggle('hidden', visible !== 0);
-}
+function applyStudentHomeMusicPlaylistSearch(){clearTimeout(g8LibraryUi.searchTimer);g8LibraryUi.searchTimer=setTimeout(()=>g8LibraryFilter(),120);}
 function renderStudentHomeMusicPlaylist(tracks, index, playing) {
-  const list = homeMusicElements.playlist;
-  if (!list) return;
-  const key = tracks.join('\u001e');
-  const rebuilt = homeMusicPlaylistUi.signature !== key || list.childElementCount !== tracks.length;
-  if (rebuilt) {
-    list.replaceChildren();
-    const fragment = document.createDocumentFragment();
-    for (let i = 0; i < tracks.length; i++) {
-      const info = loginReminderSongInfo(tracks[i], i, loginReminderSettings);
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'sh-music-playlist-row';
-      row.dataset.index = String(i);
-      row.setAttribute('aria-label', `Play track ${i + 1}: ${info.title}${info.artist ? ', ' + info.artist : ''}`);
-      const number = document.createElement('span');
-      number.className = 'sh-music-playlist-number';
-      number.textContent = String(i + 1).padStart(2, '0');
-      const copy = document.createElement('span');
-      copy.className = 'sh-music-playlist-row-copy';
-      const title = document.createElement('strong');
-      title.textContent = info.title;
-      title.title = info.title;
-      const sub = document.createElement('small');
-      sub.textContent = info.artist || 'Tap to play';
-      copy.append(title, sub);
-      const indicator = document.createElement('span');
-      indicator.className = 'sh-music-playlist-row-indicator';
-      indicator.setAttribute('aria-hidden', 'true');
-      indicator.textContent = '♪';
-      row.append(number, copy, indicator);
-      fragment.append(row);
-    }
-    list.append(fragment);
-    homeMusicPlaylistUi.signature = key;
-    homeMusicPlaylistUi.activeIndex = -1;
-    homeMusicPlaylistUi.activePlaying = null;
-  }
-  if (homeMusicElements.playlistCount) {
-    homeMusicElements.playlistCount.textContent = `${tracks.length} song${tracks.length === 1 ? '' : 's'} · Tap a song to play`;
-  }
-  if (homeMusicPlaylistUi.activeIndex !== index || homeMusicPlaylistUi.activePlaying !== playing || rebuilt) {
-    const previous = list.children[homeMusicPlaylistUi.activeIndex];
-    if (previous) {
-      previous.classList.remove('is-current');
-      previous.removeAttribute('aria-current');
-      const sub = previous.querySelector('small');
-      if (sub) {
-        const info = loginReminderSongInfo(tracks[homeMusicPlaylistUi.activeIndex],homeMusicPlaylistUi.activeIndex,loginReminderSettings);
-        sub.textContent = info.artist || 'Tap to play';
-      }
-    }
-    const current = list.children[index];
-    if (current) {
-      current.classList.add('is-current');
-      current.setAttribute('aria-current','true');
-      const sub = current.querySelector('small');
-      if (sub) {
-        const info = loginReminderSongInfo(tracks[index], index, loginReminderSettings);
-        sub.textContent = info.artist || 'Tap to play';
-      }
-      if (rebuilt || homeMusicPlaylistUi.activeIndex !== index) {
-        // Scroll only the playlist, never the entire Student Home page.
-        const target = current.offsetTop - list.offsetTop - Math.max(0,(list.clientHeight-current.offsetHeight)/2);
-        list.scrollTop = Math.max(0, target);
-      }
-    }
-    homeMusicPlaylistUi.activeIndex = index;
-    homeMusicPlaylistUi.activePlaying = playing;
-  }
-  if (rebuilt) applyStudentHomeMusicPlaylistSearch();
-  if (homeMusicElements.playlistSection) {
-    homeMusicElements.playlistSection.classList.toggle('hidden', !tracks.length || studentHomeMusicView !== 'playlist');
-  }
+  personalMusicRender(tracks,index,playing);
 }
 
 function renderStudentHomeMusic() {
@@ -3398,7 +3898,7 @@ function renderStudentHomeMusic() {
   const playing = !!active && !active.paused && !active.ended && !studentHomeMusic.off;
   const paused = !studentHomeMusic.off && (studentHomeMusic.userPaused || studentHomeMusic.routePaused);
   const disabled = studentHomeMusic.off;
-  const tracks = loginReminderPlayback.order.length ? loginReminderPlayback.order : loginReminderSelectedResolvedTracks(loginReminderSettings);
+  const tracks = loginReminderPlayback.order.length ? loginReminderPlayback.order : studentMusicQueueSpec(loginReminderSettings).tracks;
   const index = Math.max(0, Math.min(tracks.length - 1, loginReminderPlayback.position || 0));
   const current = tracks[index] || '';
   el.toggle.dataset.playing = playing ? 'true' : 'false';
@@ -3415,17 +3915,19 @@ function renderStudentHomeMusic() {
     paused || studentHomeMusic.userPaused || studentHomeMusic.routePaused ? `Paused · ${index+1}/${tracks.length}` :
     `Ready · ${index+1}/${tracks.length}`;
   // Display queue position prominently. Never show a misleading Shuffle label.
-  if (el.counter) el.counter.textContent = `${playing ? 'Playing Track' : 'Track'} ${tracks.length ? index + 1 : 0} / ${tracks.length}`;
+  if (el.counter) el.counter.textContent = `${playing ? 'Playing Track' : 'Track'} ${tracks.length ? index + 1 : 0} / ${tracks.length}${personalMusicActiveScope() ? ' · ' + personalMusicName(personalMusicActiveScope()) : ''}`;
   const idleStatus = el.panel?.querySelector('.sh-music-status-idle');
   if (idleStatus) idleStatus.textContent = disabled ? 'MUSIC OFF' : needsPlayGesture ? 'TAP PLAY TO START' :
     studentHomeMusic.recoveryNeeded || active?.error ? 'TAP PLAY TO RETRY' : paused ? 'PAUSED' : 'READY TO PLAY';
   if (el.details) el.details.textContent = song.artist || '';
   if (el.miniTitle) { el.miniTitle.textContent = song.title; el.miniTitle.title = song.title; }
+  const miniArtist=document.getElementById('g8LibraryMiniArtist');if(miniArtist)miniArtist.textContent=song.artist||'CURRENT TRACK';
+  for(const b of el.panel?.querySelectorAll('[data-lib="current-add"]')||[])b.disabled=!current||personalMusicState.busy;
   if (el.miniPlay) { el.miniPlay.textContent = playing ? '❚❚' : '▶'; el.miniPlay.disabled = disabled; el.miniPlay.setAttribute('aria-label', playing ? 'Pause music' : 'Play music'); }
   if (el.panel) el.panel.dataset.playing = playing ? 'true' : 'false';
   if (el.panel) el.panel.dataset.audioError = active?.error ? 'true' : 'false';
   if (el.play && active?.error) el.play.title = 'Audio failed to load. Tap Play to retry or Next for another song.';
-  if (studentHomeMusic.popoverOpen) renderStudentHomeMusicPlaylist(tracks, index, playing);
+  if (studentHomeMusic.popoverOpen && studentHomeMusicView === 'playlist') renderStudentHomeMusicPlaylist(tracks, index, playing);
   renderStudentHomeMusicTimeline();
   if (el.play) {
     el.play.textContent = playing ? '❚❚' : '▶';
@@ -3478,7 +3980,7 @@ async function playStudentHomeMusic() {
   try {
     if (current && !current.ended && !broken) {
       current.muted = studentHomeMusic.muted;
-      current.volume = Math.max(0,Math.min(1,studentHomeMusic.volume ?? (loginReminderSettings.musicVolume / 100)));
+      setHomeMusicVolume(current,studentHomeMusic.volume ?? (loginReminderSettings.musicVolume / 100));
       await current.play();
       if (loginReminderAudio === current && !current.paused) loginReminderPlayback.blockedUrl = '';
     } else if (loginReminderPlayback.blockedUrl && !broken && current) {
@@ -3637,38 +4139,14 @@ homeMusicElements.viewToggle?.addEventListener('click', () => {
   const destination = studentHomeMusicView === 'playlist' ? 'player' : 'playlist';
   setStudentHomeMusicView(destination);
   if (destination === 'playlist') {
+    void personalMusicLoad();
     renderStudentHomeMusic();
-    // Scroll the list to the selected track, not the surrounding page.
-    const list = homeMusicElements.playlist;
-    const current = list?.querySelector('.is-current');
-    if (current && list) list.scrollTop = Math.max(0, current.offsetTop - list.offsetTop - (list.clientHeight - current.offsetHeight) / 2);
+    // Virtual list restores the visible window without scrolling the dashboard.
+    g8LibraryWindow();
   }
 });
 homeMusicElements.search?.addEventListener('input', applyStudentHomeMusicPlaylistSearch);
 homeMusicElements.miniPlay?.addEventListener('click', () => homeMusicElements.play?.click());
-homeMusicElements.playlist?.addEventListener('click', event => {
-  const row = event.target.closest?.('button.sh-music-playlist-row');
-  if (!row || !homeMusicElements.playlist.contains(row) || studentHomeMusic.off || !homeMusicVisible()) return;
-  const desired = Number(row.dataset.index);
-  const tracks = ensureLoginReminderPlaybackCycle(loginReminderSettings, loginReminderPlayback);
-  if (!Number.isInteger(desired) || desired < 0 || desired >= tracks.length) return;
-  studentHomeMusic.userPaused = false;
-  studentHomeMusic.routePaused = false;
-  studentHomeMusic.resumeOnReturn = false;
-  loginReminderRecentAudioErrors.length = 0;
-  if (desired === loginReminderPlayback.position && loginReminderAudio && !loginReminderAudio.ended) {
-    if (loginReminderAudio.paused) playStudentHomeMusic();
-    return;
-  }
-  // Direct selection only changes the queue cursor. No deletion, no re-shuffle.
-  loginReminderPlayback.position = desired;
-  loginReminderPlayback.blockedUrl = '';
-  persistStudentHomeMusicState(true);
-  renderStudentHomeMusic();
-  playLoginReminderUrl(tracks[desired], loginReminderSettings, {
-    allowSkip: true, sessionToken: loginReminderMusicSessionToken
-  }).catch(() => {});
-});
 homeMusicElements.shade?.addEventListener('click',closeStudentHomeMusicPanel);
 homeMusicElements.close?.addEventListener('click',() => {closeStudentHomeMusicPanel();homeMusicElements.toggle?.focus({preventScroll:true});});
 document.addEventListener('pointerdown', event => {
@@ -3678,6 +4156,7 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && studentHomeMusic.popoverOpen) {
     event.stopPropagation();
+    if(!document.getElementById('g8LibrarySheet').hidden){g8LibraryCloseSheet();return;}
     closeStudentHomeMusicPanel();
     homeMusicElements.toggle?.focus({preventScroll:true});
   }
@@ -3701,6 +4180,11 @@ homeMusicElements.next?.addEventListener('click', () => {
   studentHomeMusic.userPaused = false;
   advanceLoginReminderTrack(1,loginReminderSettings,{sessionToken:loginReminderMusicSessionToken}).then(renderStudentHomeMusic);
 });
+for (const slider of [homeMusicElements.seek,homeMusicElements.volume]) {
+  slider?.addEventListener('pointerdown',()=>{slider.dataset.g8PointerFocus='1';});
+  slider?.addEventListener('keydown',()=>{delete slider.dataset.g8PointerFocus;});
+  slider?.addEventListener('blur',()=>{delete slider.dataset.g8PointerFocus;});
+}
 homeMusicElements.seek?.addEventListener('pointerdown', () => {
   if (!homeMusicElements.seek.disabled) homeMusicSeekUi.dragging = true;
 });
@@ -3733,13 +4217,16 @@ homeMusicElements.seek?.addEventListener('blur', () => {
 });
 homeMusicElements.mute?.addEventListener('click', () => {
   studentHomeMusic.muted = !studentHomeMusic.muted;
-  if (loginReminderAudio) loginReminderAudio.muted = studentHomeMusic.muted;
+  if (loginReminderAudio) {
+    loginReminderAudio.muted = studentHomeMusic.muted;
+    if(homeLoudnessAudio.get(loginReminderAudio)?.graph)refreshHomeLoudnessVolume(loginReminderAudio);
+  }
   persistStudentHomeMusicState(true);
   renderStudentHomeMusic();
 });
 homeMusicElements.volume?.addEventListener('input', event => {
   studentHomeMusic.volume = Math.max(0,Math.min(1,Number(event.target.value)/100));
-  if (loginReminderAudio) loginReminderAudio.volume = studentHomeMusic.volume;
+  if (loginReminderAudio) setHomeMusicVolume(loginReminderAudio,studentHomeMusic.volume);
   persistStudentHomeMusicState(true);
   renderStudentHomeMusic();
 });
@@ -4226,7 +4713,7 @@ function updateLoginReminderProgressDisplay(widget, percent, animate, animateCha
 function canRetainStudyMusicForReminder(settings) {
   return Boolean(studentMusicStudyPagesEnabled() && studentMusicPlaybackAllowed() &&
     settings.musicEnabled && (studentHomeMusic.off || studentHomeMusic.userPaused ||
-      (loginReminderPlayback.signature === loginReminderPlaylistSignature(settings) &&
+      (loginReminderPlayback.signature === studentMusicQueueSpec(settings).signature &&
         (loginReminderAudio || studentHomeMusic.startPromise))));
 }
 function renderLoginLackingReminder(record = null, options = {}) {
@@ -11412,6 +11899,7 @@ async function logoutStudent() {
   studentHomeMusic.resumeOnReturn = false;
   closeStudentHomeMusicPanel();
   stopLoginReminderMusic({invalidateSession:true});
+  personalMusicReset();
   // Logout is not a Music Off choice. Fresh verified sessions default to ON.
   studentHomeMusic.userPaused = false;
   studentHomeMusic.off = false;
