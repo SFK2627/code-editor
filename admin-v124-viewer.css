@@ -1,0 +1,128 @@
+/* V124 — Admin project workspace only. Uses the existing teacher appearance. */
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) {
+  --pv-bg:var(--g8adm-card,var(--solid-card,#fff)); --pv-soft:var(--g8adm-raised,var(--bg-2,#f5f7fa));
+  --pv-text:var(--g8adm-ink,var(--text,#182c44)); --pv-muted:var(--g8adm-muted,var(--muted,#50657d));
+  --pv-line:var(--g8adm-border,var(--line,#dbe3ee)); --pv-accent:var(--g8adm-accent,var(--primary,#286ad1));
+  padding:12px !important; -webkit-text-size-adjust:100%; text-size-adjust:100%;
+}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-card,.admin-project-viewer-card,.admin-project-fullscreen-card) {
+  box-sizing:border-box; padding:0 !important; border-radius:16px !important; background:var(--pv-bg) !important; color:var(--pv-text) !important;
+  max-height:94vh; max-height:94dvh; overflow:auto; overscroll-behavior:contain; font-size:13px; line-height:1.45;
+}
+#adminStudentProjectsOverlay .admin-student-projects-card {width:min(900px,100%);}
+#adminProjectViewerOverlay .admin-project-viewer-card {width:min(1380px,100%); position:relative; isolation:isolate;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header) {
+  position:sticky; top:0; z-index:12; margin:0 !important; padding:14px 18px !important; background:var(--pv-bg) !important;
+  border-bottom:1px solid var(--pv-line); display:flex !important; flex-direction:row !important; align-items:center !important; gap:10px; justify-content:space-between;
+}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header)>div:first-child {min-width:0; flex:1;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header) h2 {font-size:20px !important; line-height:1.2 !important; margin:2px 0 3px !important; overflow-wrap:anywhere; font-weight:750 !important;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header) p {margin:0 !important; font-size:12px !important; line-height:1.35; overflow-wrap:anywhere;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) .section-kicker {font-size:10px !important; font-weight:700 !important; letter-spacing:.07em !important; color:var(--pv-muted) !important;}
+#adminStudentProjectsOverlay .admin-student-projects-header-actions {display:flex; flex:none; gap:2px; align-items:center;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(button.icon-btn,.admin-student-nav-btn,.admin-project-view-btn,.g8v124-view-modes button,.admin-project-viewer-toolbar button,.admin-project-copy-btn) {
+  font-family:inherit !important; font-weight:650 !important; font-size:12px !important; line-height:1.2 !important; border:0 !important; box-shadow:none !important; background:transparent !important; background-image:none !important; color:var(--pv-text) !important; border-radius:8px !important; min-height:38px !important; margin:0 !important; padding:8px 10px !important; width:auto; cursor:pointer;
+}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) button.icon-btn {width:44px !important; min-width:44px !important; height:44px !important; font-size:24px !important; padding:0 !important; flex:none; display:grid; place-items:center;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(button.icon-btn,.admin-student-nav-btn,.admin-project-view-btn,.g8v124-view-modes button,.admin-project-viewer-toolbar button,.admin-project-copy-btn):not(:disabled):hover {background:var(--pv-soft) !important; color:var(--pv-accent) !important;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(button,select,input,textarea):focus:not(:focus-visible) {outline:none !important; box-shadow:none !important;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(button,select,input,textarea):focus-visible {outline:2px solid var(--pv-accent) !important; outline-offset:2px; box-shadow:none !important;}
+#adminStudentProjectsOverlay .admin-student-projects-navigation {position:static; margin:0; padding:8px 18px; grid-template-columns:auto minmax(0,1fr) auto; background:var(--pv-bg) !important; border:0; border-bottom:1px solid var(--pv-line); border-radius:0; box-shadow:none; gap:8px;}
+#adminStudentProjectsOverlay .admin-student-navigation-progress strong {font-size:13px; color:var(--pv-text);}
+#adminStudentProjectsOverlay .admin-student-navigation-progress small {font-size:11px; color:var(--pv-muted);}
+#adminStudentProjectsOverlay .admin-student-projects-list {display:block; margin:0; padding:6px 18px 16px;}
+#adminStudentProjectsOverlay .admin-project-row {display:grid; grid-template-columns:minmax(0,1fr) minmax(70px,auto) auto minmax(70px,auto) auto; gap:10px; align-items:center; padding:12px 0; margin:0; border:0; border-bottom:1px solid var(--pv-line); border-radius:0; box-shadow:none; background:transparent !important; font-size:12px; color:var(--pv-text); cursor:pointer;}
+#adminStudentProjectsOverlay .admin-project-row:hover {background:var(--pv-soft) !important;}
+#adminStudentProjectsOverlay .admin-project-row > * {min-width:0; grid-column:auto; overflow-wrap:anywhere;}
+#adminStudentProjectsOverlay .admin-project-row > div strong {font-size:14px; font-weight:700; line-height:1.35;}
+#adminStudentProjectsOverlay .admin-project-row small {font-size:11px !important; line-height:1.4; color:var(--pv-muted) !important; margin-top:3px;}
+#adminStudentProjectsOverlay .admin-project-row > span {color:var(--pv-muted);}
+#adminStudentProjectsOverlay .admin-project-view-btn {color:var(--pv-accent) !important; white-space:normal; text-align:right;}
+#adminProjectViewerOverlay .g8v124-view-modes {display:flex; gap:3px; padding:6px 16px; flex-wrap:wrap; border-bottom:1px solid var(--pv-line);}
+#adminProjectViewerOverlay .g8v124-view-modes button[aria-pressed=true] {background:var(--pv-soft) !important; color:var(--pv-accent) !important;}
+#adminProjectViewerOverlay .admin-project-viewer-toolbar {display:flex !important; flex-direction:row !important; align-items:flex-end !important; justify-content:flex-start; gap:7px !important; flex-wrap:wrap; padding:9px 16px !important; margin:0 !important; border:0 !important; border-bottom:1px solid var(--pv-line) !important; border-radius:0 !important; background:var(--pv-bg) !important;}
+#adminProjectViewerOverlay .admin-project-viewer-select-wrap {min-width:0 !important; width:auto !important; flex:1 1 150px; max-width:260px; font-size:10px !important; font-weight:650 !important; gap:3px; letter-spacing:.03em;}
+#adminProjectViewerOverlay :is(.admin-project-viewer-select-wrap select,#adminProjectRubricSelect) {min-width:0 !important; width:100%; min-height:38px !important; padding:6px 9px !important; font-size:13px !important; font-weight:600 !important; border:1px solid var(--pv-line) !important; border-radius:8px !important; background:var(--pv-soft) !important; color:var(--pv-text) !important; box-shadow:none !important;}
+#adminProjectViewerOverlay .admin-project-viewer-lang-tabs {display:flex; gap:1px; width:auto !important; flex:none; flex-wrap:nowrap;}
+#adminProjectViewerOverlay .admin-project-viewer-lang-tabs .active {background:var(--pv-soft) !important; color:var(--pv-accent) !important;}
+#adminProjectViewerOverlay #adminProjectViewerRunBtn {background:var(--pv-accent) !important; color:white !important; width:auto !important; min-width:64px;}
+#adminProjectViewerOverlay[data-admin-appearance=dark] #adminProjectViewerRunBtn {color:#101b2b !important;}
+#adminProjectViewerOverlay .admin-project-viewer-body {display:grid; position:relative; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1px; background:var(--pv-line); padding:0; margin:0; align-items:stretch;}
+#adminProjectViewerOverlay :is(.admin-project-code-card,.admin-project-preview-card) {min-width:0; padding:0 !important; margin:0 !important; gap:0 !important; border:0 !important; border-radius:0 !important; background:var(--pv-bg) !important; display:flex; flex-direction:column;}
+#adminProjectViewerOverlay :is(.admin-project-code-title-row,.admin-project-preview-title-row) {display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:space-between; min-height:43px; padding:5px 12px; gap:8px; font-size:13px !important; color:var(--pv-text); background:var(--pv-soft);}
+#adminProjectViewerOverlay :is(.admin-project-code-title-row,.admin-project-preview-title-row) strong {font-size:13px !important; overflow-wrap:anywhere;}
+#adminProjectViewerOverlay .admin-project-code-actions {display:flex; align-items:center; gap:3px;}
+#adminProjectViewerOverlay .admin-project-readonly-pill {font-size:10px !important; min-height:0; padding:2px 5px; background:transparent !important; color:var(--pv-muted) !important;}
+#adminProjectViewerOverlay #adminProjectViewerPreviewNote {font-size:11px !important; color:var(--pv-muted) !important; text-align:right;}
+#adminProjectViewerOverlay :is(.admin-project-code-output,.admin-project-viewer-frame) {box-sizing:border-box; display:block; width:100%; height:clamp(300px,56vh,680px) !important; min-height:0 !important; max-height:none !important; margin:0 !important; border:0 !important; border-radius:0 !important;}
+#adminProjectViewerOverlay .admin-project-code-output {padding:14px !important; font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace !important; white-space:pre !important; overflow:auto; overflow-wrap:normal; background:#101a2a !important; color:#e1ebfa !important;}
+#adminProjectViewerOverlay .admin-project-viewer-frame {background:#fff !important;}
+#adminProjectViewerOverlay[data-v124-view=vertical] .admin-project-viewer-body {grid-template-columns:minmax(0,1fr);}
+#adminProjectViewerOverlay:is([data-v124-view=code],[data-v124-view=preview]) .admin-project-viewer-body {grid-template-columns:minmax(0,1fr);}
+/* Offscreen, not display:none: rubric checks require a laid-out iframe. */
+#adminProjectViewerOverlay[data-v124-view=code] .admin-project-preview-card,#adminProjectViewerOverlay[data-v124-view=preview] .admin-project-code-card,#adminProjectViewerOverlay[data-v124-view=assessment] .admin-project-viewer-body {position:absolute !important; left:-20000px !important; top:0 !important; width:min(650px,90vw) !important; pointer-events:none;}
+#adminProjectViewerOverlay:not([data-v124-view=assessment]) :is(#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) {display:none !important;}
+#adminProjectViewerOverlay[data-v124-view=assessment] :is(#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) {display:block; margin:12px 16px !important; padding:14px !important; border:1px solid var(--pv-line) !important; border-radius:10px !important; background:var(--pv-bg) !important; box-shadow:none !important; color:var(--pv-text) !important;}
+#adminProjectViewerOverlay :is(#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) h3 {font-size:16px !important; margin:3px 0 !important;}
+#adminProjectViewerOverlay :is(#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) :is(p,small,label) {font-size:12px !important; line-height:1.45;}
+#adminProjectViewerOverlay :is(#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) button {font-size:12px !important; min-height:40px !important; padding:8px 12px !important; box-shadow:none !important; border-radius:8px !important; font-weight:650 !important; white-space:normal;}
+#adminProjectViewerOverlay :is(.admin-project-score-box,.admin-project-result-check-output,.admin-ai-review-output) {background:var(--pv-soft) !important; color:var(--pv-text) !important; border-color:var(--pv-line) !important; box-shadow:none !important;}
+#adminProjectViewerOverlay .admin-project-score-box strong {font-size:20px !important;}
+#adminProjectViewerOverlay #g8v124LoadState {padding:32px 18px; text-align:center; color:var(--pv-muted); font-size:14px;}
+#adminProjectViewerOverlay[data-v124-loading] :is(.g8v124-view-modes,.admin-project-viewer-toolbar,.admin-project-viewer-body,#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) {display:none !important;}
+#adminProjectViewerOverlay #g8v124LoadState[hidden] {display:none !important;}
+@media(max-width:760px){
+  :is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) {padding:4px !important;}
+  :is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-card,.admin-project-viewer-card,.admin-project-fullscreen-card) {max-height:96vh; max-height:96dvh; border-radius:12px !important;}
+  :is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header) {padding:10px 12px !important;}
+  :is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay) :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header) h2 {font-size:17px !important;}
+  #adminStudentProjectsOverlay .admin-student-projects-list {padding-inline:12px;}
+  #adminStudentProjectsOverlay .admin-project-row {grid-template-columns:minmax(0,1fr) auto auto; gap:4px 9px;}
+  #adminStudentProjectsOverlay .admin-project-row>div {grid-column:1/-1;}
+  #adminStudentProjectsOverlay .admin-project-row>span:nth-child(2) {grid-column:1;}
+  #adminStudentProjectsOverlay .admin-project-row>span:nth-child(3) {grid-column:2;}
+  #adminStudentProjectsOverlay .admin-project-row>strong {grid-column:1/3;}
+  #adminStudentProjectsOverlay .admin-project-view-btn {grid-column:3; grid-row:2/4; min-height:44px !important;}
+  #adminProjectViewerOverlay .g8v124-view-modes {padding:5px 8px; gap:2px; justify-content:space-between;}
+  #adminProjectViewerOverlay .g8v124-view-modes button {font-size:11px !important; padding:6px 5px !important; min-height:44px !important;}
+  #adminProjectViewerOverlay .g8v124-view-modes button[data-v124-mode=split] {display:none;}
+  #adminProjectViewerOverlay .admin-project-viewer-toolbar {padding:6px 10px !important; gap:5px !important;}
+  #adminProjectViewerOverlay .admin-project-viewer-select-wrap {flex:1 1 calc(50% - 5px); max-width:calc(50% - 3px);}
+  #adminProjectViewerOverlay .admin-project-viewer-select-wrap select {font-size:16px !important;}
+  #adminProjectViewerOverlay .admin-project-viewer-lang-tabs {flex:1 1 auto;}
+  #adminProjectViewerOverlay .admin-project-viewer-toolbar button {font-size:11px !important; min-height:44px !important; padding:5px 7px !important;}
+  #adminProjectViewerOverlay .admin-project-viewer-body {grid-template-columns:minmax(0,1fr);}
+  #adminProjectViewerOverlay :is(.admin-project-code-output,.admin-project-viewer-frame) {height:clamp(260px,52vh,600px) !important;}
+  #adminProjectViewerOverlay[data-v124-view=assessment] :is(#adminProjectResultCheckCard,#adminProjectAiReviewCard,.admin-project-comment-card) {margin:8px !important; padding:10px !important;}
+  #adminProjectViewerOverlay :is(.admin-project-result-check-controls,.admin-project-ai-review-actions) {display:flex; flex-wrap:wrap; gap:6px;}
+  #adminProjectViewerOverlay .admin-project-result-rubric-wrap {width:100%; min-width:0;}
+  #adminProjectViewerOverlay #adminProjectRubricSelect {font-size:16px !important;}
+}
+/* No giant title overrides; fix old greeting CSS in all three states. */
+#g8v81Overlay .g8v81-close {border:0 !important; background:transparent !important; box-shadow:none !important;}
+/* Override teacher theme's generic button fill, only on viewer utilities. */
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay)[data-admin-appearance] :is(button.icon-btn,.admin-student-nav-btn,.admin-project-view-btn,.g8v124-view-modes button,.admin-project-viewer-toolbar button,.admin-project-copy-btn) {background:transparent !important; background-image:none !important; border:0 !important; box-shadow:none !important;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay)[data-admin-appearance] :is(button.icon-btn,.admin-student-nav-btn,.admin-project-view-btn,.g8v124-view-modes button,.admin-project-viewer-toolbar button,.admin-project-copy-btn):not(:disabled):hover {background:var(--pv-soft) !important;}
+#adminProjectViewerOverlay[data-admin-appearance] :is(.g8v124-view-modes button[aria-pressed=true],.admin-project-viewer-lang-tabs button.active) {background:var(--pv-soft) !important; color:var(--pv-accent) !important;}
+#adminProjectViewerOverlay[data-admin-appearance] #adminProjectViewerRunBtn {background:var(--pv-accent) !important; color:#fff !important;}
+#adminProjectViewerOverlay[data-admin-appearance=dark] #adminProjectViewerRunBtn {color:#101b2b !important;}
+:is(#adminStudentProjectsOverlay,#adminProjectViewerOverlay,#adminProjectFullscreenOverlay)[data-admin-appearance] :is(.admin-student-projects-header,.admin-project-viewer-header,.admin-project-fullscreen-header) {background:var(--pv-bg) !important;}
+#adminProjectViewerOverlay .admin-project-code-title-row>strong {flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#adminProjectViewerOverlay .admin-project-code-actions {flex:0 0 auto; width:auto !important;}
+#adminProjectViewerOverlay .admin-project-viewer-toolbar svg {display:block;width:18px;height:18px;flex:none;}
+#adminProjectViewerOverlay .admin-project-viewer-toolbar :is(#adminProjectViewerDownloadZipBtn,#adminProjectViewerFullCodeBtn,#adminProjectViewerFullPreviewBtn) {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:38px;}
+#adminStudentProjectsOverlay .g8v124-tracker-search {display:flex;align-items:center;gap:8px;margin:8px 18px 0;color:var(--pv-muted);}
+#adminStudentProjectsOverlay #g8v124ProjectSearch {flex:1;min-width:0;min-height:38px;border:1px solid var(--pv-line);border-radius:8px;padding:8px 10px;font:inherit;color:var(--pv-text);background:var(--pv-soft);}
+#adminStudentProjectsOverlay .admin-project-row[hidden] {display:none !important;}
+@media(max-width:760px){
+  #adminProjectViewerOverlay .admin-project-viewer-toolbar :is(#adminProjectViewerDownloadZipBtn,#adminProjectViewerFullCodeBtn,#adminProjectViewerFullPreviewBtn) span {display:none;}
+  #adminProjectViewerOverlay .admin-project-viewer-toolbar :is(#adminProjectViewerDownloadZipBtn,#adminProjectViewerFullCodeBtn,#adminProjectViewerFullPreviewBtn) {min-width:36px; padding:4px !important;}
+  #adminProjectViewerOverlay .admin-project-viewer-lang-tabs button {padding:5px !important;}
+  #adminProjectViewerOverlay #adminProjectViewerRunBtn {min-width:48px;}
+  #adminStudentProjectsOverlay .g8v124-tracker-search {margin-inline:12px;}
+  #adminStudentProjectsOverlay #g8v124ProjectSearch {font-size:16px;}
+}
+/* Assessment preview keeps the normal split viewport rather than a tiny iframe. */
+#adminProjectViewerOverlay[data-v124-view=assessment] .admin-project-viewer-body {width:100% !important;}
+#adminProjectViewerOverlay[data-v124-view=code] .admin-project-preview-card {width:50% !important;}
+@media(max-width:760px){#adminProjectViewerOverlay[data-v124-view=code] .admin-project-preview-card {width:100% !important;}}

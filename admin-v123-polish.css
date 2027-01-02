@@ -1,0 +1,98 @@
+/* V123 — Admin-only UI refinement. Keep existing navigation, labels, dialogs,
+   theme settings and status badges. Never style student data or output previews. */
+#adminOverlay[data-admin-appearance] {
+  --v123-control-ink: var(--g8adm-ink, #17263c);
+  --v123-control-hover: var(--g8adm-soft, #e9f1fb);
+  --v123-focus: var(--g8adm-accent, #286ad1);
+}
+html.g8-admin-next #adminOverlay .adm-shell {
+  --v123-control-ink:var(--adm25-ink,var(--adm-ink,#17263c));
+  --v123-control-hover:var(--adm25-input,var(--adm-soft,#f3f6fb));
+  --v123-focus:var(--adm25-accent,#5145d5);
+}
+/* Match the home header's restrained icon controls; no nested outlines. */
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(.adm-icon-btn,.adm-exit-btn),
+#adminOverlay[data-admin-appearance] .g8-admin-header-actions #closeAdminBtn,
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-search-trigger,
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control {
+  border:0!important;box-shadow:none!important;background:transparent!important;
+  color:var(--v123-control-ink)!important;border-radius:10px!important;
+  -webkit-tap-highlight-color:transparent;
+}
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(.adm-icon-btn,.adm-exit-btn) {
+  width:40px!important;min-width:40px!important;max-width:40px!important;
+  height:40px!important;min-height:40px!important;flex:0 0 40px!important;padding:0!important;
+}
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-search-trigger {
+  background:var(--v123-control-hover)!important;
+}
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-search-trigger kbd {border:0!important;background:transparent!important;}
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(.adm-icon-btn,.adm-exit-btn) svg {width:20px;height:20px;}
+/* Keep the accessible native select (including Follow App), use icon-only visual. */
+@media(min-width:481px){
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control {
+  position:relative!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;
+  display:grid!important;place-items:center!important;padding:0!important;margin:0!important;cursor:pointer;
+ }
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control>span {display:none!important;}
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control::before {
+  content:'◐';font:400 22px/1 system-ui,sans-serif;color:var(--v123-control-ink);pointer-events:none;
+ }
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control:has(option[value="light"]:checked)::before {content:'☀';}
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control:has(option[value="dark"]:checked)::before {content:'☾';}
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme select {
+  position:absolute!important;inset:0!important;display:block!important;opacity:0!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;padding:0!important;cursor:pointer!important;font-size:16px!important;z-index:1!important;
+ }
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-theme .g8-admin-appearance-control:has(select:focus-visible){outline:2px solid var(--v123-focus)!important;outline-offset:2px!important;}
+}
+/* Existing small-phone drawer keeps its accessible text-labelled theme selector. */
+html.g8-admin-next #adminOverlay .adm-shell .adm3-mobile-theme-slot {border:0!important;box-shadow:none!important;}
+html.g8-admin-next #adminOverlay .adm-shell .adm3-mobile-theme-slot .g8-admin-appearance-control {border:0!important;background:transparent!important;box-shadow:none!important;}
+/* Standardize secondary icon buttons in Admin modules, not Save/Publish/Delete.
+   Preserve selection state, disabled controls, and the original hit area. */
+html.g8-admin-next #adminOverlay .adm-form-host button.icon-btn:not(.primary-btn):not(.success-btn):not(.danger-btn):not([aria-pressed="true"]):not(.active),
+#adminOverlay[data-admin-appearance] .g8-admin-header-actions .g8-admin-appearance-control {
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--v123-control-ink)!important;
+}
+#adminOverlay[data-admin-appearance] .g8-admin-header-actions select {box-shadow:none!important;}
+/* Teacher-only communication pages — avoid changing student chat appearance. */
+body:has(.nc-app) {--v123-external-ink:var(--ink,#17263c);--v123-external-hover:var(--accent-soft,#efeeff);--v123-external-focus:var(--accent,#5145d5);}
+body:has(.ga-teacher-only:not([hidden])) {--v123-external-ink:var(--ink,#17263c);--v123-external-hover:rgba(100,116,139,.12);--v123-external-focus:var(--accent,#5145d5);}
+body.ga-dark:has(.ga-teacher-only:not([hidden])) {--v123-external-ink:#eef2fa;--v123-external-focus:#b6b2ff;}
+#g8mApp[data-mode="teacher"] {--v123-external-ink:var(--ink,#17263c);--v123-external-hover:var(--field,rgba(100,116,139,.12));--v123-external-focus:var(--accent,#5145d5);}
+body .nc-top :is(#ncTheme,#ncMobileMarkAll,#ncMobileFilterToggle),
+body:has(.ga-teacher-only:not([hidden])) .ga-top :is(#gaTheme,.ga-back),
+#g8mApp[data-mode="teacher"] :is(.g8m-top,.g8m-chat-head) :is(#g8mTheme,#g8mChatTheme,#g8mRefresh,.g8m-back,.g8m-mobile-back) {
+  border:0!important;background:transparent!important;box-shadow:none!important;color:var(--v123-external-ink)!important;
+  border-radius:10px!important;-webkit-tap-highlight-color:transparent;
+}
+body .nc-top #ncTheme,body:has(.ga-teacher-only:not([hidden])) .ga-top #gaTheme,
+#g8mApp[data-mode="teacher"] :is(#g8mTheme,#g8mChatTheme) {font:400 22px/1 system-ui,sans-serif!important;}
+/* Pointer focus stays quiet; keyboard navigation retains a clear focus ring. */
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(button,a):focus:not(:focus-visible),
+#adminOverlay[data-admin-appearance] :is(.g8-admin-header-actions,.adm-form-host) :is(button.icon-btn,select):focus:not(:focus-visible),
+.nc-top button:focus:not(:focus-visible),body:has(.ga-teacher-only:not([hidden])) .ga-top :is(button,a):focus:not(:focus-visible),
+#g8mApp[data-mode="teacher"] :is(.g8m-top,.g8m-chat-head) :is(button,a):focus:not(:focus-visible) {outline:none!important;box-shadow:none!important;}
+html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(button,a):focus-visible,
+#adminOverlay[data-admin-appearance] :is(.g8-admin-header-actions,.adm-form-host) :is(button.icon-btn,select):focus-visible {outline:2px solid var(--v123-focus)!important;outline-offset:2px!important;}
+.nc-top button:focus-visible,body:has(.ga-teacher-only:not([hidden])) .ga-top :is(button,a):focus-visible,
+#g8mApp[data-mode="teacher"] :is(.g8m-top,.g8m-chat-head) :is(button,a):focus-visible {outline:2px solid var(--v123-external-focus)!important;outline-offset:2px!important;}
+@media(hover:hover){
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(.adm-icon-btn,.adm-exit-btn,.g8-admin-appearance-control):hover,
+ html.g8-admin-next #adminOverlay .adm-form-host button.icon-btn:not(.primary-btn):not(.success-btn):not(.danger-btn):hover {background:var(--v123-control-hover)!important;}
+ .nc-top button:not(:disabled):hover,body:has(.ga-teacher-only:not([hidden])) .ga-top :is(#gaTheme,.ga-back):hover,
+ #g8mApp[data-mode="teacher"] :is(#g8mTheme,#g8mChatTheme,#g8mRefresh,.g8m-back):hover {background:var(--v123-external-hover)!important;}
+}
+@media(max-width:480px){
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar :is(.adm-icon-btn,.adm-exit-btn){width:36px!important;min-width:36px!important;max-width:36px!important;height:40px!important;flex-basis:36px!important;}
+ html.g8-admin-next #adminOverlay .adm-shell .adm-topbar .adm-top-actions {gap:3px!important;}
+}
+/* Common light/dark theme glyphs for the three teacher communication headers.
+   The underlying accessible names and original click handlers are unchanged. */
+.nc-top #ncTheme,body:has(.ga-teacher-only:not([hidden])) .ga-top #gaTheme,
+#g8mApp[data-mode="teacher"] :is(#g8mTheme,#g8mChatTheme) {font-size:0!important;}
+.nc-top #ncTheme::before,body:has(.ga-teacher-only:not([hidden])) .ga-top #gaTheme::before,
+#g8mApp[data-mode="teacher"] :is(#g8mTheme,#g8mChatTheme)::before {content:'☀';font:400 22px/1 system-ui,sans-serif;}
+body.nc-dark .nc-top #ncTheme::before,body.ga-dark:has(.ga-teacher-only:not([hidden])) .ga-top #gaTheme::before,
+#g8mApp[data-mode="teacher"][data-theme="dark"] :is(#g8mTheme,#g8mChatTheme)::before {content:'☾';}

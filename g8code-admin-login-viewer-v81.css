@@ -209,8 +209,6 @@ body.g8v81-modal-open{overflow:hidden!important}
 
 /* Match the All Clear/Waiting greeting order in the student login popup. */
 #g8v81Overlay .g8v81-student-card:not([data-state=missing]) .g8v81-eyebrow{order:1}
-#g8v81Overlay .g8v81-student-card:not([data-state=missing]) .g8v81-intro p{order:2;font-size:clamp(18px,2.4vw,26px);font-weight:900;letter-spacing:-.025em;color:var(--lr-text)}
-#g8v81Overlay .g8v81-student-card:not([data-state=missing]) .g8v81-intro h3{order:3;font-size:13px;font-weight:700;color:var(--lr-sub);letter-spacing:0}
 #g8v81Overlay:is([data-state=complete],[data-state=unavailable]) .g8v81-shell{height:min(94dvh,530px)}
 #g8v81Overlay .g8v82-task-number{align-self:center}
 @media(max-width:760px) and (max-height:680px){
@@ -220,8 +218,6 @@ body.g8v81-modal-open{overflow:hidden!important}
  #g8v81Overlay .g8v81-toolbar{row-gap:4px}
  #g8v81Overlay .g8v81-toolbar :is(select,input){height:30px}
  #g8v81Overlay .g8v81-intro h3{font-size:17px}
- #g8v81Overlay .g8v81-student-card:not([data-state=missing]) .g8v81-intro p{font-size:19px}
- #g8v81Overlay .g8v81-student-card:not([data-state=missing]) .g8v81-intro h3{font-size:12px}
  #g8v81Overlay .g8v81-pills span{padding-block:3px}
  #g8v81Overlay .g8v82-category-list{gap:4px}
  #g8v81Overlay .g8v82-category{padding-block:5px;min-height:29px}

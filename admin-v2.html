@@ -2676,7 +2676,7 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
 }
 </style>
   <link rel="stylesheet" href="admin-task-monitor.css?v=20261223-28">
-<link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=82" />
+<link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=124" />
 <link rel="stylesheet" href="g8code-premium-dark.css?v=20261231-v88" />
 <style id="g8-v105-reminder-name-first">
 /* Keep the greeting prominent in every reminder state, including live updates. */
@@ -2709,6 +2709,40 @@ html.g8-admin-next #adminOverlay .adm-shell .adm-bottom-btn.g8-messages-more > .
     font-size:clamp(.82rem,3.2vw,.93rem) !important;
   }
 }
+</style>
+<link rel="stylesheet" href="admin-v123-polish.css?v=20270102-v123" />
+<link rel="stylesheet" href="admin-v124-viewer.css?v=20270102-v124" />
+<style id="g8-v125-explorer-filters">
+/* Scoped to the Admin Explorer toolbar/table; reuse the active Admin theme. */
+#codeExplorerAdmin .code-explorer-admin-toolbar{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));align-items:end;gap:8px}
+#codeExplorerAdmin .code-explorer-admin-toolbar label{min-width:0;grid-column:auto}
+#codeExplorerAdmin .code-explorer-admin-toolbar :is(input,select){width:100%;min-width:0;box-sizing:border-box;font-size:13px;min-height:40px}
+#codeExplorerAdmin .code-explorer-admin-toolbar :is(input,select):focus:not(:focus-visible){outline:none;box-shadow:none}
+#codeExplorerAdmin .code-explorer-admin-table[data-course-scope]:not([data-course-scope="all"]){min-width:760px}
+#codeExplorerAdmin .code-explorer-admin-table [hidden]{display:none!important}
+@media(max-width:1100px){#codeExplorerAdmin .code-explorer-admin-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#codeExplorerAdmin .code-explorer-admin-toolbar label:first-child{grid-column:1/-1}}
+</style>
+<style id="g8-v125-project-source-format">
+/* Read-only code: preserve saved whitespace; wrap only for viewport fit. */
+#adminProjectViewerOverlay #adminProjectViewerCode,
+#adminProjectFullscreenOverlay #adminProjectFullscreenCode {
+  white-space:pre-wrap !important;
+  overflow-wrap:anywhere !important;
+  word-break:normal !important;
+  tab-size:2 !important;
+  text-align:left !important;
+  text-indent:0 !important;
+  text-transform:none !important;
+  text-overflow:clip !important;
+  min-width:0 !important;
+  max-width:100% !important;
+}
+</style>
+<style id="pc126-css">
+html.g8-admin-next #adminOverlay .adm-shell[data-page="project-center"][data-locked="false"] #g8ProjectCenter{display:block!important;position:static!important;width:100%!important;min-width:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#g8ProjectCenter{--pc-ink:var(--adm25-ink,#17263c);--pc-muted:var(--adm25-muted,#53647c);--pc-paper:var(--adm25-paper,#fff);--pc-line:var(--adm25-line,#dce4ed);color:var(--pc-ink);font:inherit;min-width:0}
+#g8ProjectCenter *{box-sizing:border-box}#g8ProjectCenter :is(h2,p){margin:0;color:inherit}#g8ProjectCenter .pc126-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}#g8ProjectCenter h2{font-size:19px;line-height:1.3;font-weight:750}#g8ProjectCenter :is(.pc126-head p,.pc126-note){font-size:12px;color:var(--pc-muted);line-height:1.5}#g8ProjectCenter .pc126-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}#g8ProjectCenter label{display:grid;gap:4px;font-size:11px;font-weight:650;color:var(--pc-muted);min-width:0}#g8ProjectCenter :is(input,select){width:100%;min-width:0;min-height:40px;background:var(--pc-paper)!important;color:var(--pc-ink)!important;border:1px solid var(--pc-line)!important;border-radius:9px!important;padding:8px 10px!important;font:500 13px/1.3 system-ui,sans-serif!important;box-shadow:none!important}#g8ProjectCenter option{color:var(--pc-ink);background:var(--pc-paper)}#g8ProjectCenter .pc126-tools{display:flex;align-items:start;gap:8px;margin-bottom:12px}#g8ProjectCenter .pc126-tools input{flex:1}#g8ProjectCenter details{position:relative;flex:none}#g8ProjectCenter summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:40px;padding:8px;font-size:13px;color:var(--pc-ink)}#g8ProjectCenter summary::-webkit-details-marker{display:none}#g8ProjectCenter .pc126-filter-extra{position:absolute;right:0;top:100%;z-index:12;width:min(240px,80vw);padding:12px;display:grid;gap:10px;background:var(--pc-paper);border:1px solid var(--pc-line);border-radius:10px;box-shadow:0 8px 22px #0002}#g8ProjectCenter .pc126-counts{font-size:12px;color:var(--pc-muted);margin:10px 0}#g8ProjectCenter .pc126-rows{background:var(--pc-paper);border-radius:12px;overflow:hidden;min-width:0}#g8ProjectCenter .pc126-row{display:grid;grid-template-columns:minmax(110px,1.15fr) minmax(120px,1.35fr) minmax(74px,.5fr) 88px;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--pc-line);min-width:0}#g8ProjectCenter .pc126-row:last-child{border:0}#g8ProjectCenter .pc126-row>div{min-width:0}#g8ProjectCenter .pc126-row :is(strong,small){display:block;overflow-wrap:anywhere;line-height:1.4}#g8ProjectCenter .pc126-row strong{font-size:13px;font-weight:700;color:var(--pc-ink)}#g8ProjectCenter .pc126-row small{font-size:11px;color:var(--pc-muted);margin-top:3px}#g8ProjectCenter .pc126-row-actions{display:flex;align-items:center;justify-content:end;gap:0}#g8ProjectCenter .pc126-row button,#g8ProjectCenter .pc126-icon,#g8ProjectCenter .pc126-pagination button,#pc126ViewerNav button{border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;min-width:44px;min-height:44px;padding:4px!important;font:600 23px/1 system-ui!important;cursor:pointer;border-radius:8px!important}#g8ProjectCenter button:hover,#pc126ViewerNav button:hover{background:color-mix(in srgb,currentColor 8%,transparent)!important}#g8ProjectCenter button:disabled,#pc126ViewerNav button:disabled{opacity:.38;cursor:default}#g8ProjectCenter :is(button,input,select,summary):focus:not(:focus-visible){outline:none!important;box-shadow:none!important}#g8ProjectCenter :is(button,input,select,summary):focus-visible{outline:2px solid #8297ef!important;outline-offset:2px}#g8ProjectCenter .pc126-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;font-size:12px}#g8ProjectCenter .pc126-note{margin-top:9px}#g8ProjectCenter .pc126-empty{padding:24px;text-align:center;color:var(--pc-muted);font-size:13px}#pc126ViewerNav:not([hidden]){display:flex;align-items:center;gap:0;flex:none}#pc126ViewerNav[hidden],#pc126Format[hidden]{display:none!important}#adminProjectViewerCode.pc126-numbered,#adminProjectFullscreenCode.pc126-numbered{white-space:pre!important;overflow-wrap:normal!important;overflow:auto!important;counter-reset:pc126line;font-size:13px!important;line-height:1.55!important} .pc126-numbered .pc126-code-line{display:block;min-height:1.55em;white-space:pre;counter-increment:pc126line}.pc126-numbered .pc126-code-line::before{content:counter(pc126line);display:inline-block;width:4ch;text-align:right;margin-right:1.5ch;color:#8996aa;user-select:none;font-size:.88em;opacity:.8}
+@media(max-width:650px){#g8ProjectCenter .pc126-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#g8ProjectCenter .pc126-filters label:last-child{grid-column:1/-1}#g8ProjectCenter .pc126-row{grid-template-columns:minmax(0,1fr) 44px;gap:3px 8px;padding:10px}#g8ProjectCenter .pc126-row>div:nth-child(2),#g8ProjectCenter .pc126-row>div:nth-child(3){grid-column:1}#g8ProjectCenter .pc126-row>.pc126-row-actions{grid-column:2;grid-row:1/4;flex-direction:column}#pc126ViewerNav button{min-width:36px!important;font-size:20px!important}#adminProjectViewerCode.pc126-numbered,#adminProjectFullscreenCode.pc126-numbered{font-size:12px!important}}
 </style>
 </head>
 <body class="entry-gate-active admin-v2-standalone">
@@ -4765,6 +4799,7 @@ HTML tab: type the complete structure. CSS and JavaScript are optional unless re
       <div class="admin-tabs-wrap" aria-label="Admin sections">
         <div class="admin-tabs" role="tablist" aria-label="Admin sections">
           <button id="adminTabStudents" class="admin-tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="studentAccountsAdmin" data-admin-tab="students">Students</button>
+          <button id="adminTabProjectCenter" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="g8ProjectCenter" data-admin-tab="project-center">Projects</button>
           <button id="adminTabNeedsAttention" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="needsAttentionAdmin" data-admin-tab="needs-attention">Needs Attention</button>
           <button id="adminTabOnline" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="onlinePresenceAdmin" data-admin-tab="online">Online Now</button>
           <button id="adminTabAssistance" class="admin-tab-btn" type="button" role="tab" aria-selected="false" aria-controls="studentAssistanceSettings" data-admin-tab="assistance">Assistance</button>
@@ -5481,6 +5516,14 @@ https://example.com/song2.mp3"></textarea>
           <div id="adminStudentPagination" class="admin-student-pagination hidden" aria-label="Student pages"></div>
         </section>
 
+        <section id="g8ProjectCenter" class="admin-tab-panel" data-admin-panel="project-center" aria-label="Project Center">
+          <div class="pc126-head"><div><h2>Project Center</h2><p id="pc126Summary" role="status">Open to load the saved project index.</p></div><button type="button" id="pc126Sync" class="pc126-icon" title="Check profile changes" aria-label="Check profile changes">↻</button></div>
+          <div class="pc126-filters"><label>Term<select id="pc126Term"><option value="all">All terms</option><option value="TERM_1">First Term</option><option value="TERM_2">Second Term</option><option value="TERM_3">Third Term</option></select></label><label>Section<select id="pc126Section"><option value="all">All sections</option></select></label><label>Rubric / activity<select id="pc126Rubric"><option value="all">All rubrics</option></select></label></div>
+          <div class="pc126-tools"><input id="pc126Search" type="search" placeholder="Find student or project" aria-label="Find student or project" autocomplete="off"><details><summary aria-label="More filters">Filters ▾</summary><div class="pc126-filter-extra"><label>Status<select id="pc126Status"><option value="all">All</option><option value="checked">Checked</option><option value="pending">Unchecked</option><option value="missing">No indexed project</option><option value="unknown">Needs verification</option></select></label><label>Type<select id="pc126Type"><option value="all">All types</option><option value="code">Code</option><option value="wireframe">Wireframe</option></select></label><label>Sort<select id="pc126Sort"><option value="name">Student A–Z</option><option value="new">Latest updated</option><option value="low">Lowest score</option><option value="high">Highest score</option></select></label></div></details></div>
+          <div class="pc126-counts" id="pc126Counts"></div><div id="pc126Rows" class="pc126-rows"></div>
+          <div class="pc126-pagination"><button type="button" id="pc126Prev" aria-label="Previous page">‹</button><span id="pc126Page"></span><button type="button" id="pc126Next" aria-label="Next page">›</button></div>
+          <p class="pc126-note">Cached profile index; updates may be delayed. ↻ checks profile changes. Verify a student's projects for current records. No project source is downloaded just to filter the list.</p>
+        </section>
         <section id="needsAttentionAdmin" class="admin-tab-panel needs-attention-admin" data-admin-panel="needs-attention" aria-labelledby="needsAttentionTitle">
           <div class="needs-attention-heading">
             <div>
@@ -6484,14 +6527,15 @@ https://example.com/song3.mp3"></textarea>
           <div class="code-explorer-admin-toolbar">
             <label><span>Search</span><input id="codeExplorerAdminSearch" type="search" placeholder="Name or Student ID" autocomplete="off" /></label>
             <label><span>Section</span><select id="codeExplorerAdminSection"><option value="all">All Sections</option></select></label>
-            <label><span>Status</span><select id="codeExplorerAdminStatusFilter"><option value="all">All Students</option><option value="not-started">Not Started</option><option value="in-progress">In Progress</option><option value="completed">All Topics Completed</option><option value="certified">Has Certificate</option></select></label>
-            <label><span>Sort</span><select id="codeExplorerAdminSort"><option value="section">Section, then Name</option><option value="progress">Highest Loaded Progress</option><option value="recent">Most Recent Loaded Activity</option><option value="xp">Highest XP</option></select></label>
+            <label><span>Course</span><select id="codeExplorerAdminCourseFilter"><option value="all">All Courses</option><option value="html">HTML Only</option><option value="css">CSS Only</option><option value="js">JavaScript Only</option></select></label>
+            <label><span>Status</span><select id="codeExplorerAdminStatusFilter"><option value="all">All Students</option><option value="no-certificate">No Certificate</option><option value="no-completed-course">No 100% Course</option><option value="certified">Has Certificate</option><option value="not-started">Not Started</option><option value="in-progress">In Progress</option><option value="completed">Completed (Selected Course/s)</option><option value="all-completed">All 3 Courses Completed</option></select></label>
+            <label><span>Sort</span><select id="codeExplorerAdminSort"><option value="section">Section, then Name</option><option value="name-az">Name A–Z</option><option value="name-za">Name Z–A</option><option value="progress">Highest Loaded Progress</option><option value="progress-low">Lowest Loaded Progress</option><option value="cert-low">Fewest Certificates</option><option value="cert-high">Most Certificates</option><option value="recent">Most Recent Loaded Activity</option><option value="xp">Highest XP</option></select></label>
           </div>
           <p id="codeExplorerAdminStatus" class="helper-note" role="status">Open this tab or click Refresh Progress to load student Code Explorer activity.</p>
 
           <div class="code-explorer-admin-table-wrap">
             <table class="code-explorer-admin-table">
-              <thead><tr><th>Student</th><th>Section</th><th>HTML</th><th>CSS</th><th>JavaScript</th><th>XP</th><th>Certificates</th><th>Last Explorer Activity</th><th>Details</th></tr></thead>
+              <thead><tr><th>Student</th><th>Section</th><th data-explorer-course="html">HTML</th><th data-explorer-course="css">CSS</th><th data-explorer-course="js">JavaScript</th><th>XP</th><th>Certificates</th><th>Last Explorer Activity</th><th>Details</th></tr></thead>
               <tbody id="codeExplorerAdminTableBody"></tbody>
             </table>
           </div>
@@ -6577,11 +6621,12 @@ https://example.com/song3.mp3"></textarea>
         </div>
         <button id="adminStudentProjectsNextBtn" class="admin-student-nav-btn admin-student-nav-next" type="button" aria-label="Next student" title="Next student (Right arrow)" disabled>Next <span aria-hidden="true">→</span></button>
       </nav>
+      <label class="g8v124-tracker-search"><span aria-hidden="true">⌕</span><input id="g8v124ProjectSearch" type="search" placeholder="Find a project…" aria-label="Find a project in this student’s list"></label>
       <div id="adminStudentProjectsList" class="admin-student-projects-list"></div>
     </div>
   </div>
 
-  <div id="adminProjectViewerOverlay" class="student-auth-overlay admin-project-viewer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminProjectViewerTitle">
+  <div id="adminProjectViewerOverlay" class="student-auth-overlay admin-project-viewer-overlay hidden" data-v124-view="split" role="dialog" aria-modal="true" aria-labelledby="adminProjectViewerTitle">
     <div class="admin-project-viewer-card" role="document">
       <div class="admin-project-viewer-header">
         <div>
@@ -6589,9 +6634,18 @@ https://example.com/song3.mp3"></textarea>
           <h2 id="adminProjectViewerTitle">Student Project</h2>
           <p id="adminProjectViewerSubtitle" class="muted-text"></p>
         </div>
+        <div id="pc126ViewerNav" class="pc126-view-nav" hidden><button type="button" id="pc126ViewerPrev" aria-label="Previous project" title="Previous project">‹</button><button type="button" id="pc126ViewerNext" aria-label="Next project" title="Next project">›</button><button type="button" id="pc126ViewerPending" aria-label="Next unchecked project" title="Next unchecked project">⇥</button></div>
         <button id="closeAdminProjectViewerBtn" class="icon-btn" type="button" aria-label="Close project viewer">×</button>
       </div>
 
+      <div id="g8v124LoadState" role="status" hidden></div>
+      <nav class="g8v124-view-modes" aria-label="Workspace layout">
+        <button type="button" data-v124-mode="split" aria-label="Side by side" title="Side by side">▥ <span>Split</span></button>
+        <button type="button" data-v124-mode="vertical" aria-label="Vertical split" title="Vertical split">▤ <span>Stack</span></button>
+        <button type="button" data-v124-mode="code">&lt;/&gt; <span>Code</span></button>
+        <button type="button" data-v124-mode="preview">▣ <span>Preview</span></button>
+        <button type="button" data-v124-mode="assessment">✓ <span>Assessment</span></button>
+      </nav>
       <div class="admin-project-viewer-toolbar" aria-label="Project viewer controls">
         <label class="admin-project-viewer-select-wrap">
           Activity / project part
@@ -6606,10 +6660,10 @@ https://example.com/song3.mp3"></textarea>
           <button class="ghost-btn" type="button" data-admin-viewer-lang="css">CSS</button>
           <button class="ghost-btn" type="button" data-admin-viewer-lang="js">JavaScript</button>
         </div>
-        <button id="adminProjectViewerRunBtn" class="primary-btn" type="button">▶ Run Preview</button>
-        <button id="adminProjectViewerDownloadZipBtn" class="ghost-btn admin-project-download-zip-btn" type="button" title="Download all HTML, CSS, and JavaScript files saved in this selected project">⬇ Download ZIP</button>
-        <button id="adminProjectViewerFullCodeBtn" class="ghost-btn" type="button">⛶ Full Code</button>
-        <button id="adminProjectViewerFullPreviewBtn" class="ghost-btn" type="button">⛶ Full Preview</button>
+        <button id="adminProjectViewerRunBtn" class="primary-btn" type="button">▶ <span>Run</span></button>
+        <button id="adminProjectViewerDownloadZipBtn" class="ghost-btn admin-project-download-zip-btn" type="button" title="Download all HTML, CSS, and JavaScript files saved in this selected project" aria-label="Download ZIP"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>ZIP</span></button>
+        <button id="adminProjectViewerFullCodeBtn" class="ghost-btn" type="button" aria-label="Full code" title="Full code"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></svg><span>Code</span></button>
+        <button id="adminProjectViewerFullPreviewBtn" class="ghost-btn" type="button" aria-label="Full preview" title="Full preview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg><span>Output</span></button>
       </div>
 
       <div class="admin-project-viewer-body">
@@ -6618,6 +6672,7 @@ https://example.com/song3.mp3"></textarea>
             <strong id="adminProjectViewerFileTitle">index.html</strong>
             <div class="admin-project-code-actions">
               <span class="admin-project-readonly-pill">Read-only</span>
+              <button id="pc126Format" type="button" class="ghost-btn" hidden aria-pressed="true" title="Switch between formatted and original source">≡ Format</button>
               <button id="adminProjectViewerCopyBtn" class="ghost-btn admin-project-copy-btn" type="button" title="Copy the currently viewed HTML, CSS, or JavaScript file">📋 Copy</button>
             </div>
           </div>
@@ -6628,7 +6683,7 @@ https://example.com/song3.mp3"></textarea>
             <strong>Output Preview</strong>
             <small id="adminProjectViewerPreviewNote">Runs inside this viewer only.</small>
           </div>
-          <iframe id="adminProjectViewerFrame" class="admin-project-viewer-frame" title="Student project output preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+          <iframe id="adminProjectViewerFrame" class="admin-project-viewer-frame" title="Student project output preview" sandbox="allow-scripts allow-forms allow-popups"></iframe>
         </section>
       </div>
 
@@ -6765,7 +6820,7 @@ https://example.com/song3.mp3"></textarea>
         </div>
         <div id="adminProjectFullscreenPreviewStage" class="admin-project-fullscreen-preview-stage" aria-label="Desktop monitor preview stage">
           <div id="adminProjectFullscreenDesktopCanvas" class="admin-project-fullscreen-desktop-canvas">
-            <iframe id="adminProjectFullscreenFrame" class="admin-project-fullscreen-frame" title="Student project full desktop output preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+            <iframe id="adminProjectFullscreenFrame" class="admin-project-fullscreen-frame" title="Student project full desktop output preview" sandbox="allow-scripts allow-forms allow-popups"></iframe>
           </div>
         </div>
       </div>
@@ -7937,7 +7992,7 @@ https://example.com/song3.mp3"></textarea>
 
   <script src="g8code-admin-activity-events.js?v=1"></script>
   <script src="g8-project-epochs.js?v=20261231-v103"></script>
-  <script src="script.js?v=20261231-v104-publish-hotfix"></script>
+  <script src="script.js?v=20270102-v127-rubric-evidence"></script>
   <script src="student-music-auto-titles-v62.js?v=20261229-v62-1" defer></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261231-v99-perf"></script>
@@ -8333,6 +8388,7 @@ try {
   const pages = [
     {id:'overview',label:'Overview',sub:'Your teaching workspace at a glance',icon:'grid',group:'WORKSPACE'},
     {id:'students',label:'Student Directory',sub:'Accounts, projects, sections, and student records',icon:'users',group:'PEOPLE'},
+    {id:'project-center',label:'Projects',sub:'Review student projects by term, section and rubric',icon:'code'},
     {id:'needs-attention',label:'Needs Attention',sub:'Review students needing a follow-up',icon:'attention'},
     {id:'online',label:'Online Students',sub:'Recent presence and active learning',icon:'live'},
     {id:'assistance',label:'Student Assistance',sub:'Hints, tools, and student permissions',icon:'hand'},

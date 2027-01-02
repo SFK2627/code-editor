@@ -883,7 +883,7 @@
 }
 </style>
 <link rel="stylesheet" href="g8code-login-popup-v73.css?v=20261231-v85-adaptive-mobile-1" />
-<link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=82" />
+<link rel="stylesheet" href="g8code-admin-login-viewer-v81.css?v=124" />
 <link rel="stylesheet" href="g8code-premium-dark.css?v=20261231-v88" />
 <style id="g8-v92-mobile-single-line">
 /* V92: presentation only. Keep original copy and typography on desktop. */
@@ -1672,6 +1672,34 @@ html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDas
 @media(prefers-reduced-motion:reduce) {
  html body :is(#studentHomeScreen#studentHomeScreen#studentHomeScreen,#studentDashboard#studentDashboard#studentDashboard,#lessonViewerScreen#lessonViewerScreen#lessonViewerScreen,#givenActivitiesScreen#givenActivitiesScreen#givenActivitiesScreen) header .sh-header-tools button.g8-v122-header-action {transition:none!important;}
  html body #studentHomeScreen .g8-v122-learning-space .sh-live-dot {animation:none!important;}
+}
+</style>
+<link rel="stylesheet" href="admin-v123-polish.css?v=20270102-v123" />
+<link rel="stylesheet" href="admin-v124-viewer.css?v=20270102-v124" />
+<style id="g8-v125-explorer-filters">
+/* Scoped to the Admin Explorer toolbar/table; reuse the active Admin theme. */
+#codeExplorerAdmin .code-explorer-admin-toolbar{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));align-items:end;gap:8px}
+#codeExplorerAdmin .code-explorer-admin-toolbar label{min-width:0;grid-column:auto}
+#codeExplorerAdmin .code-explorer-admin-toolbar :is(input,select){width:100%;min-width:0;box-sizing:border-box;font-size:13px;min-height:40px}
+#codeExplorerAdmin .code-explorer-admin-toolbar :is(input,select):focus:not(:focus-visible){outline:none;box-shadow:none}
+#codeExplorerAdmin .code-explorer-admin-table[data-course-scope]:not([data-course-scope="all"]){min-width:760px}
+#codeExplorerAdmin .code-explorer-admin-table [hidden]{display:none!important}
+@media(max-width:1100px){#codeExplorerAdmin .code-explorer-admin-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#codeExplorerAdmin .code-explorer-admin-toolbar label:first-child{grid-column:1/-1}}
+</style>
+<style id="g8-v125-project-source-format">
+/* Read-only code: preserve saved whitespace; wrap only for viewport fit. */
+#adminProjectViewerOverlay #adminProjectViewerCode,
+#adminProjectFullscreenOverlay #adminProjectFullscreenCode {
+  white-space:pre-wrap !important;
+  overflow-wrap:anywhere !important;
+  word-break:normal !important;
+  tab-size:2 !important;
+  text-align:left !important;
+  text-indent:0 !important;
+  text-transform:none !important;
+  text-overflow:clip !important;
+  min-width:0 !important;
+  max-width:100% !important;
 }
 </style>
 </head>
@@ -5452,14 +5480,15 @@ https://example.com/song3.mp3"></textarea>
           <div class="code-explorer-admin-toolbar">
             <label><span>Search</span><input id="codeExplorerAdminSearch" type="search" placeholder="Name or Student ID" autocomplete="off" /></label>
             <label><span>Section</span><select id="codeExplorerAdminSection"><option value="all">All Sections</option></select></label>
-            <label><span>Status</span><select id="codeExplorerAdminStatusFilter"><option value="all">All Students</option><option value="not-started">Not Started</option><option value="in-progress">In Progress</option><option value="completed">All Topics Completed</option><option value="certified">Has Certificate</option></select></label>
-            <label><span>Sort</span><select id="codeExplorerAdminSort"><option value="section">Section, then Name</option><option value="progress">Highest Loaded Progress</option><option value="recent">Most Recent Loaded Activity</option><option value="xp">Highest XP</option></select></label>
+            <label><span>Course</span><select id="codeExplorerAdminCourseFilter"><option value="all">All Courses</option><option value="html">HTML Only</option><option value="css">CSS Only</option><option value="js">JavaScript Only</option></select></label>
+            <label><span>Status</span><select id="codeExplorerAdminStatusFilter"><option value="all">All Students</option><option value="no-certificate">No Certificate</option><option value="no-completed-course">No 100% Course</option><option value="certified">Has Certificate</option><option value="not-started">Not Started</option><option value="in-progress">In Progress</option><option value="completed">Completed (Selected Course/s)</option><option value="all-completed">All 3 Courses Completed</option></select></label>
+            <label><span>Sort</span><select id="codeExplorerAdminSort"><option value="section">Section, then Name</option><option value="name-az">Name A–Z</option><option value="name-za">Name Z–A</option><option value="progress">Highest Loaded Progress</option><option value="progress-low">Lowest Loaded Progress</option><option value="cert-low">Fewest Certificates</option><option value="cert-high">Most Certificates</option><option value="recent">Most Recent Loaded Activity</option><option value="xp">Highest XP</option></select></label>
           </div>
           <p id="codeExplorerAdminStatus" class="helper-note" role="status">Open this tab or click Refresh Progress to load student Code Explorer activity.</p>
 
           <div class="code-explorer-admin-table-wrap">
             <table class="code-explorer-admin-table">
-              <thead><tr><th>Student</th><th>Section</th><th>HTML</th><th>CSS</th><th>JavaScript</th><th>XP</th><th>Certificates</th><th>Last Explorer Activity</th><th>Details</th></tr></thead>
+              <thead><tr><th>Student</th><th>Section</th><th data-explorer-course="html">HTML</th><th data-explorer-course="css">CSS</th><th data-explorer-course="js">JavaScript</th><th>XP</th><th>Certificates</th><th>Last Explorer Activity</th><th>Details</th></tr></thead>
               <tbody id="codeExplorerAdminTableBody"></tbody>
             </table>
           </div>
@@ -5545,11 +5574,12 @@ https://example.com/song3.mp3"></textarea>
         </div>
         <button id="adminStudentProjectsNextBtn" class="admin-student-nav-btn admin-student-nav-next" type="button" aria-label="Next student" title="Next student (Right arrow)" disabled>Next <span aria-hidden="true">→</span></button>
       </nav>
+      <label class="g8v124-tracker-search"><span aria-hidden="true">⌕</span><input id="g8v124ProjectSearch" type="search" placeholder="Find a project…" aria-label="Find a project in this student’s list"></label>
       <div id="adminStudentProjectsList" class="admin-student-projects-list"></div>
     </div>
   </div>
 
-  <div id="adminProjectViewerOverlay" class="student-auth-overlay admin-project-viewer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminProjectViewerTitle">
+  <div id="adminProjectViewerOverlay" class="student-auth-overlay admin-project-viewer-overlay hidden" data-v124-view="split" role="dialog" aria-modal="true" aria-labelledby="adminProjectViewerTitle">
     <div class="admin-project-viewer-card" role="document">
       <div class="admin-project-viewer-header">
         <div>
@@ -5560,6 +5590,14 @@ https://example.com/song3.mp3"></textarea>
         <button id="closeAdminProjectViewerBtn" class="icon-btn" type="button" aria-label="Close project viewer">×</button>
       </div>
 
+      <div id="g8v124LoadState" role="status" hidden></div>
+      <nav class="g8v124-view-modes" aria-label="Workspace layout">
+        <button type="button" data-v124-mode="split" aria-label="Side by side" title="Side by side">▥ <span>Split</span></button>
+        <button type="button" data-v124-mode="vertical" aria-label="Vertical split" title="Vertical split">▤ <span>Stack</span></button>
+        <button type="button" data-v124-mode="code">&lt;/&gt; <span>Code</span></button>
+        <button type="button" data-v124-mode="preview">▣ <span>Preview</span></button>
+        <button type="button" data-v124-mode="assessment">✓ <span>Assessment</span></button>
+      </nav>
       <div class="admin-project-viewer-toolbar" aria-label="Project viewer controls">
         <label class="admin-project-viewer-select-wrap">
           Activity / project part
@@ -5574,10 +5612,10 @@ https://example.com/song3.mp3"></textarea>
           <button class="ghost-btn" type="button" data-admin-viewer-lang="css">CSS</button>
           <button class="ghost-btn" type="button" data-admin-viewer-lang="js">JavaScript</button>
         </div>
-        <button id="adminProjectViewerRunBtn" class="primary-btn" type="button">▶ Run Preview</button>
-        <button id="adminProjectViewerDownloadZipBtn" class="ghost-btn admin-project-download-zip-btn" type="button" title="Download all HTML, CSS, and JavaScript files saved in this selected project">⬇ Download ZIP</button>
-        <button id="adminProjectViewerFullCodeBtn" class="ghost-btn" type="button">⛶ Full Code</button>
-        <button id="adminProjectViewerFullPreviewBtn" class="ghost-btn" type="button">⛶ Full Preview</button>
+        <button id="adminProjectViewerRunBtn" class="primary-btn" type="button">▶ <span>Run</span></button>
+        <button id="adminProjectViewerDownloadZipBtn" class="ghost-btn admin-project-download-zip-btn" type="button" title="Download all HTML, CSS, and JavaScript files saved in this selected project" aria-label="Download ZIP"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>ZIP</span></button>
+        <button id="adminProjectViewerFullCodeBtn" class="ghost-btn" type="button" aria-label="Full code" title="Full code"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/></svg><span>Code</span></button>
+        <button id="adminProjectViewerFullPreviewBtn" class="ghost-btn" type="button" aria-label="Full preview" title="Full preview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></svg><span>Output</span></button>
       </div>
 
       <div class="admin-project-viewer-body">
@@ -5596,7 +5634,7 @@ https://example.com/song3.mp3"></textarea>
             <strong>Output Preview</strong>
             <small id="adminProjectViewerPreviewNote">Runs inside this viewer only.</small>
           </div>
-          <iframe id="adminProjectViewerFrame" class="admin-project-viewer-frame" title="Student project output preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+          <iframe id="adminProjectViewerFrame" class="admin-project-viewer-frame" title="Student project output preview" sandbox="allow-scripts allow-forms allow-popups"></iframe>
         </section>
       </div>
 
@@ -5733,7 +5771,7 @@ https://example.com/song3.mp3"></textarea>
         </div>
         <div id="adminProjectFullscreenPreviewStage" class="admin-project-fullscreen-preview-stage" aria-label="Desktop monitor preview stage">
           <div id="adminProjectFullscreenDesktopCanvas" class="admin-project-fullscreen-desktop-canvas">
-            <iframe id="adminProjectFullscreenFrame" class="admin-project-fullscreen-frame" title="Student project full desktop output preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+            <iframe id="adminProjectFullscreenFrame" class="admin-project-fullscreen-frame" title="Student project full desktop output preview" sandbox="allow-scripts allow-forms allow-popups"></iframe>
           </div>
         </div>
       </div>
@@ -7110,7 +7148,7 @@ https://example.com/song3.mp3"></textarea>
   routeObserver.observe(home,{attributes:true,attributeFilter:['class']});
 })();
 </script>
-  <script src="script.js?v=20270102-v121-music-polish"></script>
+  <script src="script.js?v=20270102-v127-rubric-evidence"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>
