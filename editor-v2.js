@@ -2061,7 +2061,7 @@ function scoreCurrentProjectAgainstRubric(rubric){
  const checkedAt=new Date().toISOString(), studentName=String(state.profile?.name||state.profile?.fullName||state.profile?.studentName||(state.guest?'Guest / Practice Mode':'Student')), studentId=String(state.profile?.studentId||state.profile?.studentIdNormalized||state.profile?.id||''), section=String(state.profile?.section||state.profile?.gradeSection||'');
  const result=engine.assess(state.code,rubric);result.assessmentFingerprint=engine.fingerprint(state.code,rubric);
  const meta={studentId,studentName,section,projectName:state.name,activityId:String(rubric.id||''),activityTitle:String(rubric.title||'Selected rubric'),checkedAt};
- return {record:{...result,...meta,recordMeta:meta,passingScore:Number(rubric.passingScore)||75,grader:'shared-v131-evidence',gradingNote:'Source and inert layout evidence with labeled estimates; live output may differ.'}};
+ return {record:{...result,...meta,recordMeta:meta,passingScore:Number(rubric.passingScore)||75,grader:'shared-v132-evidence',gradingNote:'Source and inert layout evidence with labeled estimates; live output may differ.'}};
 }
 
 function assistantAllowed(key){
