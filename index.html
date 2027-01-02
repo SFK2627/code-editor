@@ -5642,8 +5642,8 @@ https://example.com/song3.mp3"></textarea>
         <div class="admin-project-result-check-header">
           <div>
             <p class="section-kicker">Admin Result Check</p>
-            <h3>Run Result / Recheck Score</h3>
-            <p class="muted-text">Choose the rubric you want to use, run the student's saved project, and compare the fresh score with the recorded score. Nothing is overwritten until you explicitly save it.</p>
+            <h3>Automatic Admin Recheck</h3>
+            <p class="muted-text">Automatically checks saved source against the selected rubric. Save only when you approve the score.</p>
           </div>
           <span id="adminProjectResultCheckStatus" class="admin-project-result-check-status">Ready</span>
         </div>
@@ -5652,7 +5652,7 @@ https://example.com/song3.mp3"></textarea>
             Rubric to use
             <select id="adminProjectRubricSelect"></select>
           </label>
-          <button id="adminProjectCheckResultBtn" class="primary-btn" type="button">✓ Check Result</button>
+          <button id="adminProjectCheckResultBtn" class="primary-btn" type="button">↻ Recheck</button>
           <button id="adminProjectSaveOfficialScoreBtn" class="ghost-btn" type="button" disabled>Save as Official Score</button>
         </div>
         <div class="admin-project-score-compare" aria-label="Recorded and rechecked score comparison">
@@ -5670,7 +5670,7 @@ https://example.com/song3.mp3"></textarea>
         <div id="adminProjectResultCheckOutput" class="admin-project-result-check-output">
           <div class="admin-project-result-empty">
             <strong>No admin recheck yet.</strong>
-            <p>Select a rubric, then click Check Result. The fresh score is only a preview until you save it as official.</p>
+            <p>Choose the applicable rubric if none is assigned. The score appears automatically.</p>
           </div>
         </div>
       </section>
@@ -5679,8 +5679,8 @@ https://example.com/song3.mp3"></textarea>
         <div class="admin-project-ai-review-header">
           <div>
             <p class="section-kicker">Smart Rubric Judge</p>
-            <h3>Score with Rubric + Output</h3>
-            <p class="muted-text">Teacher-triggered only. Gemini reads the rubric, student code, and visible output summary, then gives criterion-based scoring.</p>
+            <h3>Optional AI Refinement</h3>
+            <p class="muted-text">Teacher-triggered only. Gemini reviews uncertain criteria using saved source; it does not run or verify output.</p>
           </div>
           <span id="adminAiReviewStatus" class="admin-ai-review-status">Not reviewed</span>
         </div>
@@ -5693,7 +5693,7 @@ https://example.com/song3.mp3"></textarea>
         <div id="adminAiReviewOutput" class="admin-ai-review-output">
           <div class="admin-ai-empty">
             <strong>No smart review yet.</strong>
-            <p>Run the project preview first, then click Smart Review. The result will stay teacher-controlled.</p>
+            <p>Local score is available first. Smart Review is optional.</p>
           </div>
         </div>
       </section>
@@ -7148,7 +7148,8 @@ https://example.com/song3.mp3"></textarea>
   routeObserver.observe(home,{attributes:true,attributeFilter:['class']});
 })();
 </script>
-  <script src="script.js?v=20270102-v127-rubric-evidence"></script>
+  <script src="g8-rubric-assessment-v129.js"></script>
+  <script src="script.js?v=20270102-v129-auto-rubric"></script>
 <script defer src="g8code-v71-student-polish.js?v=20261231-v86-mobile-playlist"></script>
   <script src="student-home-refined-v35.js?v=20261228-1"></script>
   <script src="student-home-v36.js?v=20261228-v36"></script>

@@ -1058,7 +1058,7 @@ async function signInStudent(){
  }finally{studioStudentLoginBusy=false;if(btn?.isConnected){btn.disabled=false;btn.textContent='Sign in'}}
 }
 async function listProjects(){if(!requireAccount('Project library'))return;openDialog('My G8Code Projects','<p class="subtext">Loading your saved code projects…</p>',[{label:'Close',action:closeDialog}]);try{const snap=await projectsRef().orderBy('updatedAt','desc').limit(70).get().catch(()=>projectsRef().limit(70).get());state.projects=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.projectType!=='wireframe');renderProjectsModal()}catch(err){$('dialogContent').innerHTML=`<p>${escapeHTML(err.message)}</p>`}}
-function renderProjectsModal(){const rows=state.projects.length?state.projects.map(p=>`<div class="record-row"><div class="record-title"><strong>${escapeHTML(p.name||'Untitled Project')}</strong><small>${escapeHTML(p.activityTitle||p.petaActivityTitle||'HTML · CSS · JS')} · ${p.lastResult?`Rubric score ${p.lastResult.score??'?'} / ${p.lastResult.possible??'?'}`:p.studioPracticeCheck?`Practice ${p.studioPracticeCheck.score??'?'}/${p.studioPracticeCheck.checkedMax??'?'} · not official`:'In progress'}</small></div><button data-project-open="${escapeHTML(p.id)}">Open</button></div>`).join(''):'<p class="subtext">No code projects found. Create your first project in Studio V2.</p>';$('dialogContent').innerHTML=`<div class="record-list">${rows}</div>`;$('dialogFooter').innerHTML='';const cancel=document.createElement('button');cancel.className='secondary';cancel.textContent='Close';cancel.onclick=closeDialog;const create=document.createElement('button');create.className='primary';create.textContent='New project';create.onclick=()=>{closeDialog();newProject()};$('dialogFooter').append(cancel,create)}
+function renderProjectsModal(){const rows=state.projects.length?state.projects.map(p=>`<div class="record-row"><div class="record-title"><strong>${escapeHTML(p.name||'Untitled Project')}</strong><small>${escapeHTML(p.activityTitle||p.petaActivityTitle||'HTML · CSS · JS')} · ${p.lastResult?`Rubric score ${p.lastResult.score??'?'} / ${p.lastResult.possible??'?'}`:p.studioPracticeCheck?`${p.studioPracticeCheck.needsReview?'Practice · Needs teacher review':`Practice ${p.studioPracticeCheck.score??'?'}/${p.studioPracticeCheck.possible??p.studioPracticeCheck.checkedMax??'?'} · not official`}`:'In progress'}</small></div><button data-project-open="${escapeHTML(p.id)}">Open</button></div>`).join(''):'<p class="subtext">No code projects found. Create your first project in Studio V2.</p>';$('dialogContent').innerHTML=`<div class="record-list">${rows}</div>`;$('dialogFooter').innerHTML='';const cancel=document.createElement('button');cancel.className='secondary';cancel.textContent='Close';cancel.onclick=closeDialog;const create=document.createElement('button');create.className='primary';create.textContent='New project';create.onclick=()=>{closeDialog();newProject()};$('dialogFooter').append(cancel,create)}
 // One-time same-tab handoff from My Projects: eliminates the extra full-document
 // round-trip before the editor can render, while revalidating against Firestore.
 const STUDIO_PROJECT_HANDOFF_KEY='g8code.studio.projectHandoff.v1';
@@ -1116,7 +1116,7 @@ async function loadProject(id){
  }finally{if(startup)document.body.classList.remove('studio-loading-project');}
 }
 
-function currentSavePayload(){const current=state.code;const key=state.project?.selectedActivityId||'scratch';const preserve={...((state.project?.codeByActivity)||{})};preserve[key]={...clone(current),html:current.pages[current.activeHtmlPage]||'',css:current.cssFiles[current.activeCssFile]||'',js:current.jsFiles[current.activeJsFile]||''};return {projectType:'code',name:state.name||'Untitled Project',nameLower:(state.name||'Untitled Project').toLowerCase(),status:state.project?.status||'in-progress',codeByActivity:preserve,selectedActivityId:state.project?.selectedActivityId||'',activityTitle:state.project?.activityTitle||'',petaActivityId:state.project?.petaActivityId||'',petaActivityTitle:state.project?.petaActivityTitle||'',isPetaProject:state.project?.isPetaProject===true,fileNames:{html:current.activeHtmlPage,css:current.activeCssFile,js:current.activeJsFile},runCount:state.project?.runCount||0,...(state.lastPracticeCheck?{studioPracticeCheck:clone(state.lastPracticeCheck)}:{}),...(state.lastAutoResult?{lastResult:clone(state.lastAutoResult),status:state.lastAutoResult.passed?'passed':'checked'}:{})}}
+function currentSavePayload(){const current=state.code;const key=state.project?.selectedActivityId||'scratch';const preserve={...((state.project?.codeByActivity)||{})};preserve[key]={...clone(current),html:current.pages[current.activeHtmlPage]||'',css:current.cssFiles[current.activeCssFile]||'',js:current.jsFiles[current.activeJsFile]||''};return {projectType:'code',name:state.name||'Untitled Project',nameLower:(state.name||'Untitled Project').toLowerCase(),...(!state.projectId?{status:'in-progress'}:{}),codeByActivity:preserve,selectedActivityId:state.project?.selectedActivityId||'',activityTitle:state.project?.activityTitle||'',petaActivityId:state.project?.petaActivityId||'',petaActivityTitle:state.project?.petaActivityTitle||'',isPetaProject:state.project?.isPetaProject===true,fileNames:{html:current.activeHtmlPage,css:current.activeCssFile,js:current.activeJsFile},runCount:state.project?.runCount||0,...(state.lastPracticeCheck?{studioPracticeCheck:clone(state.lastPracticeCheck)}:{}),...(state.lastAutoResult?{lastResult:clone(state.lastAutoResult),status:state.lastAutoResult.passed?'passed':'checked'}:{})}}
 // Studio V2 and the original G8Code app intentionally share the same project
 // collection AND My Projects index/cache format. Do not create a V2-only library.
 const LEGACY_PROJECT_CACHE_TTL_MS=6*60*60*1000;
@@ -1211,6 +1211,8 @@ async function saveProject({quiet=false}={}){
  status('Saving to G8Code My Projects…');
  const uid=state.auth.uid;
  try{
+  if(state.lastAutoResult){const rubric=state.activities.find(a=>String(a.id)===String(state.lastAutoResult.activityId));if(!rubric||!window.G8RubricAssessment||state.lastAutoResult.assessmentFingerprint!==window.G8RubricAssessment.fingerprint(state.code,rubric)||String(state.project?.selectedActivityId||'')!==String(rubric.id))state.lastAutoResult=null;}
+  const newProjectId=!state.projectId;
   if(!state.projectId)state.projectId='studio-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
   const id=state.projectId, payload=currentSavePayload();
   const savingRevision=state.changeRevision||0;
@@ -1219,10 +1221,21 @@ async function saveProject({quiet=false}={}){
   const write={...payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
    ...(existsBefore?{}:{createdAt:firebase.firestore.FieldValue.serverTimestamp()})};
   if(!window.G8ProjectEpochs)throw Error('Project version module unavailable. Reload the app.');
+  let preserved=null;
+  if(newProjectId&&!write.status)write.status='in-progress';
   await window.G8ProjectEpochs.write(rootPath()[1],uid,state.auth,()=>{
    if(state.auth?.uid!==uid || auth.currentUser?.uid!==uid)throw Error('Project account changed.');
-   return ref.set(write,{mergeFields:Object.keys(write)});
+   if(!write.lastResult)return ref.set(write,{mergeFields:Object.keys(write)});
+   return firebase.firestore().runTransaction(async tx=>{
+    const snap=await tx.get(ref), existing=snap.data()||{};
+    if(state.auth?.uid!==uid||auth.currentUser?.uid!==uid)throw Error('Project account changed.');
+    const teacher=!!(existing.adminScoreAppliedAt||existing.adminScoreAppliedBy||existing.aiScoreAppliedAt||existing.aiScoreAppliedBy||/^admin-/.test(String(existing.lastResult?.source||''))||existing.lastResult?.reviewedByAi);
+    const next={...write};preserved=null;
+    if(teacher){preserved=Object.fromEntries(['lastResult','status','adminScoreAppliedAt','adminScoreAppliedBy','adminScoreRubricId','adminScoreRubricTitle','aiScoreAppliedAt','aiScoreAppliedBy'].filter(k=>existing[k]!==undefined).map(k=>[k,existing[k]]));delete next.lastResult;delete next.status;}
+    tx.set(ref,next,{mergeFields:Object.keys(next)});
+   });
   });
+  if(preserved){delete payload.lastResult;delete payload.status;Object.assign(payload,preserved);}
   // A successful cloud write is the only time we report that My Projects owns
   // the project. Guest drafts and failed writes never reach the shared cache.
   const now=new Date().toISOString();
@@ -1339,7 +1352,7 @@ async function openRubrics(){
  const studentName=String(profile.name||profile.fullName||profile.studentName||[profile.firstName,profile.middleName,profile.lastName].filter(Boolean).join(' ')||(state.guest?'Guest / Practice Mode':'Student')).trim();
  const studentSection=String(profile.section||profile.gradeSection||profile.sectionName||'').trim();
  const current=state.project&&typeof state.project==='object'?state.project:null;
- let displayedResult=current?.lastResult||null;
+ let displayedResult=current?.studioPracticeCheck||current?.lastResult||null;
  openDialog('Check Results',`<div class="v17-results-shell">
   <section class="v17-score-summary" aria-live="polite" aria-atomic="true">
    <div class="v17-student"><span class="v17-avatar" aria-hidden="true">♙</span><div class="v17-student-text"><strong id="v17StudentName">${escapeHTML(studentName)}</strong><span id="v17StudentSection">${escapeHTML(studentSection||(state.guest?'Not signed in':'Section unavailable'))}</span></div></div>
@@ -1347,7 +1360,7 @@ async function openRubrics(){
   </section>
   <section class="v17-check-controls" aria-label="Check current code">
    <label for="rubricSelect">Rubric</label>
-   <div class="v17-check-row"><select id="rubricSelect" title="Choose a current-term rubric" aria-label="Choose a current-term rubric"><option value="">Select a rubric</option></select><button type="button" class="current-check-btn" id="runCurrentRubric">▶ <span>Run &amp; Check Current Code</span></button></div>
+   <div class="v17-check-row"><select id="rubricSelect" title="Choose a current-term rubric" aria-label="Choose a current-term rubric"><option value="">Select a rubric</option></select><button type="button" class="current-check-btn" id="runCurrentRubric">▶ <span>Check Current Code</span></button></div>
   </section>
   <section class="v17-result-details" aria-label="Assessment feedback"><div id="officialResult" role="status"></div><details class="v17-criteria-info" id="v17RubricDisclosure"><summary>View full rubric criteria &amp; scoring guide</summary><div id="rubricDetails"></div></details></section>
  </div>`,[{label:'Close',action:closeDialog}]);
@@ -1371,17 +1384,17 @@ async function openRubrics(){
   const rawScore=record?.score,rawMax=record?.possible;
   const score=rawScore==null?NaN:Number(rawScore),max=rawMax==null?NaN:Number(rawMax);
   const valid=Boolean(record)&&Number.isFinite(score)&&Number.isFinite(max)&&max>=0;
-  $('v17GradeLabel').textContent=valid?'LAST CHECKED':'CURRENT RESULT';
-  $('v17Score').textContent=valid?`${score} / ${max}`:'—';
-  $('v17Percent').textContent=valid&&max>0?`${Math.round(score/max*100)}%`:(valid&&max===0?'0%':'No score yet');
+  $('v17GradeLabel').textContent=valid?(record.needsReview?'INVALID RUBRIC':record.provisional?'ESTIMATED SCORE':'LAST CHECKED'):'CURRENT RESULT';
+  $('v17Score').textContent=valid?(record.needsReview?`— / ${max}`:`${score} / ${max}`):'—';
+  $('v17Percent').textContent=valid&&record.needsReview?'Not a final grade':valid&&max>0?`${Math.round(score/max*100)}%`:(valid&&max===0?'0%':'No score yet');
   $('v17RubricName').textContent=valid?String(record.activityTitle||'Selected rubric'):'No assessment yet';
   $('v17Grade').classList.toggle('v17-has-score',valid);
   if(!valid){resultNode.innerHTML='<div class="v17-empty-state"><span aria-hidden="true">◇</span><strong>No results yet</strong><p>Select a rubric above, then run a check to view your score and feedback.</p></div>';return}
   const results=Array.isArray(record.results)?record.results:[];
   resultNode.innerHTML=`<div class="v17-feedback-head"><strong>Criteria scores &amp; feedback</strong><span>${results.length} ${results.length===1?'criterion':'criteria'}</span></div>
    ${results.length?`<div class="v17-criterion-list">${results.map(item=>{
-    const earned=item.earned??item.score??'—',possible=item.points??item.possible??'—';
-    return `<article class="v17-criterion"><div class="v17-criterion-top"><strong>${escapeHTML(item.title||'Criterion')}</strong><b>${escapeHTML(earned)} <span>/ ${escapeHTML(possible)}</span></b></div>${item.levelLabel?`<span class="v17-level">${escapeHTML(item.levelLabel)}</span>`:''}${item.evidence?`<p>${escapeHTML(item.evidence)}</p>`:''}${item.levelDescription?`<p class="v18-scored-level"><strong>Teacher rubric (${escapeHTML(item.levelLabel||'selected level')}):</strong> ${escapeHTML(item.levelDescription)}</p>`:''}${item.improvement?`<p class="v17-improvement">${escapeHTML(item.improvement)}</p>`:''}${Array.isArray(item.checks)&&item.checks.length?`<details class="v17-code-checks"><summary>Code checks (${item.checks.filter(c=>c.passed).length}/${item.checks.length})</summary>${item.checks.map(c=>`<div>${c.passed?'✓':'!'} ${escapeHTML(c.label||'Check')}${c.filename?` — ${escapeHTML(c.filename)}:${escapeHTML(c.line||1)}`:''}</div>`).join('')}</details>`:''}</article>`}).join('')}</div>`:'<p class="v17-note">No criterion-level details are available for this result.</p>'}
+    const earned=item.needsReview?'—':(item.earned??item.score??'—'),possible=item.points??item.possible??'—';
+    return `<article class="v17-criterion"><div class="v17-criterion-top"><strong>${escapeHTML(item.title||'Criterion')}</strong><b>${escapeHTML(earned)} <span>/ ${escapeHTML(possible)}</span></b></div>${item.levelLabel?`<span class="v17-level">${escapeHTML(item.levelLabel)}</span>`:''}${item.provisional?'<p class="v17-note">Estimated · source evidence only</p>':''}${item.evidence?`<p>${escapeHTML(item.evidence)}</p>`:''}${item.levelDescription?`<p class="v18-scored-level"><strong>Teacher rubric (${escapeHTML(item.levelLabel||'selected level')}):</strong> ${escapeHTML(item.levelDescription)}</p>`:''}${item.improvement?`<p class="v17-improvement">${escapeHTML(item.improvement)}</p>`:''}${Array.isArray(item.checks)&&item.checks.length?`<details class="v17-code-checks"><summary>Code checks (${item.checks.filter(c=>c.passed).length}/${item.checks.length})</summary>${item.checks.map(c=>`<div>${c.passed?'✓':'!'} ${escapeHTML(c.label||'Check')}${c.filename?` — ${escapeHTML(c.filename)}${c.line>0?':'+Number(c.line):''}`:''}</div>`).join('')}</details>`:''}</article>`}).join('')}</div>`:'<p class="v17-note">No criterion-level details are available for this result.</p>'}
    ${record.feedback?`<p class="v17-overall-feedback">${escapeHTML(record.feedback)}</p>`:''}`;
  }
  // Render the exact rubric criteria saved by the teacher, including each
@@ -1430,20 +1443,19 @@ async function openRubrics(){
   const selected=options.find(a=>String(a.id)===rubricSelect.value);
   if(!selected){toast('Select a rubric first.','error');rubricSelect.focus();return}
   if(checkButton.disabled)return;
-  runPreview();
-  const assessment=scoreCurrentProjectAgainstRubric(selected); // Original numerical grading algorithm.
+  let assessment;try{assessment=scoreCurrentProjectAgainstRubric(selected);}catch(err){toast(err.message,'error');return;}
   displayedResult=assessment.record;
   renderResult(displayedResult);renderRubric();
   $('dialogContent').scrollTop=0; // Sticky grade is in view before cloud persistence.
   state.lastPracticeCheck=assessment.record;
-  state.lastAutoResult=assessment.record;
-  state.project={...(state.project||{}),selectedActivityId:String(selected.id),activityTitle:String(selected.title||'Rubric'),lastResult:assessment.record,status:assessment.record.passed?'passed':'checked'};
+  state.lastAutoResult=assessment.record.needsReview?null:assessment.record;
+  state.project={...(state.project||{}),selectedActivityId:String(selected.id),activityTitle:String(selected.title||'Rubric')};
   setDirty();
   checkButton.disabled=true;
   try{
    if(!state.guest&&state.auth&&state.profile){
     const saved=await saveProject({quiet:true});
-    if(saved){state.projects=state.projects.filter(p=>p.id!==state.projectId).concat([{...state.project,id:state.projectId}]);renderResult(displayedResult);renderResultQuick();toast('Rubric result saved · My Projects updated')}
+    if(saved){state.projects=state.projects.filter(p=>p.id!==state.projectId).concat([{...state.project,id:state.projectId}]);renderResult(displayedResult);renderResultQuick();toast(displayedResult.needsReview?'Practice evidence saved · Teacher review required':'Rubric check saved · Official teacher score preserved')}
     else toast('Score is visible locally, but cloud save failed. Save again to sync My Projects.','error');
    }else{safeLocalDraft();toast('Guest result calculated locally. Sign in to save the result to My Projects.')}
   }finally{if($('runCurrentRubric')===checkButton)checkButton.disabled=false}
@@ -2044,126 +2056,14 @@ let studioInboxPreviewController=new AbortController();
 // G8Code result schema and rubric point levels. Subjective design criteria use
 // measurable proxies, so these are automated judgments, not teacher verification.
 function scoreCurrentProjectAgainstRubric(rubric){
- const htmlFiles=Object.entries(state.code.pages||{}),cssFiles=Object.entries(state.code.cssFiles||{}),jsFiles=Object.entries(state.code.jsFiles||{});
- const html=htmlFiles.map(x=>x[1]).join('\n'),css=cssFiles.map(x=>x[1]).join('\n'),js=jsFiles.map(x=>x[1]).join('\n');
- const allFiles=[...htmlFiles,...cssFiles,...jsFiles];
- const parsed=htmlFiles.map(([filename,source])=>({filename,doc:new DOMParser().parseFromString(source,'text/html')}));
- const bodyText=parsed.map(p=>p.doc.body?.textContent||'').join(' ').replace(/\s+/g,' ').trim();
- const allText=(html+'\n'+css+'\n'+js).replace(/\s+/g,'');
- const htmlLower=html.toLowerCase(),cssLower=css.toLowerCase(),jsLower=js.toLowerCase(),visibleLower=bodyText.toLowerCase();
- const clamp01=x=>Math.max(0,Math.min(1,Number(x)||0));
- const labelMap={excellent:'Excellent',good:'Good',fair:'Fair',needsImprovement:'Needs Improvement'};
- const locate=(pattern,sourceFiles=allFiles)=>{
-  for(const [filename,source] of sourceFiles){const re=pattern instanceof RegExp?new RegExp(pattern.source,pattern.flags.replace('g','')):new RegExp(String(pattern),'i');const match=re.exec(String(source));if(match){const at=match.index||0;const line=String(source).slice(0,at).split('\n').length;return {filename,line,excerpt:(String(source).split('\n')[line-1]||'').trim().slice(0,110)}}}return null;
- };
- const criteria=[];let score=0,possible=0;
- const noCode=!allText.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g,'').trim();
- const allTags=htmlFiles.flatMap(([filename,source])=>htmlTokens(source).filter(t=>!t.comment).map(t=>({...t,filename})));
- const tagErrors=allTags.filter(t=>t.issue);
- const domHas=selector=>parsed.some(p=>{try{return !!p.doc.querySelector(selector)}catch{return false}});
- const cssRules=(css.match(/[^{}]+\{[^{}]*\}/g)||[]).length;
- const cssProps=new Set([...css.matchAll(/(?:^|[;{\s])([a-z][\w-]*)\s*:\s*[^;{}]+/gim)].map(m=>m[1].toLowerCase()));
- const useCss=cssProps.size>0||/<style\b[^>]*>[\s\S]*?:[\s\S]*?<\/style>/i.test(html)||/\bstyle\s*=\s*["'][^"']*:/i.test(html);
- const mark=(checks,label,ok,regex,sourceFiles=allFiles,weight=1)=>checks.push({label,ok:clamp01(ok),loc:regex?locate(regex,sourceFiles):null,weight});
- for(const criterion of rubric.criteria||[]){
-  const name=String(criterion.title||criterion.name||'Untitled criterion');
-  const rule=String(criterion.rule||'smart_rubric').trim().toLowerCase();
-  const target=String(criterion.target||'').trim();
-  const levels=criterion.levels&&typeof criterion.levels==='object'?criterion.levels:{};
-  const levelPoints=Object.values(levels).map(l=>Number(l?.points)).filter(Number.isFinite);
-  const max=Math.max(0,Number(criterion.points)||Number(criterion.maxPoints)||Math.max(0,...levelPoints,1));
-  possible+=max;
-  const descriptions=Object.values(levels).map(x=>String(x?.description||'')).join(' ');
-  const text=[name,criterion.description||'',target,descriptions].join(' ').toLowerCase();
-  const checks=[];
-  const add=(label,ok,regex,files,weight)=>mark(checks,label,ok,regex,files,weight);
-  const exact=(source)=>target?String(source).toLowerCase().includes(target.toLowerCase()):false;
-  switch(rule){
-   case 'html_contains':add(`Required HTML: ${target||'specified text'}`,exact(html),null,htmlFiles);break;
-   case 'css_contains':add(`Required CSS: ${target||'specified style'}`,exact(css),null,cssFiles);break;
-   case 'js_contains':add(`Required JS: ${target||'specified code'}`,exact(js),null,jsFiles);break;
-   case 'output_contains':add(`Required visible output: ${target}`,exact(bodyText),null,htmlFiles);break;
-   case 'full_html_structure':{
-    for(const [label,re] of [['DOCTYPE',/<!doctype\s+html/i],['html',/<html\b/i],['head',/<head\b/i],['title',/<title\b/i],['body',/<body\b/i],['closing body',/<\/body\s*>/i],['closing html',/<\/html\s*>/i]])add(label,re.test(html),re,htmlFiles);
-    break;
-   }
-   case 'has_semantic_tags':add('Semantic HTML elements',Math.min(1,(html.match(/<(header|nav|main|section|article|aside|footer|figure)\b/gi)||[]).length/2),/<(?:header|nav|main|section|article|aside|footer|figure)\b/i,htmlFiles);break;
-   case 'balanced_html_tags':add('Matching open and close HTML tags',allTags.length?1-tagErrors.length/Math.max(3,allTags.length):0,/<[a-z]/i,htmlFiles);break;
-   case 'output_has_visible_text':add('Visible readable output',Math.min(1,bodyText.length/20),/<(?:p|h[1-6]|main|body)\b/i,htmlFiles);break;
-   case 'has_heading':add('Heading',domHas('h1,h2,h3,h4,h5,h6'),/<h[1-6]\b/i,htmlFiles);break;
-   case 'has_paragraph':add('Paragraph',domHas('p'),/<p\b/i,htmlFiles);break;
-   case 'has_button':add('Button',domHas('button'),/<button\b/i,htmlFiles);break;
-   case 'has_link':add('Link',domHas('a[href]'),/<a\b/i,htmlFiles);break;
-   case 'has_button_or_link':add('Button or link',domHas('button,a[href]'),/<(?:button|a)\b/i,htmlFiles);break;
-   case 'has_image':add('Image',domHas('img[src]'),/<img\b/i,htmlFiles);break;
-   case 'has_list':add('HTML list',domHas('ul,ol'),/<(?:ul|ol)\b/i,htmlFiles);break;
-   case 'uses_css_property':add('CSS properties',target?exact(css):Math.min(1,cssProps.size/3),/[\w-]+\s*:/i,cssFiles);break;
-   case 'uses_event_listener':add('JavaScript event listener',/addEventListener\s*\(|\bonclick\s*=/i.test(js+html),/addEventListener\s*\(|\bonclick\s*=/i,[...jsFiles,...htmlFiles]);break;
-   case 'js_changes_page':add('JavaScript modifies output',/(textContent|innerHTML|innerText|classList|style\.|appendChild|setAttribute)/i.test(js),/(textContent|innerHTML|classList|style\.)/i,jsFiles);break;
-   case 'no_runtime_error':{let ok=1;try{if(js.trim())new Function(js)}catch{ok=0}add('JavaScript syntax',ok,/function|const|let/i,jsFiles);break;}
-   case 'minimum_effort':add('Substantial completed code',Math.min(1,allText.length/120),/<html\b|\{/i,allFiles);break;
-  }
-  if(!checks.length){
-   // Smart rubric: inspect actual requirements, rather than assigning the
-   // same automatic score to every vague/unrecognized criterion.
-   if(/html|structure|doctype|document|proper tags/.test(text)){
-    add('HTML document structure',[/<!doctype\s+html/i,/<html\b/i,/<head\b/i,/<body\b/i,/<\/html\s*>/i].filter(re=>re.test(html)).length/5,/<html\b/i,htmlFiles,2);
-    add('Matching HTML tags',allTags.length?1-tagErrors.length/Math.max(3,allTags.length):0,/<html\b/i,htmlFiles);
-   }
-   if(/semantic|header|footer|main|article|nav|section/.test(text))add('Semantic structure',Math.min(1,(html.match(/<(header|footer|main|article|nav|section|aside)\b/gi)||[]).length/3),/<(?:header|footer|main|article|nav|section)\b/i,htmlFiles,2);
-   if(/heading|title/.test(text))add('Headings and titles',domHas('h1,h2,h3,h4,h5,h6')||/<title\s*>[^<]+/i.test(html),/<(?:h[1-6]|title)\b/i,htmlFiles);
-   if(/paragraph|readable|text|content|complet|detail|information|organiz/.test(text))add('Visible page content',Math.min(1,bodyText.length/100),/<(?:p|h[1-6]|li)\b/i,htmlFiles,2);
-   if(/image|picture|photo|gallery|media/.test(text))add('Image with source and alternative text',domHas('img[src][alt]'),/<img\b/i,htmlFiles);
-   if(/link|hyperlink|navigation/.test(text))add('Working anchor destinations',domHas('a[href]'),/<a\b/i,htmlFiles);
-   if(/list|bullet|number/.test(text))add('HTML lists',domHas('ul,ol'),/<(?:ul|ol)\b/i,htmlFiles);
-   if(/table/.test(text))add('HTML table',domHas('table tr td,table tr th'),/<table\b/i,htmlFiles);
-   if(/form|input/.test(text))add('Form elements',domHas('form,input,textarea,select'),/<(?:form|input)\b/i,htmlFiles);
-   if(/\b(?:css|style|styles|styling|design|visual|fonts?|colors?|background|margins?|paddings?|borders?|box-shadow|responsive)\b/.test([name,criterion.description||'',target].join(' ').toLowerCase())){
-    add('Styling declarations',Math.min(1,cssProps.size/7),/[a-z-]+\s*:\s*[^;{}]+/i,cssFiles,2);
-    add('Layout and visual styling',Math.min(1,([/\b(display|grid|flex|width|max-width|gap|margin|padding)\s*:/i,/\b(color|background|border|box-shadow)\s*:/i,/\b(font-family|font-size|font-weight|line-height|text-align)\s*:/i].filter(re=>re.test(css)).length)/3),/\b(?:display|background|font-size|padding|color)\s*:/i,cssFiles);
-    if(/responsive|media quer|mobile/.test(text))add('Responsive styles',/@media\s*\(/i.test(css),/@media\s*\(/i,cssFiles,2);
-   }
-   if(/\b(?:javascript|js|script(?:ing)?|interactive|interactivity|functions?|event handlers?|onclick|addEventListener)\b/.test([name,criterion.description||'',target].join(' ').toLowerCase())){
-    add('JavaScript code',Math.min(1,js.replace(/\s/g,'').length/75),/function|const|let|addEventListener/i,jsFiles);
-    add('Working interactive behavior',/(addEventListener\s*\(|\bonclick\s*=|textContent|classList|innerHTML)/i.test(js+html),/addEventListener\s*\(|textContent|classList|onclick/i,[...jsFiles,...htmlFiles],2);
-   }
-   for(const word of ['mission','vision','identity','core values','environment','about','contact'])if(text.includes(word))add(`Required ${word} content`,visibleLower.includes(word),new RegExp(word.replace(/\s+/g,'\\s+'),'i'),htmlFiles,2);
-   if(!checks.length){
-    add('Meaningful HTML content',Math.min(1,bodyText.length/60),/<(?:h[1-6]|p|section|main)\b/i,htmlFiles,2);
-    add('Organized HTML elements',Math.min(1,parsed.reduce((n,p)=>n+p.doc.body.querySelectorAll('*').length,0)/8),/<(?:div|section|p|main|h[1-6])\b/i,htmlFiles);
-    add('Readable code and structure',allText.length?Math.min(1,(allText.length/200)*(tagErrors.length?0.6:1)):0,/<html\b/i,htmlFiles);
-   }
-  }
-  const totalWeight=checks.reduce((n,c)=>n+c.weight,0)||1;
-  const progress=noCode?0:clamp01(checks.reduce((n,c)=>n+c.ok*c.weight,0)/totalWeight);
-  const levelKey=progress>=.9?'excellent':progress>=.65?'good':progress>=.35?'fair':'needsImprovement';
-  const fallback={excellent:max,good:Math.round(max*.75),fair:Math.round(max*.5),needsImprovement:0};
-  const level=levels[levelKey]||{};
-  const earned=Math.max(0,Math.min(max,Number.isFinite(Number(level.points))?Number(level.points):fallback[levelKey]));
-  score+=earned;
-  const successes=checks.filter(c=>c.ok>=.65),missing=checks.filter(c=>c.ok<.65);
-  const references=[...new Map(successes.filter(c=>c.loc).map(c=>[c.loc.filename+':'+c.loc.line,c.loc])).values()].slice(0,3);
-  const evidence=successes.length?successes.slice(0,4).map(c=>c.label).join('; ')+'.':'No required evidence detected in current project.';
-  const improvement=missing.length?'Improve: '+missing.slice(0,4).map(c=>c.label).join(', ')+'.':'Detected requirements satisfied; review your overall visual presentation.';
-  criteria.push({...criterion,title:name,earned,points:max,progress,levelKey,levelLabel:level.label||labelMap[levelKey],levelDescription:String(level.description||''),passed:progress>=.65,evidence:references.map(r=>`${r.filename}, line ${r.line}: ${r.excerpt}`).join(' · ')||evidence,improvement,checks:checks.map(c=>({label:c.label,passed:c.ok>=.65,progress:c.ok,filename:c.loc?.filename||'',line:c.loc?.line||0})),file:references[0]?.filename||'',line:references[0]?.line||0});
- }
- score=Math.round(score*100)/100;const percent=possible?Math.round(100*score/possible):0;
- const passingScore=Number(rubric.passingScore)||75;
- const studentName=String(state.profile?.name||state.profile?.fullName||state.profile?.studentName||(state.guest?'Guest / Practice Mode':'Student'));
- const studentId=String(state.profile?.studentId||state.profile?.studentIdNormalized||state.profile?.id||'');
- const section=String(state.profile?.section||state.profile?.gradeSection||'');
- const checkedAt=new Date().toISOString();
- const strengths=criteria.filter(i=>i.passed).slice(0,3).map(i=>i.title);
- const improvements=criteria.filter(i=>!i.passed).slice(0,3).map(i=>i.improvement);
- const feedback=`${percent>=90?'Excellent work!':percent>=75?'Good work!':percent>=60?'Keep improving your work.':'Focus on the missing rubric requirements.'} ${strengths.length?'Strengths: '+strengths.join(', ')+'.':''} ${improvements.join(' ')} Score: ${score}/${possible}.`.trim();
- // Original G8Code gradeActivity/renderResult schema: its My Projects page reads
- // lastResult.score/possible/percent/activityId/results, not V2-only fields.
- const record={score,possible,percent,passed:percent>=passingScore,results:criteria,feedback,activityId:String(rubric.id||''),activityTitle:String(rubric.title||'Selected rubric'),studentId,studentName,section,projectName:state.name,checkedAt,passingScore,recordMeta:{studentId,studentName,section,projectName:state.name,activityId:String(rubric.id||''),activityTitle:String(rubric.title||''),checkedAt},grader:'studio-v2-auto',gradingNote:'Automated source/DOM indicators; visual creativity is estimated from measurable styling. Scores can differ from the original advanced grader.'};
- const headline=`<div class="practice-result-head"><span>RESULT & FEEDBACK · AUTOMATIC RUBRIC SCORE</span><h3>${escapeHTML(studentName)}</h3><p><strong>Activity / Rubric:</strong> ${escapeHTML(record.activityTitle)}</p><p class="practice-result-meta">ID: ${escapeHTML(studentId||'Guest')} · Section: ${escapeHTML(section||'—')} · Project: ${escapeHTML(state.name)} · Checked: ${escapeHTML(checkedAt.slice(0,16).replace('T',' '))}</p></div>`;
- const top=`<div class="practice-score-head"><div><small>RUBRIC SCORE</small><div class="score-number">${escapeHTML(score)} <small>/ ${escapeHTML(possible)}</small></div><p>${escapeHTML(percent)}% · Passing score: ${escapeHTML(passingScore)}%</p></div><span class="practice-badge">${record.passed?'Passed':'Needs Work'}</span></div>`;
- const rows=criteria.map(i=>`<tr><td><strong>${escapeHTML(i.title)}</strong><small>${escapeHTML(i.levelLabel)} · ${escapeHTML(i.evidence)}</small>${i.improvement?`<small>${escapeHTML(i.improvement)}</small>`:''}${i.checks.length?`<details><summary>Code checks (${i.checks.filter(c=>c.passed).length}/${i.checks.length})</summary>${i.checks.map(c=>`<div class="rubric-code-evidence">${c.passed?'✓':'!'} ${escapeHTML(c.label)}${c.filename?` — ${escapeHTML(c.filename)}:${escapeHTML(c.line)}`:''}</div>`).join('')}</details>`:''}</td><td><strong>${escapeHTML(i.earned)} / ${escapeHTML(i.points)}</strong></td></tr>`).join('');
- return {record,html:`<div class="score-result-card practice-result">${headline}${top}<p class="score-caption">Scored against your CURRENT HTML/CSS/JS and the selected teacher rubric. Numerical scores use the rubric's original four-point levels. Visual/creative criteria use automatic styling indicators and may differ from teacher judgment.</p><table class="rubric-table"><thead><tr><th>Rubric criterion, evidence & improvements</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table><p class="subtext">${escapeHTML(feedback)}</p></div>`};
+ const engine=window.G8RubricAssessment;
+ if(!engine)throw Error('Shared rubric checker unavailable. Reload Studio.');
+ const checkedAt=new Date().toISOString(), studentName=String(state.profile?.name||state.profile?.fullName||state.profile?.studentName||(state.guest?'Guest / Practice Mode':'Student')), studentId=String(state.profile?.studentId||state.profile?.studentIdNormalized||state.profile?.id||''), section=String(state.profile?.section||state.profile?.gradeSection||'');
+ const result=engine.assess(state.code,rubric);result.assessmentFingerprint=engine.fingerprint(state.code,rubric);
+ const meta={studentId,studentName,section,projectName:state.name,activityId:String(rubric.id||''),activityTitle:String(rubric.title||'Selected rubric'),checkedAt};
+ return {record:{...result,...meta,recordMeta:meta,passingScore:Number(rubric.passingScore)||75,grader:'shared-v129-source',gradingNote:'Source evidence and labeled estimates; actual output may differ.'}};
 }
+
 function assistantAllowed(key){
  const s=state.root?.studentAssistanceSettings||{};
  // Match the original G8Code defaults: Code Helper is ON unless Admin
