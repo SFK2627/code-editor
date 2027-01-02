@@ -5518,11 +5518,11 @@ https://example.com/song2.mp3"></textarea>
 
         <section id="g8ProjectCenter" class="admin-tab-panel" data-admin-panel="project-center" aria-label="Project Center">
           <div class="pc126-head"><div><h2>Project Center</h2><p id="pc126Summary" role="status">Open to load the saved project index.</p></div><button type="button" id="pc126Sync" class="pc126-icon" title="Check profile changes" aria-label="Check profile changes">↻</button></div>
-          <div class="pc126-filters"><label>Term<select id="pc126Term"><option value="all">All terms</option><option value="TERM_1">First Term</option><option value="TERM_2">Second Term</option><option value="TERM_3">Third Term</option></select></label><label>Section<select id="pc126Section"><option value="all">All sections</option></select></label><label>Rubric / activity<select id="pc126Rubric"><option value="all">All rubrics</option></select></label></div>
+          <div class="pc126-filters"><label>Term<select id="pc126Term"><option value="all">All terms</option><option value="TERM_1">First Term</option><option value="TERM_2">Second Term</option><option value="TERM_3">Third Term</option><option value="__pc133_no_term__">No known term</option></select></label><label>Section<select id="pc126Section"><option value="all">All sections</option></select></label><label>Rubric / activity<select id="pc126Rubric"><option value="all">All projects</option><option value="__pc133_assigned__">All rubrics (assigned only)</option><option value="__pc133_unassigned__">No assigned rubric</option></select></label></div>
           <div class="pc126-tools"><input id="pc126Search" type="search" placeholder="Find student or project" aria-label="Find student or project" autocomplete="off"><details><summary aria-label="More filters">Filters ▾</summary><div class="pc126-filter-extra"><label>Status<select id="pc126Status"><option value="all">All</option><option value="checked">Checked</option><option value="pending">Unchecked</option><option value="missing">No indexed project</option><option value="unknown">Needs verification</option></select></label><label>Type<select id="pc126Type"><option value="all">All types</option><option value="code">Code</option><option value="wireframe">Wireframe</option></select></label><label>Sort<select id="pc126Sort"><option value="name">Student A–Z</option><option value="new">Latest updated</option><option value="low">Lowest score</option><option value="high">Highest score</option></select></label></div></details></div>
           <div class="pc126-counts" id="pc126Counts"></div><div id="pc126Rows" class="pc126-rows"></div>
           <div class="pc126-pagination"><button type="button" id="pc126Prev" aria-label="Previous page">‹</button><span id="pc126Page"></span><button type="button" id="pc126Next" aria-label="Next page">›</button></div>
-          <p class="pc126-note">Cached profile index; updates may be delayed. ↻ checks profile changes. Verify a student's projects for current records. No project source is downloaded just to filter the list.</p>
+          <p class="pc126-note">Cached profile index; updates may be delayed. No assigned rubric includes practice and PETA-only projects. No known term means the cached metadata cannot establish a term. Unavailable indexes are not classified as unassigned; use Needs verification. ↻ checks profile changes. Filtering does not download project source.</p>
         </section>
         <section id="needsAttentionAdmin" class="admin-tab-panel needs-attention-admin" data-admin-panel="needs-attention" aria-labelledby="needsAttentionTitle">
           <div class="needs-attention-heading">
@@ -7996,7 +7996,7 @@ https://example.com/song3.mp3"></textarea>
   <script src="g8code-admin-activity-events.js?v=1"></script>
   <script src="g8-project-epochs.js?v=20261231-v103"></script>
   <script src="g8-rubric-assessment-v132.js"></script>
-  <script src="script.js?v=20270102-v132-rubric-evidence"></script>
+  <script src="script.js?v=20270102-v133-project-filters"></script>
   <script src="student-music-auto-titles-v62.js?v=20261229-v62-1" defer></script>
   <script src="admin-workspace-theme.js?v=20261101-admin-v1"></script>
   <script src="student-learning-unified.js?v=20261231-v99-perf"></script>
