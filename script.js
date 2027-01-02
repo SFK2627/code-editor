@@ -15763,11 +15763,11 @@ async function addTrustedSheetScoresToCompliance(students = [], sectionConfig = 
     term: settings.term,
     students: expected
   }, { timeoutMs: 90000 });
-  if (Number(response.matchedCount || 0) < Math.max(1, Math.ceil(expected.length * 0.8))) {
+  if (!expected.length || Number(response.matchedCount || 0) !== expected.length) {
     throw new Error(`Only ${Number(response.matchedCount || 0)}/${expected.length} students matched. Check tab, Student ID or Name column before publishing.`);
   }
   if (response.teacherOnlyNumericalGrades !== true ||
-      !(response.students || []).every(row => Array.isArray(row.writtenWorkScores) && Array.isArray(row.termAssessmentScores))) {
+      !Array.isArray(response.students) || !response.students.every(row => Array.isArray(row.writtenWorkScores) && Array.isArray(row.performanceTaskScores) && Array.isArray(row.termAssessmentScores))) {
     throw new Error('The deployed Code.gs is outdated. Deploy the matching v653 Code.gs before syncing so 0 scores are not marked Missing.');
   }
   if (previousTermForGradeTrend(settings.term) &&
@@ -15775,7 +15775,10 @@ async function addTrustedSheetScoresToCompliance(students = [], sectionConfig = 
        !(response.students || []).every(row => Object.prototype.hasOwnProperty.call(row, 'previousTermGrade')))) {
     throw new Error('Previous-grade comparison is not available. Please contact the administrator before syncing.');
   }
-  const byStudent = new Map((response.students || []).map(item => [normalizeStudentId(item.studentId), item]));
+  const byStudent = new Map(response.students.map(item => [normalizeStudentId(item.studentId), item]));
+  if (response.students.length !== expected.length || byStudent.size !== expected.length || expected.some(row => byStudent.get(row.studentId)?.matched !== true)) {
+    throw new Error('Grade reader returned missing, duplicate or unmatched Student IDs. No records from this section can be published.');
+  }
   const enriched = students.map(student => {
     const matched = byStudent.get(student.studentIdNormalized);
     if (!matched) return { ...student, standingColor: 'unavailable' };
@@ -15887,8 +15890,12 @@ async function pullComplianceFromGoogleSheets(options = {}) {
         source: 'Google Sheets',
         updatedAtText: payload.generatedAt || ''
       })).filter(student => student.studentIdNormalized);
+      if (!Array.isArray(payload.students) || !cleanStudents.length || cleanStudents.length !== students.length || new Set(cleanStudents.map(row => row.studentIdNormalized)).size !== cleanStudents.length) {
+        throw new Error('Google Sheets returned empty, missing-ID or duplicate-ID student rows. Check the selected sheet.');
+      }
       if (cleanStudents.length) {
         try {
+          options.onProgress?.({phase:'grade-reading', section:sectionName, completed:index, total:configuredSections.length});
           const enhanced = await addTrustedSheetScoresToCompliance(cleanStudents, sectionConfig, settings);
           cleanStudents = enhanced.students;
           if (Number.isFinite(enhanced.matchedCount)) aggregate.gradeMatches.push({ section: sectionName, matched: enhanced.matchedCount, previous: enhanced.previousMatchedCount, expected: enhanced.expectedCount });
@@ -15926,14 +15933,19 @@ async function pullComplianceFromGoogleSheets(options = {}) {
     if (index < configuredSections.length - 1) await waitComplianceSync(900);
   }
 
-  if (!aggregate.students.length && aggregate.errors.length) {
-    throw new Error(`Could not read any section sheet. First issue: ${aggregate.errors[0]}`);
-  }
-
+  // Return even an all-failed preview, so the teacher sees the actual section issues.
   return aggregate;
 }
 
+let v130ComplianceSyncBusy = false;
+function v130LockComplianceSync(busy) {
+  v130ComplianceSyncBusy = busy;
+  if (previewComplianceSyncBtn) previewComplianceSyncBtn.disabled = busy;
+  if (publishComplianceSyncBtn) publishComplianceSyncBtn.disabled = busy;
+}
 async function previewComplianceSync() {
+  if (v130ComplianceSyncBusy) return;
+  v130LockComplianceSync(true);
   setComplianceSyncStatus('Reading checked section(s) from Google Sheets...', '');
   if (previewComplianceSyncBtn) previewComplianceSyncBtn.disabled = true;
   try {
@@ -15941,18 +15953,20 @@ async function previewComplianceSync() {
       onProgress: progress => setComplianceSyncStatus(
         progress.phase === 'retry'
           ? `Reading ${progress.section}... try ${progress.attempt}/${progress.totalAttempts} (${progress.completed}/${progress.total})`
+          : progress.phase === 'grade-reading' ? `Reading secure grade and task scores: ${progress.section} (${progress.completed + 1}/${progress.total})`
+          : progress.phase === 'scores' ? `Verified grades: ${progress.section} (${progress.completed + 1}/${progress.total})`
           : `Reading ${progress.section}... ${progress.completed}/${progress.total}`,
         ''
       )
     });
     renderComplianceSyncPreview(payload);
     const errorNote = Array.isArray(payload.errors) && payload.errors.length ? ` ${payload.errors.length} sheet issue(s) found.` : '';
-    setComplianceSyncStatus(`Preview ready: ${payload.students.length} students checked. 0 is Complete; blank is Missing for assigned tasks. PT scores and grade colors go to Student Status; numeric grades are released only if enabled by your global setting.${errorNote}`, payload.students.length ? 'success' : 'warning');
+    setComplianceSyncStatus(`Preview ready: ${payload.students.length} students checked. 0 is Complete; blank is Missing for assigned tasks. PT scores and grade colors go to Student Status; numeric grades are released only if enabled by your global setting.${errorNote}`, payload.students.length && !payload.errors?.length ? 'success' : 'warning');
   } catch (error) {
     console.warn('Compliance preview failed.', error);
     setComplianceFailureStatus(error, 'Preview grading sheets');
   } finally {
-    if (previewComplianceSyncBtn) previewComplianceSyncBtn.disabled = false;
+    v130LockComplianceSync(false);
   }
 }
 
@@ -16006,7 +16020,8 @@ async function verifyComplianceTeacherWriteSession() {
     }
     throw new Error(`Teacher access check failed (${error?.code || error?.message || 'unknown error'}). No scores were published.`);
   }
-  return { email, projectId };
+  if (firebaseSync.auth.currentUser?.uid !== user.uid || !isTeacherAuthenticated()) throw new Error('Teacher session changed during verification.');
+  return { email, projectId, uid: user.uid };
 }
 
 function settingsTermForPublishedGrade(student) {
@@ -16211,28 +16226,42 @@ function rememberCompliancePublish(proof, publishedAt, epoch = "") {
   if (compliancePublishProofs.size >= 5000) compliancePublishProofs.clear();
   compliancePublishProofs.set(proof.key, { signature: proof.signature, publishedAt, epoch, checkedAt: proof.reusedProof ? proof.checkedAt : Date.now(), publicData: epoch ? proof.publicData : null });
 }
+function v130AssertCompleteCompliancePayload(payload) {
+  if (!payload.students?.length || payload.errors?.length || payload.gradeMatches?.length !== payload.sourceCount || payload.gradeMatches.some(row => row.matched !== row.expected || row.expected < 1) || payload.gradeMatches.reduce((sum,row)=>sum+row.expected,0) !== payload.students.length || payload.students.some(row => row.term !== payload.term)) {
+    throw new Error('Incomplete grading-sheet sync. Check the preview for failed sections or unmatched IDs.');
+  }
+}
 async function publishComplianceSync() {
+  if (v130ComplianceSyncBusy) return;
   if (!isTeacherAuthenticated()) {
     setComplianceSyncStatus('Login as teacher first, then publish Google Sheets status.', 'warning');
     pinScreen?.classList.remove('hidden');
     return;
   }
-  if (publishComplianceSyncBtn) publishComplianceSyncBtn.disabled = true;
+  v130LockComplianceSync(true);
+  let confirmed = 0, attemptedCommit = false, total = 0, ownerUid = '', preflightIssue = false, writePhaseComplete = false;
   let stage = 'Verify teacher access';
   setComplianceSyncStatus('Verifying teacher session before publishing...', '');
   try {
     const verifiedTeacher = await verifyComplianceTeacherWriteSession();
+    ownerUid = verifiedTeacher.uid;
     stage = 'Read grading sheets';
     setComplianceSyncStatus('Reading checked section(s) from Google Sheets...', '');
     const payload = await pullComplianceFromGoogleSheets({
       onProgress: progress => setComplianceSyncStatus(
         progress.phase === 'retry'
           ? `Reading ${progress.section}... try ${progress.attempt}/${progress.totalAttempts} (${progress.completed}/${progress.total})`
+          : progress.phase === 'grade-reading' ? `Reading secure grade and task scores: ${progress.section} (${progress.completed + 1}/${progress.total})`
+          : progress.phase === 'scores' ? `Verified grades: ${progress.section} (${progress.completed + 1}/${progress.total})`
           : `Reading ${progress.section}... ${progress.completed}/${progress.total}`,
         ''
       )
     });
     renderComplianceSyncPreview(payload);
+    total = payload.students.length;
+    preflightIssue = true;
+    v130AssertCompleteCompliancePayload(payload);
+    preflightIssue = false;
     if (!payload.students.length) throw new Error('No student records found for the checked section(s). Check the Google Sheet link, student IDs, and term sheet name.');
     stage = 'Compare previous term grades';
     setComplianceSyncStatus('Comparing previous term grades to build trend indicators…', '');
@@ -16245,7 +16274,8 @@ async function publishComplianceSync() {
       throw Object.assign(new Error('One or more student IDs are missing or duplicated; no records were published.'), { code: 'invalid-argument' });
     }
     stage = 'Publish Compliance records';
-    const { setDoc, serverTimestamp, writeBatch } = firebaseSync.modules;
+    const { serverTimestamp, writeBatch } = firebaseSync.modules;
+    if (typeof writeBatch !== 'function') throw new Error('Atomic publishing is unavailable. Reload the app before publishing.');
     const syncedAtMs = Date.now();
     let saved = 0;
     const buildTeacherGradeSaveData = student => ({
@@ -16270,7 +16300,8 @@ async function publishComplianceSync() {
       publishedBy: verifiedTeacher.email
     });
 
-    const ownerUid = firebaseSync.auth?.currentUser?.uid;
+    if (!ownerUid || firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed; please sign in again.');
+    if (payload.term !== currentAcademicTerm()) throw new Error('Active term changed during sync. Restart publishing with the intended term.');
     const writesFor = student => [
       { ref: getTeacherComplianceGradeDocRef(student.studentIdNormalized, settingsTermForPublishedGrade(student)), data: buildTeacherGradeSaveData(student), merge: true },
       { ref: getStudentComplianceDocRef(student.studentIdNormalized), data: buildComplianceSaveData(student), merge: true },
@@ -16278,25 +16309,28 @@ async function publishComplianceSync() {
     ];
     const unchangedRecords = [];
     const changedStudents = [];
-    // Keep the normal batch size and five-document version alignment intact.
-    // The non-batch fallback deliberately does not skip any writes.
-    if (typeof writeBatch === 'function') {
+    // Prepare all five-document bundles before committing any batch.
+    const prepared = payload.students.map(student => ({student, writes:writesFor(student)}));
+    {
       const batchSize = 80;
       for (let start = 0; start < payload.students.length; start += batchSize) {
-        const chunk = payload.students.slice(start, start + batchSize);
-        const planned = await mapWithGradeLimit(chunk, 8, async student => {
-          const writes = writesFor(student);
-          return { student, writes, proof: await verifyUnchangedCompliancePublish(student, writes, ownerUid) };
-        });
+        const chunk = prepared.slice(start, start + batchSize);
+        setComplianceSyncStatus(`Checking existing records... ${start + 1}–${start + chunk.length}/${total}`, '');
+        const planned = await mapWithGradeLimit(chunk, 12, async ({student,writes}) => ({student,writes,proof:await verifyUnchangedCompliancePublish(student,writes,ownerUid)}));
         if (!ownerUid || firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed; please sign in again.');
+        if (payload.term !== currentAcademicTerm()) throw new Error('Active term changed during publishing.');
         const changed = planned.filter(item => !item.proof.unchanged);
         const unchanged = planned.filter(item => item.proof.unchanged);
         if (changed.length) {
           const batch = writeBatch(firebaseSync.db);
           changed.forEach(({ writes }) => writes.forEach(item => item.merge ? batch.set(item.ref, item.data, { merge: true }) : batch.set(item.ref, item.data)));
+          attemptedCommit = true;
+          setComplianceSyncStatus(`Publishing batch ${Math.floor(start/batchSize)+1}/${Math.ceil(total/batchSize)}... ${confirmed}/${total} confirmed`, '');
           await batch.commit();
+          confirmed += changed.length;
           changed.forEach(({ student, proof }) => { changedStudents.push(student); rememberCompliancePublish(proof, syncedAtMs); });
         }
+        confirmed += unchanged.length;
         unchanged.forEach(({ proof }) => {
           unchangedRecords.push(sanitizeComplianceStudentRecord(proof.publicData));
           rememberCompliancePublish(proof, proof.publishedAt);
@@ -16306,20 +16340,10 @@ async function publishComplianceSync() {
         saved += changed.length;
         setComplianceSyncStatus(`Publishing status... ${saved + unchangedRecords.length}/${payload.students.length} (${unchangedRecords.length} unchanged)`, '');
       }
-    } else {
-      for (const student of payload.students) {
-        if (!ownerUid || firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed; please sign in again.');
-        const [grade, status, ...scores] = writesFor(student);
-        await setDoc(grade.ref, grade.data, { merge: true });
-        for (const item of scores) await setDoc(item.ref, item.data);
-        await setDoc(status.ref, status.data, { merge: true });
-        changedStudents.push(student);
-        saved += 1;
-        if (saved % 10 === 0) setComplianceSyncStatus(`Publishing status... ${saved}/${payload.students.length}`, '');
-      }
     }
-    const issueText = Array.isArray(payload.errors) && payload.errors.length ? ` ${payload.errors.length} sheet issue(s) were skipped; check preview.` : '';
-    setComplianceSyncStatus(`Published ${saved} changed Student Status and Teacher Grade records. ${unchangedRecords.length} verified unchanged; ${unchangedRecords.length * 5} document writes avoided. A recorded score of 0 is Complete; only blank is Missing.${issueText}`, 'success');
+    writePhaseComplete = true;
+    if (firebaseSync.auth?.currentUser?.uid !== ownerUid || !isTeacherAuthenticated()) throw new Error('Teacher session changed after publishing.');
+    setComplianceSyncStatus(`Published successfully: ${confirmed}/${total} records confirmed (${saved} changed, ${unchangedRecords.length} verified unchanged). A recorded score of 0 is Complete; only blank is Missing.`, 'success');
 
     // Cache private numerical grades only inside this authenticated Admin session.
     // They are never included in student-readable records or cached public snapshots.
@@ -16363,9 +16387,27 @@ async function publishComplianceSync() {
     if (appSession.student) loadStudentComplianceStatus({ silent: true, force: true });
   } catch (error) {
     console.warn(`Compliance publish failed during ${stage}.`, error);
-    setComplianceFailureStatus(error, stage);
+    if (attemptedCommit) {
+      // A failed acknowledgement can be ambiguous. Never label an incomplete publish as success.
+      // Invalidate only grade caches; no automatic retry or additional writes.
+      compliancePublishProofs.clear();
+      clearSelectiveFirestoreCache('subjectCompliance:');
+      clearSelectiveFirestoreCache(ADMIN_COMPLIANCE_ALL_SECTIONS_CACHE_KEY);
+      if (ownerUid) clearSelectiveFirestoreCache(`compliance:viewerRecords:v123Delta:${ownerUid}`);
+      adminComplianceGradeCache.clear();
+      adminComplianceViewerSnapshotComplete = false;
+      v123ComplianceViewerCheckedAt = 0;
+      sperfLastRefreshAt = 0;
+    }
+    if (complianceSyncStatus && (preflightIssue || attemptedCommit || confirmed)) {
+      complianceSyncStatus.dataset.tone = 'error';
+      complianceSyncStatus.textContent = preflightIssue
+        ? 'Publish blocked: at least one selected section or Student ID could not be verified. No records were written. Check the sheet preview and retry.'
+        : writePhaseComplete ? `All ${confirmed}/${total} records confirmed; the viewer refresh failed. Refresh Viewer to verify display.`
+        : `Publish interrupted: ${confirmed}/${total} records confirmed; remaining records are unconfirmed. Earlier batches may already be saved. Retry the same term and sections; unchanged records will be checked before writing. ${complianceFailureDetail(error,stage)}`;
+    } else setComplianceFailureStatus(error, stage);
   } finally {
-    if (publishComplianceSyncBtn) publishComplianceSyncBtn.disabled = false;
+    v130LockComplianceSync(false);
   }
 }
 
@@ -21863,20 +21905,44 @@ function normalizeAdminAiRubricReview(raw,context){
 }
 const v129AiCooldown=new Map();
 function v129ThinkingConfig(model){if(/^gemini-3(?:\.\d+)?-flash(?:-|$)/i.test(model))return {thinkingLevel:'LOW'};if(/^gemini-2\.5-flash(?:-|$)/i.test(model))return {thinkingBudget:0};return null;}
+const v130AiQuotaCooldown = new Map();
+function v130AiRetrySeconds(response,detail,minimum=30,fallback=60){
+ const h=response.headers.get('Retry-After');let sec=h?Number(h):NaN;
+ if(h&&!Number.isFinite(sec))sec=(Date.parse(h)-Date.now())/1000;
+ try{const d=JSON.parse(detail.raw);const n=parseFloat(d.error?.details?.find(x=>x.retryDelay)?.retryDelay);if(Number.isFinite(n))sec=Math.max(Number.isFinite(sec)?sec:0,n);}catch(_){}
+ return Math.max(minimum,Number.isFinite(sec)?sec:fallback);
+}
 async function callGeminiAdminAiRubricReview(context){
  const settings=saveAiRubricSettingsLocal(getAiRubricSettingsFromControls());if(!settings.enabled||!settings.apiKey)throw Error('Smart Review is not enabled or API key is missing.');
  const count=context.activity.criteria.filter((c,i)=>!context.localResults[i]?.verified&&!/Rubric warning:/i.test(context.localResults[i]?.evidence||'')).length;
  if(!count)return normalizeAdminAiRubricReview({confidence:'high',criteria:[]},context);
- const model=getGeminiModelName(settings.model),scope=(firebaseSync.auth?.currentUser?.uid||'')+':'+model;
- const until=v129AiCooldown.get(scope)||0;if(until>Date.now())throw Error(`Gemini cooldown: try again in ${Math.ceil((until-Date.now())/1000)}s. Local score is available.`);
+ const primary=getGeminiModelName(settings.model),uid=firebaseSync.auth?.currentUser?.uid||'';
+ const fallback=primary==='gemini-3.5-flash-lite'?'gemini-3.5-flash':'gemini-3.5-flash-lite';
+ const scope=model=>uid+':'+model;
+ const quotaUntil=v130AiQuotaCooldown.get(uid)||0;
+ if(quotaUntil>Date.now())throw Error(`Gemini quota cooldown: retry after ${Math.ceil((quotaUntil-Date.now())/1000)}s. Local score retained.`);
+ const models=[primary,fallback].filter(model=>(v129AiCooldown.get(scope(model))||0)<=Date.now());
+ if(!models.length)throw Error('Gemini models are cooling down after service errors. Local score retained.');
  const prompt=buildAdminAiRubricPrompt(context);if(prompt.length>150000)throw Error('Project and rubric too large for complete smart review. Local score remains available.');
  if(adminAiRubricController)adminAiRubricController.abort();const controller=new AbortController();adminAiRubricController=controller;let timedOut=false;
- const timeout=window.setTimeout(()=>{timedOut=true;controller.abort();},30000);
+ const deadline=Date.now()+30000,timeout=window.setTimeout(()=>{timedOut=true;controller.abort();},30000);
  try{
- const thinkingConfig=v129ThinkingConfig(model);const response=await fetch(getGeminiEndpoint(model),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(settings.apiKey||'').trim()},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json',maxOutputTokens:Math.min(4096,Math.max(1400,400+count*350)),...(thinkingConfig?{thinkingConfig}:{})}}),signal:controller.signal});
- if(!response.ok){const detail=await readGeminiResponseDetail(response);if(response.status===429){const h=response.headers.get('Retry-After');let sec=h?Number(h):NaN;if(h&&!Number.isFinite(sec))sec=(Date.parse(h)-Date.now())/1000;try{const d=JSON.parse(detail.raw);const retry=d.error?.details?.find(x=>x.retryDelay)?.retryDelay;const n=parseFloat(retry);if(Number.isFinite(n))sec=Math.max(Number.isFinite(sec)?sec:0,n);}catch(_){}sec=Math.max(30,Number.isFinite(sec)?sec:60);v129AiCooldown.set(scope,Date.now()+sec*1000);throw Error(`Gemini quota/rate limit reached (429). Retry after ${Math.ceil(sec)}s or check AI Studio usage. Local score retained.`);}throw buildGeminiError(detail);}
+ let lastError;
+ for(let i=0;i<models.length;i++){
+ const model=models[i];if(controller.signal.aborted||Date.now()>=deadline||firebaseSync.auth?.currentUser?.uid!==uid)throw Error('Review canceled. Local score retained.');
+ const thinkingConfig=v129ThinkingConfig(model);
+ const response=await fetch(getGeminiEndpoint(model),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(settings.apiKey||'').trim()},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json',maxOutputTokens:Math.min(4096,Math.max(1400,400+count*350)),...(thinkingConfig?{thinkingConfig}:{})}}),signal:controller.signal});
+ if(!response.ok){const detail=await readGeminiResponseDetail(response);lastError=buildGeminiError(detail);
+ if(response.status===429){const sec=v130AiRetrySeconds(response,detail);v130AiQuotaCooldown.set(uid,Date.now()+sec*1000);throw Error(`Gemini quota/rate limit reached (429). Retry after ${Math.ceil(sec)}s or check AI Studio usage. Local score retained.`);}
+ if([500,502,503,504,404].includes(response.status)){
+ const sec=v130AiRetrySeconds(response,detail,30,response.status===404?600:60);v129AiCooldown.set(scope(model),Date.now()+sec*1000);
+ if(i+1<models.length&&deadline-Date.now()>3000&&!controller.signal.aborted&&firebaseSync.auth?.currentUser?.uid===uid){if(adminAiReviewOutput)adminAiReviewOutput.textContent='Primary AI model unavailable. Trying alternate model… Local score is available.';continue;}}
+ throw lastError;}
  const data=await response.json();const candidate=data?.candidates?.[0];if(candidate?.finishReason==='MAX_TOKENS')throw Error('Gemini output limit reached. Local score retained.');const text=candidate?.content?.parts?.filter(part=>!part.thought).map(part=>part.text||'').join('\n')||'';
- return normalizeAdminAiRubricReview(extractJsonObjectFromText(text),context);
+ if(controller.signal.aborted||firebaseSync.auth?.currentUser?.uid!==uid)throw Error('Review canceled. Local score retained.');
+ const review=normalizeAdminAiRubricReview(extractJsonObjectFromText(text),context);if(review.aiUsed)review.model=model;return review;
+ }
+ throw lastError||Error('AI unavailable. Local score retained.');
  }catch(e){if(timedOut)throw Error('Gemini review timed out after 30 seconds. Local score retained.');throw e;}finally{window.clearTimeout(timeout);if(adminAiRubricController===controller)adminAiRubricController=null;}
 }
 
